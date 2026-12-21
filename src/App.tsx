@@ -4,306 +4,441 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { GameManager, LEVEL_CONFIGS } from './game/GameManager';
-import { GameState, CameraMode, LevelConfig, VehicleUpgrades } from './game/types';
+import { GameManager, TouchInputState } from './game/GameManager';
+import {
+  BaseFacilityId,
+  CameraMode,
+  EquipmentId,
+  GameSettings,
+  HudSnapshot,
+  MissionEndSummary,
+  SaveDataV2,
+  ScreenId,
+  UpgradeKey,
+  VehicleId,
+} from './game/types';
+import { getLevelById } from './game/levels';
+import {
+  BASE_FACILITIES,
+  EQUIPMENT_LIST,
+  getUpgradeCost,
+  PAINT_OPTIONS,
+  UPGRADE_META,
+  VEHICLE_LIST,
+} from './game/vehicles';
+import { saveManager } from './game/SaveManager';
 import { soundManager } from './audio/SoundManager';
 import { TitleScreen } from './ui/TitleScreen';
-import { HUD } from './ui/HUD';
-import { ShopModal } from './ui/ShopModal';
-import { VictoryModal } from './ui/VictoryModal';
+import { MissionMapScreen } from './ui/MissionMapScreen';
+import { LevelSelectScreen } from './ui/LevelSelectScreen';
+import { PlayingHUD } from './ui/PlayingHUD';
+import { ResultModal } from './ui/ResultModal';
+import { GarageModal, GarageTab } from './ui/GarageModal';
+import { BaseModal } from './ui/BaseModal';
+import { SettingsModal } from './ui/SettingsModal';
 import { PauseModal } from './ui/PauseModal';
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
-  const gameManagerRef = useRef<GameManager | null>(null);
+  const gmRef = useRef<GameManager | null>(null);
 
-  // High-level Game Shell State
-  const [gameState, setGameState] = useState<GameState>('title');
-  const [selectedLevelIdx, setSelectedLevelIdx] = useState<number>(0);
-  const [cameraMode, setCameraMode] = useState<CameraMode>('iso_high');
+  const [save, setSave] = useState<SaveDataV2>(() => ({ ...saveManager.getData() }));
+  const [screen, setScreen] = useState<ScreenId>('title');
+  const [prevScreen, setPrevScreen] = useState<ScreenId>('title');
+  const [selectedChapterId, setSelectedChapterId] = useState<number>(1);
+  const [activeLevelId, setActiveLevelId] = useState<number>(() => saveManager.getData().unlockedLevel);
+  const [garageTab, setGarageTab] = useState<GarageTab>('vehicles');
+  const [cameraMode, setCameraMode] = useState<CameraMode>(() => saveManager.getData().settings.cameraMode);
+  const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [result, setResult] = useState<MissionEndSummary | null>(null);
+  const [floatingCoins, setFloatingCoins] = useState<number | null>(null);
+  const floatTimerRef = useRef<number | null>(null);
 
-  // Player & HUD State
-  const [money, setMoney] = useState<number>(150);
-  const [highScore, setHighScore] = useState<number>(0);
-  const [speedKmh, setSpeedKmh] = useState<number>(0);
-  const [clearPct, setClearPct] = useState<number>(0);
-  const [boostTank, setBoostTank] = useState<number>(100);
-  const [isPlowing, setIsPlowing] = useState<boolean>(false);
-  const [gear, setGear] = useState<string>('D');
-  const [comboState, setComboState] = useState({
-    isActive: false,
-    comboCount: 1,
-    comboMultiplier: 1,
-    currentPoints: 0,
-    driftAngle: 0,
-    timer: 0,
-    streakTitle: '',
-  });
-
-  // Sound States
-  const [isMuted, setIsMuted] = useState<boolean>(() => soundManager.getMutedState().sfxMuted);
-  const [isMusicMuted, setIsMusicMuted] = useState<boolean>(() => soundManager.getMutedState().musicMuted);
-
-  // Victory modal payload
-  const [victoryStats, setVictoryStats] = useState<{
-    level: LevelConfig;
-    clearPct: number;
-    cashEarned: number;
-  } | null>(null);
-
-  // 1. Initialize Three.js Game World once
+  // Sync Three.js canvas once
   useEffect(() => {
-    if (!mountRef.current) return;
+    const el = mountRef.current;
+    if (!el) return;
 
-    const gm = new GameManager(mountRef.current);
-    gameManagerRef.current = gm;
+    const gm = new GameManager(el);
+    gmRef.current = gm;
 
-    setMoney(gm.money);
-    setHighScore(gm.highScore);
+    gm.onHudUpdate = (snap) => setHud(snap);
 
-    // Bind HUD updates
-    gm.onHudUpdate = (stats) => {
-      setSpeedKmh(stats.speedKmh);
-      setClearPct(stats.clearPct);
-      setMoney(stats.money);
-      setBoostTank(stats.boostTank);
-      setIsPlowing(stats.isPlowing);
-      setGear(stats.gear);
-      setComboState({ ...stats.combo });
+    gm.onFloatingReward = (amount) => {
+      setFloatingCoins(amount);
+      if (floatTimerRef.current) clearTimeout(floatTimerRef.current);
+      floatTimerRef.current = window.setTimeout(() => setFloatingCoins(null), 1300);
     };
 
-    // Bind Victory Callback
-    gm.onLevelWon = (level, stats) => {
-      setVictoryStats({
-        level,
-        clearPct: stats.clearPct,
-        cashEarned: stats.cashEarned,
+    gm.onMissionEnd = (summary) => {
+      const updated = saveManager.update((draft) => {
+        draft.coins += summary.coinsEarned;
+        draft.xp += summary.xpEarned;
+        if (summary.success) {
+          draft.totalRescues += 1;
+          const prev = draft.levelResults[summary.levelId];
+          const isFirst = !prev?.completed;
+          summary.isFirstClear = isFirst;
+          draft.levelResults[summary.levelId] = {
+            completed: true,
+            stars: Math.max(prev?.stars || 0, summary.stars),
+            bestTimeSec: prev?.bestTimeSec ? Math.min(prev.bestTimeSec, summary.elapsedSec) : summary.elapsedSec,
+            bestDamagePct: prev ? Math.min(prev.bestDamagePct, summary.damagePct) : summary.damagePct,
+          };
+          if (summary.levelId < 20 && draft.unlockedLevel <= summary.levelId) {
+            draft.unlockedLevel = summary.levelId + 1;
+            summary.nextLevelUnlocked = draft.unlockedLevel;
+          }
+          // Auto-hint or unlock starter bonus at Chapter 2/3 milestone
+          if (summary.levelId === 4 && !draft.unlockedVehicles.includes('tow_truck')) {
+            draft.unlockedVehicles.push('tow_truck');
+            summary.newVehicleUnlocked = 'tow_truck';
+          }
+          if (summary.levelId === 8 && !draft.unlockedVehicles.includes('tracked_rover')) {
+            draft.unlockedVehicles.push('tracked_rover');
+            summary.newVehicleUnlocked = 'tracked_rover';
+          }
+        }
       });
-      setGameState('level_complete');
+      setSave({ ...updated });
+      setResult(summary);
+      setScreen('result');
     };
 
-    // Resize handler
-    const handleResize = () => {
-      if (mountRef.current && gameManagerRef.current) {
-        gameManagerRef.current.handleResize(
-          mountRef.current.clientWidth,
-          mountRef.current.clientHeight
-        );
+    const onResize = () => {
+      if (mountRef.current && gmRef.current) {
+        gmRef.current.handleResize(mountRef.current.clientWidth, mountRef.current.clientHeight);
       }
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', onResize);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', onResize);
+      if (floatTimerRef.current) clearTimeout(floatTimerRef.current);
       gm.dispose();
-      gameManagerRef.current = null;
+      gmRef.current = null;
     };
   }, []);
 
-  // 2. Global Keyboard listener for Title Screen Start & Pause Toggle
+  // Global keyboard Escape pause toggle
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (gameState === 'title') {
-        if (e.code === 'Space' || e.code === 'Enter') {
-          handleStartGame(selectedLevelIdx);
-        }
-      } else if (gameState === 'playing') {
-        if (e.code === 'Escape') {
-          setGameState('paused');
-        }
-      } else if (gameState === 'paused') {
-        if (e.code === 'Escape') {
-          setGameState('playing');
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        if (screen === 'playing') {
+          gmRef.current?.setPaused(true);
+          setScreen('paused');
+        } else if (screen === 'paused') {
+          gmRef.current?.setPaused(false);
+          setScreen('playing');
         }
       }
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen]);
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, selectedLevelIdx]);
-
-  // Actions
-  const handleStartGame = (lvlIdx: number) => {
-    if (!gameManagerRef.current) return;
-    gameManagerRef.current.setLevel(lvlIdx);
-    gameManagerRef.current.startGame();
-    setSelectedLevelIdx(lvlIdx);
-    setGameState('playing');
+  const navigate = (next: ScreenId) => {
+    soundManager.playClick();
+    if (next === 'garage') setGarageTab('vehicles');
+    if (next === 'upgrades') setGarageTab('upgrades');
+    if (next === 'equipment') setGarageTab('equipment');
+    setPrevScreen(screen);
+    setScreen(next);
   };
 
-  const handleOpenShop = () => {
-    setGameState('shop');
+  const startLevel = (levelId: number) => {
+    soundManager.playClick();
+    const lvl = getLevelById(levelId);
+    const curSave = saveManager.getData();
+    setActiveLevelId(levelId);
+    setSelectedChapterId(lvl.chapterId);
+    setResult(null);
+    setHud(null);
+    setScreen('playing');
+    gmRef.current?.startMission(lvl, curSave);
   };
 
-  const handleCloseShop = () => {
-    if (gameManagerRef.current) {
-      setMoney(gameManagerRef.current.money);
-    }
-    setGameState(victoryStats ? 'level_complete' : 'playing');
-  };
-
-  const handleBuyUpgrade = (key: keyof VehicleUpgrades, cost: number) => {
-    if (!gameManagerRef.current) return false;
-    const ok = gameManagerRef.current.buyUpgrade(key, cost);
-    if (ok) {
-      setMoney(gameManagerRef.current.money);
-    }
-    return ok;
-  };
-
-  const handleSelectPaint = (index: number, cost: number) => {
-    if (!gameManagerRef.current) return false;
-    const ok = gameManagerRef.current.selectPaint(index, cost);
-    if (ok) {
-      setMoney(gameManagerRef.current.money);
-    }
-    return ok;
-  };
-
-  const handleCycleCamera = () => {
-    if (!gameManagerRef.current) return;
-    const nextMode = gameManagerRef.current.cycleCameraMode();
-    setCameraMode(nextMode);
-  };
-
-  const handleResetVehicle = () => {
-    if (!gameManagerRef.current) return;
-    gameManagerRef.current.resetVehicle();
-  };
-
-  const handleToggleMute = () => {
-    const muted = soundManager.toggleMute();
-    setIsMuted(muted);
-  };
-
-  const handleToggleMusicMute = () => {
-    const muted = soundManager.toggleMusicMute();
-    setIsMusicMuted(muted);
-  };
-
-  const handleNextLevel = () => {
-    const nextIdx = selectedLevelIdx + 1;
-    if (nextIdx < LEVEL_CONFIGS.length) {
-      handleStartGame(nextIdx);
-    } else {
-      // free roam on last level
-      handleStartGame(LEVEL_CONFIGS.length - 1);
-    }
-    setVictoryStats(null);
-  };
-
-  const handleContinueFreeRoam = () => {
-    setGameState('playing');
-    setVictoryStats(null);
-  };
-
-  const handleRestartLevel = () => {
-    handleStartGame(selectedLevelIdx);
-    setVictoryStats(null);
+  const handleResume = () => {
+    soundManager.playClick();
+    gmRef.current?.setPaused(false);
+    setScreen('playing');
   };
 
   const handleReturnTitle = () => {
-    setGameState('title');
-    setVictoryStats(null);
-    if (gameManagerRef.current) {
-      gameManagerRef.current.resetVehicle();
+    soundManager.playClick();
+    gmRef.current?.returnToTitle();
+    setResult(null);
+    setHud(null);
+    setScreen('title');
+  };
+
+  const handleTouchChange = (partial: Partial<TouchInputState>) => {
+    gmRef.current?.setTouchInput(partial);
+  };
+
+  const handleCycleCamera = () => {
+    soundManager.playClick();
+    if (!gmRef.current) return;
+    const mode = gmRef.current.cycleCameraMode();
+    setCameraMode(mode);
+    const updated = saveManager.update((d) => {
+      d.settings.cameraMode = mode;
+    });
+    setSave({ ...updated });
+  };
+
+  const handleSelectVehicle = (id: VehicleId) => {
+    soundManager.playClick();
+    const updated = saveManager.update((d) => {
+      if (d.unlockedVehicles.includes(id)) d.selectedVehicleId = id;
+    });
+    setSave({ ...updated });
+    gmRef.current?.refreshVehicle(updated);
+  };
+
+  const handleUnlockVehicle = (id: VehicleId) => {
+    const def = VEHICLE_LIST.find((v) => v.id === id);
+    if (!def) return;
+    const cur = saveManager.getData();
+    if (cur.unlockedVehicles.includes(id) || cur.coins < def.unlockCost) return;
+    const updated = saveManager.update((d) => {
+      d.coins -= def.unlockCost;
+      d.unlockedVehicles.push(id);
+      d.selectedVehicleId = id;
+    });
+    soundManager.playUpgrade();
+    setSave({ ...updated });
+    gmRef.current?.refreshVehicle(updated);
+  };
+
+  const handleBuyUpgrade = (vid: VehicleId, key: UpgradeKey) => {
+    const meta = UPGRADE_META.find((u) => u.key === key);
+    if (!meta) return;
+    const cur = saveManager.getData();
+    const lv = cur.vehicleUpgrades[vid][key];
+    if (lv >= 5) return;
+    const cost = getUpgradeCost(meta.baseCost, meta.step, lv);
+    if (cur.coins < cost) return;
+    const updated = saveManager.update((d) => {
+      d.coins -= cost;
+      d.vehicleUpgrades[vid][key] = lv + 1;
+    });
+    soundManager.playUpgrade();
+    setSave({ ...updated });
+    gmRef.current?.refreshVehicle(updated);
+  };
+
+  const handleBuyOrToggleEquipment = (id: EquipmentId) => {
+    const eq = EQUIPMENT_LIST.find((e) => e.id === id);
+    if (!eq) return;
+    const cur = saveManager.getData();
+    if (!cur.ownedEquipment.includes(id)) {
+      if (cur.coins < eq.cost) return;
+      const updated = saveManager.update((d) => {
+        d.coins -= eq.cost;
+        d.ownedEquipment.push(id);
+        d.equippedEquipment.push(id);
+      });
+      soundManager.playUpgrade();
+      setSave({ ...updated });
+      gmRef.current?.refreshVehicle(updated);
+    } else {
+      const updated = saveManager.update((d) => {
+        if (d.equippedEquipment.includes(id)) {
+          d.equippedEquipment = d.equippedEquipment.filter((x) => x !== id);
+        } else {
+          d.equippedEquipment.push(id);
+        }
+      });
+      soundManager.playClick();
+      setSave({ ...updated });
+      gmRef.current?.refreshVehicle(updated);
     }
   };
 
-  const currentLevelConfig = LEVEL_CONFIGS[selectedLevelIdx] || LEVEL_CONFIGS[0];
-  const upgrades = gameManagerRef.current?.upgrades || {
-    bladeLevel: 1,
-    engineLevel: 1,
-    tractionLevel: 1,
-    saltSpreaderLevel: 0,
-    nitroBoostLevel: 0,
-    paintIndex: 0,
+  const handleSelectPaint = (vid: VehicleId, paintIdx: number) => {
+    const paint = PAINT_OPTIONS[paintIdx];
+    if (!paint) return;
+    const cur = saveManager.getData();
+    if (cur.vehicleUpgrades[vid].paintIndex === paintIdx) return;
+    if (paint.cost > 0 && cur.coins < paint.cost) return;
+    const updated = saveManager.update((d) => {
+      if (paint.cost > 0) d.coins -= paint.cost;
+      d.vehicleUpgrades[vid].paintIndex = paintIdx;
+    });
+    soundManager.playUpgrade();
+    setSave({ ...updated });
+    gmRef.current?.refreshVehicle(updated);
   };
 
+  const handleUpgradeFacility = (id: BaseFacilityId) => {
+    const def = BASE_FACILITIES.find((f) => f.id === id);
+    if (!def) return;
+    const cur = saveManager.getData();
+    const lv = cur.baseUpgrades[id] || 1;
+    if (lv >= def.maxLevel) return;
+    const cost = def.baseCost + (lv - 1) * def.costStep;
+    if (cur.coins < cost) return;
+    const updated = saveManager.update((d) => {
+      d.coins -= cost;
+      d.baseUpgrades[id] = lv + 1;
+    });
+    soundManager.playUpgrade();
+    setSave({ ...updated });
+  };
+
+  const handleSettingsChange = (next: GameSettings) => {
+    const updated = saveManager.update((d) => {
+      d.settings = next;
+    });
+    soundManager.applySettings(next);
+    gmRef.current?.applyQuality(next);
+    setCameraMode(next.cameraMode);
+    setSave({ ...updated });
+  };
+
+  const handleResetSave = () => {
+    const reset = saveManager.reset();
+    soundManager.applySettings(reset.settings);
+    gmRef.current?.applyQuality(reset.settings);
+    gmRef.current?.refreshVehicle(reset);
+    setSave({ ...reset });
+    setActiveLevelId(1);
+    setCameraMode(reset.settings.cameraMode);
+  };
+
+  const activeLevel = getLevelById(activeLevelId);
+
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-slate-950 font-sans select-none">
-      {/* 3D WebGL Canvas Mounting Container (Isolated ref, never re-renders) */}
-      <div ref={mountRef} className="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing" />
+    <div className="relative w-screen h-[100dvh] overflow-hidden bg-slate-950 select-none touch-none">
+      {/* Isolated Three.js Canvas Mount */}
+      <div ref={mountRef} className="absolute inset-0 w-full h-full z-0" />
 
-      {/* --- UI GAME SHELL OVERLAYS --- */}
-
-      {/* Title Screen View */}
-      {gameState === 'title' && (
+      {screen === 'title' && (
         <TitleScreen
-          onStartGame={handleStartGame}
-          onOpenShop={handleOpenShop}
-          selectedLevel={selectedLevelIdx}
-          onSelectLevel={setSelectedLevelIdx}
-          money={money}
-          highScore={highScore}
-          isMuted={isMuted}
-          isMusicMuted={isMusicMuted}
-          onToggleMute={handleToggleMute}
-          onToggleMusicMute={handleToggleMusicMute}
+          save={save}
+          onStartQuickPlay={startLevel}
+          onNavigate={navigate}
         />
       )}
 
-      {/* Active Playing HUD */}
-      {gameState === 'playing' && (
-        <HUD
-          level={currentLevelConfig}
-          speedKmh={speedKmh}
-          clearPct={clearPct}
-          money={money}
-          combo={comboState}
-          boostTank={boostTank}
-          isPlowing={isPlowing}
-          gear={gear}
+      {screen === 'map' && (
+        <MissionMapScreen
+          save={save}
+          onSelectChapter={(chId) => {
+            soundManager.playClick();
+            setSelectedChapterId(chId);
+            setScreen('levels');
+          }}
+          onBack={handleReturnTitle}
+        />
+      )}
+
+      {screen === 'levels' && (
+        <LevelSelectScreen
+          save={save}
+          initialChapterId={selectedChapterId}
+          onStartLevel={startLevel}
+          onBack={() => {
+            soundManager.playClick();
+            setScreen('map');
+          }}
+        />
+      )}
+
+      {(screen === 'playing' || screen === 'paused') && (
+        <PlayingHUD
+          level={activeLevel}
+          hud={hud}
           cameraMode={cameraMode}
-          isMuted={isMuted}
-          isMusicMuted={isMusicMuted}
-          hasNitro={upgrades.nitroBoostLevel > 0}
-          onOpenShop={handleOpenShop}
+          showMinimap={save.settings.showMinimap}
+          largeControls={save.settings.largeControls}
+          floatingCoins={floatingCoins}
+          onTouchChange={handleTouchChange}
+          onActionTap={() => gmRef.current?.triggerActionTap()}
+          onDetachWinch={() => gmRef.current?.triggerDetachWinch()}
           onCycleCamera={handleCycleCamera}
-          onResetVehicle={handleResetVehicle}
-          onToggleMute={handleToggleMute}
-          onToggleMusicMute={handleToggleMusicMute}
-          onPause={() => setGameState('paused')}
+          onResetVehicle={() => gmRef.current?.resetVehicle()}
+          onPause={() => {
+            soundManager.playClick();
+            gmRef.current?.setPaused(true);
+            setScreen('paused');
+          }}
         />
       )}
 
-      {/* Klaus's Garage Upgrades Modal */}
-      {gameState === 'shop' && (
-        <ShopModal
-          money={money}
-          upgrades={upgrades}
-          onBuyUpgrade={handleBuyUpgrade}
-          onSelectPaint={handleSelectPaint}
-          onClose={handleCloseShop}
-        />
-      )}
-
-      {/* Victory / Goal Cleared Modal */}
-      {gameState === 'level_complete' && victoryStats && (
-        <VictoryModal
-          level={victoryStats.level}
-          clearPct={victoryStats.clearPct}
-          cashEarned={victoryStats.cashEarned}
-          hasNextLevel={selectedLevelIdx + 1 < LEVEL_CONFIGS.length}
-          onNextLevel={handleNextLevel}
-          onContinueFreeRoam={handleContinueFreeRoam}
-          onOpenShop={handleOpenShop}
-          onRestartLevel={handleRestartLevel}
-        />
-      )}
-
-      {/* Pause Modal */}
-      {gameState === 'paused' && (
+      {screen === 'paused' && (
         <PauseModal
-          level={currentLevelConfig}
-          onResume={() => setGameState('playing')}
-          onRestart={handleRestartLevel}
-          onOpenShop={handleOpenShop}
-          onReturnTitle={handleReturnTitle}
-          isMuted={isMuted}
-          isMusicMuted={isMusicMuted}
-          onToggleMute={handleToggleMute}
-          onToggleMusicMute={handleToggleMusicMute}
+          level={activeLevel}
+          onResume={handleResume}
+          onRestart={() => startLevel(activeLevel.id)}
+          onOpenGarage={() => {
+            setPrevScreen('paused');
+            setGarageTab('vehicles');
+            setScreen('garage');
+          }}
+          onOpenSettings={() => {
+            setPrevScreen('paused');
+            setScreen('settings');
+          }}
+          onExit={handleReturnTitle}
+        />
+      )}
+
+      {screen === 'result' && result && (
+        <ResultModal
+          summary={result}
+          hasNextLevel={result.levelId < 20}
+          onNextLevel={() => startLevel(result.levelId + 1)}
+          onRetry={() => startLevel(result.levelId)}
+          onOpenGarage={() => {
+            setPrevScreen('result');
+            setGarageTab('upgrades');
+            setScreen('garage');
+          }}
+          onOpenMap={() => {
+            gmRef.current?.returnToTitle();
+            setScreen('map');
+          }}
+        />
+      )}
+
+      {(screen === 'garage' || screen === 'upgrades' || screen === 'equipment') && (
+        <GarageModal
+          save={save}
+          initialTab={garageTab}
+          onSelectVehicle={handleSelectVehicle}
+          onUnlockVehicle={handleUnlockVehicle}
+          onBuyUpgrade={handleBuyUpgrade}
+          onBuyOrToggleEquipment={handleBuyOrToggleEquipment}
+          onSelectPaint={handleSelectPaint}
+          onBack={() => {
+            soundManager.playClick();
+            setScreen(prevScreen === 'garage' || prevScreen === 'upgrades' || prevScreen === 'equipment' ? 'title' : prevScreen);
+          }}
+        />
+      )}
+
+      {screen === 'base' && (
+        <BaseModal
+          save={save}
+          onUpgradeFacility={handleUpgradeFacility}
+          onBack={() => {
+            soundManager.playClick();
+            setScreen('title');
+          }}
+        />
+      )}
+
+      {screen === 'settings' && (
+        <SettingsModal
+          settings={save.settings}
+          onChange={handleSettingsChange}
+          onResetSave={handleResetSave}
+          onBack={() => {
+            soundManager.playClick();
+            setScreen(prevScreen === 'settings' ? 'title' : prevScreen);
+          }}
         />
       )}
     </div>

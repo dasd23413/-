@@ -1,90 +1,66 @@
 import React from 'react';
-import { Play, RotateCcw, Wrench, Home, Volume2, VolumeX, Music } from 'lucide-react';
-import { LevelConfig } from '../game/types';
+import { Play, RotateCcw, Settings, Home, Wrench } from 'lucide-react';
+import { LevelDefinition } from '../game/types';
 
 interface PauseModalProps {
-  level: LevelConfig;
+  level: LevelDefinition;
   onResume: () => void;
   onRestart: () => void;
-  onOpenShop: () => void;
-  onReturnTitle: () => void;
-  isMuted: boolean;
-  isMusicMuted: boolean;
-  onToggleMute: () => void;
-  onToggleMusicMute: () => void;
+  onOpenGarage: () => void;
+  onOpenSettings: () => void;
+  onExit: () => void;
 }
 
 export const PauseModal: React.FC<PauseModalProps> = ({
   level,
   onResume,
   onRestart,
-  onOpenShop,
-  onReturnTitle,
-  isMuted,
-  isMusicMuted,
-  onToggleMute,
-  onToggleMusicMute,
+  onOpenGarage,
+  onOpenSettings,
+  onExit,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
-      <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150">
-        <h2 className="text-xl font-extrabold text-white font-heading tracking-wide mb-1">
-          GAME PAUSED
-        </h2>
+    <div className="fixed inset-0 z-50 bg-slate-950/86 flex items-center justify-center p-4">
+      <div className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-5 text-center shadow-2xl">
+        <h2 className="font-heading font-black text-xl text-white mb-0.5">已暂停</h2>
         <p className="text-xs text-slate-400 mb-5">
-          {level.name} · Target: {level.targetClearPct}%
+          第 {level.id} 关 · {level.name}
         </p>
 
-        {/* Buttons List */}
-        <div className="flex flex-col gap-2.5 mb-5">
+        <div className="flex flex-col gap-2.5">
           <button
             onClick={onResume}
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all font-heading"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 active:scale-95"
           >
-            <Play className="w-4 h-4 fill-current" />
-            RESUME
-          </button>
-
-          <button
-            onClick={onOpenShop}
-            className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all font-heading"
-          >
-            <Wrench className="w-3.5 h-3.5 text-amber-400" />
-            GARAGE UPGRADES
+            <Play className="w-4 h-4 fill-current" /> 继续救援
           </button>
 
           <button
             onClick={onRestart}
-            className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all font-heading"
+            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-sky-400" />
-            RESTART LEVEL
+            <RotateCcw className="w-4 h-4 text-sky-400" /> 重新开始本关
           </button>
 
           <button
-            onClick={onReturnTitle}
-            className="w-full py-2.5 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-750 text-slate-400 hover:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 active:scale-95 transition-all"
+            onClick={onOpenGarage}
+            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
           >
-            <Home className="w-3.5 h-3.5" />
-            MAIN MENU
+            <Wrench className="w-4 h-4 text-amber-400" /> 车辆车库
           </button>
-        </div>
 
-        {/* Quick Audio Toggles */}
-        <div className="pt-4 border-t border-slate-800 flex justify-center gap-3">
           <button
-            onClick={onToggleMusicMute}
-            className="p-2.5 rounded-xl bg-slate-800/90 text-slate-300 hover:text-white transition-colors"
-            title="Toggle Music"
+            onClick={onOpenSettings}
+            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
           >
-            {isMusicMuted ? <Music className="w-4 h-4 opacity-40" /> : <Music className="w-4 h-4 text-emerald-400" />}
+            <Settings className="w-4 h-4 text-slate-300" /> 游戏设置
           </button>
+
           <button
-            onClick={onToggleMute}
-            className="p-2.5 rounded-xl bg-slate-800/90 text-slate-300 hover:text-white transition-colors"
-            title="Toggle Sound Effects"
+            onClick={onExit}
+            className="w-full py-2.5 rounded-xl border border-slate-700 text-slate-400 hover:text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
           >
-            {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-amber-400" />}
+            <Home className="w-4 h-4" /> 返回主菜单
           </button>
         </div>
       </div>

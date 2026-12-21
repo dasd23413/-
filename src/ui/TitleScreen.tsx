@@ -1,188 +1,137 @@
 import React from 'react';
-import { Play, Wrench, Volume2, VolumeX, Music, Award } from 'lucide-react';
-import { LEVEL_CONFIGS } from '../game/GameManager';
-import { soundManager } from '../audio/SoundManager';
+import { Play, Map, ListChecks, Wrench, Home, Settings, Star, Award } from 'lucide-react';
+import { SaveDataV2, ScreenId } from '../game/types';
+import { getLevelById } from '../game/levels';
+import { saveManager } from '../game/SaveManager';
 
 interface TitleScreenProps {
-  onStartGame: (levelIndex: number) => void;
-  onOpenShop: () => void;
-  selectedLevel: number;
-  onSelectLevel: (lvl: number) => void;
-  money: number;
-  highScore: number;
-  isMuted: boolean;
-  isMusicMuted: boolean;
-  onToggleMute: () => void;
-  onToggleMusicMute: () => void;
+  save: SaveDataV2;
+  onStartQuickPlay: (levelId: number) => void;
+  onNavigate: (screen: ScreenId) => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
-  onStartGame,
-  onOpenShop,
-  selectedLevel,
-  onSelectLevel,
-  money,
-  highScore,
-  isMuted,
-  isMusicMuted,
-  onToggleMute,
-  onToggleMusicMute,
+  save,
+  onStartQuickPlay,
+  onNavigate,
 }) => {
+  const rank = saveManager.getDriverRank();
+  const totalStars = Object.values(save.levelResults).reduce((sum, r) => sum + r.stars, 0);
+  const currentLevel = getLevelById(save.unlockedLevel);
+
   return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-between p-6 md:p-10 pointer-events-none">
-      {/* Top Bar: Money & Sound Controls */}
-      <div className="flex justify-between items-center w-full pointer-events-auto">
-        <div className="flex items-center gap-3 bg-slate-900/90 border border-slate-700/80 rounded-2xl px-4 py-2 text-sm shadow-xl">
-          <span className="text-amber-400 font-bold flex items-center gap-1.5 font-heading">
-            🪙 ${money}
-          </span>
-          <span className="text-slate-400 text-xs">|</span>
-          <span className="text-sky-300 font-medium text-xs flex items-center gap-1">
-            <Award className="w-3.5 h-3.5" /> High Score: {highScore.toLocaleString()}
-          </span>
+    <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+      {/* Top Status Bar */}
+      <div className="flex items-center justify-between gap-2 pointer-events-auto">
+        <div className="flex items-center gap-2.5 bg-slate-900/92 border border-slate-700/80 rounded-2xl px-3.5 py-2 shadow-xl">
+          <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-black text-xs">
+            Lv.{rank.level}
+          </div>
+          <div className="leading-tight">
+            <div className="text-[11px] font-bold text-slate-200">{rank.title}</div>
+            <div className="flex items-center gap-2 text-[11px] text-amber-300 font-bold tabular-nums">
+              <span>{save.coins.toLocaleString()} 金币</span>
+              <span className="text-slate-500">·</span>
+              <span className="text-sky-300 flex items-center gap-0.5">
+                <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {totalStars}/60
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onToggleMusicMute}
-            className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition-all shadow-lg active:scale-95"
-            title="Toggle Cozy Music"
-          >
-            {isMusicMuted ? <Music className="w-4 h-4 opacity-40" /> : <Music className="w-4 h-4 text-emerald-400" />}
-          </button>
-          <button
-            onClick={onToggleMute}
-            className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition-all shadow-lg active:scale-95"
-            title="Toggle Sound Effects"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-amber-400" />}
-          </button>
-        </div>
+        <button
+          onClick={() => onNavigate('settings')}
+          className="p-3 rounded-2xl bg-slate-900/92 border border-slate-700/80 text-slate-200 hover:bg-slate-800 shadow-xl active:scale-95 transition-transform"
+          aria-label="设置"
+        >
+          <Settings className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Hero Title & CTA (Calm Negative Space with bespoke SVG Title Lockup) */}
-      <div className="max-w-xl mx-auto text-center pointer-events-auto my-auto py-6">
-        {/* Bespoke Inline SVG Title Lockup */}
-        <div className="flex justify-center mb-4">
+      {/* Center-Bottom Title & Actions (Leaves top/middle 3D town live!) */}
+      <div className="w-full max-w-md mx-auto flex flex-col items-center gap-4 pointer-events-auto pb-2">
+        {/* Bespoke SVG Title Lockup */}
+        <div className="w-full flex justify-center">
           <svg
-            className="w-full max-w-md h-auto drop-shadow-2xl"
-            viewBox="0 0 460 125"
+            className="w-[300px] sm:w-[370px] h-auto drop-shadow-2xl"
+            viewBox="0 0 420 128"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            {/* Mountain Crest Backing */}
-            <path
-              d="M30 115 L140 35 L190 75 L280 18 L360 82 L430 115 Z"
-              fill="#1e293b"
-              fillOpacity="0.85"
-            />
-            {/* Snow Caps */}
-            <path
-              d="M140 35 L120 52 L138 48 L152 56 Z"
-              fill="#e2e8f0"
-            />
-            <path
-              d="M280 18 L255 42 L275 36 L292 45 L310 39 Z"
-              fill="#ffffff"
-            />
-            {/* Snowflake Emblem */}
-            <circle cx="230" cy="52" r="16" fill="#0284c7" fillOpacity="0.2" />
-            <path
-              d="M230 40 L230 64 M218 52 L242 52 M222 44 L238 60 M222 60 L238 44"
-              stroke="#38bdf8"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            {/* Text Title Lockup */}
+            <path d="M18 112 L120 26 L178 72 L256 12 L344 76 L402 112 Z" fill="#0f172a" fillOpacity="0.88" stroke="#38bdf8" strokeOpacity="0.35" strokeWidth="1.5" />
+            <path d="M120 26 L98 46 L118 42 L134 52 Z" fill="#e2e8f0" />
+            <path d="M256 12 L232 34 L254 28 L272 40 L288 33 Z" fill="#ffffff" />
+            <circle cx="210" cy="44" r="14" fill="#f97316" fillOpacity="0.22" />
+            <path d="M210 33 L210 55 M199 44 L221 44 M202 36 L218 52 M202 52 L218 36" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" />
             <text
-              x="230"
-              y="94"
+              x="210"
+              y="88"
               textAnchor="middle"
-              className="font-extrabold tracking-wider"
               fill="#ffffff"
-              style={{
-                fontFamily: "'Outfit', sans-serif",
-                fontSize: '34px',
-                fontWeight: 900,
-                letterSpacing: '0.08em',
-              }}
+              style={{ fontFamily: "'Outfit', sans-serif", fontSize: '30px', fontWeight: 900, letterSpacing: '0.06em' }}
             >
-              ALPINE PLOW
+              雪地救援模拟器
             </text>
             <text
-              x="230"
-              y="114"
+              x="210"
+              y="108"
               textAnchor="middle"
-              className="font-bold tracking-widest uppercase"
               fill="#fb923c"
-              style={{
-                fontFamily: "'Outfit', sans-serif",
-                fontSize: '13px',
-                fontWeight: 700,
-                letterSpacing: '0.3em',
-              }}
+              style={{ fontFamily: "'Outfit', sans-serif", fontSize: '12px', fontWeight: 800, letterSpacing: '0.24em' }}
             >
-              COZY SNOW DRIFT
+              SNOW RESCUE SIMULATOR
             </text>
           </svg>
         </div>
 
-        <p className="text-slate-200 text-sm md:text-base font-medium mb-6 drop-shadow-md">
-          Clear the snowy streets of Pine Valley, drift sharp chalet corners, and upgrade your heavy-duty winter rig!
-        </p>
+        {/* Primary Play CTA */}
+        <button
+          onClick={() => onStartQuickPlay(currentLevel.id)}
+          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-slate-950 font-black text-base tracking-wide flex items-center justify-center gap-2.5 shadow-2xl border border-amber-300/70 active:scale-[0.98] transition-transform"
+        >
+          <Play className="w-5 h-5 fill-current" />
+          <span>立即出勤 · 第 {currentLevel.id} 关「{currentLevel.name}」</span>
+        </button>
 
-        {/* Level Selector Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-          {LEVEL_CONFIGS.map((lvl, idx) => (
-            <button
-              key={lvl.id}
-              onClick={() => {
-                onSelectLevel(idx);
-                soundManager.playCoinDing();
-              }}
-              className={`p-2.5 rounded-xl text-left border transition-all text-xs font-medium ${
-                selectedLevel === idx
-                  ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-md ring-1 ring-amber-400/50'
-                  : 'bg-slate-900/80 border-slate-700/60 text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <div className="font-bold text-white text-xs truncate">Lvl {lvl.id}: {lvl.name}</div>
-              <div className="text-[11px] text-slate-400">Target: {lvl.targetClearPct}%</div>
-            </button>
-          ))}
-        </div>
-
-        {/* Primary Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+        {/* Main Navigation Grid (Mobile Friendly >= 48px targets) */}
+        <div className="w-full grid grid-cols-4 gap-2">
           <button
-            onClick={() => onStartGame(selectedLevel)}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-base tracking-wide flex items-center justify-center gap-2.5 shadow-xl shadow-orange-950/40 hover:scale-[1.02] active:scale-[0.98] transition-all font-heading"
+            onClick={() => onNavigate('map')}
+            className="flex flex-col items-center justify-center gap-1 py-3 px-1 rounded-2xl bg-slate-900/92 border border-slate-700/80 text-slate-100 hover:bg-slate-800 active:scale-95 transition-transform shadow-lg"
           >
-            <Play className="w-5 h-5 fill-current" />
-            START PLOWING
-            <span className="text-xs bg-slate-950/20 px-2 py-0.5 rounded-md font-semibold text-slate-900">
-              Space / Enter
-            </span>
+            <Map className="w-5 h-5 text-sky-400" />
+            <span className="text-[11px] font-bold">任务地图</span>
           </button>
 
           <button
-            onClick={onOpenShop}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all font-heading"
+            onClick={() => onNavigate('levels')}
+            className="flex flex-col items-center justify-center gap-1 py-3 px-1 rounded-2xl bg-slate-900/92 border border-slate-700/80 text-slate-100 hover:bg-slate-800 active:scale-95 transition-transform shadow-lg"
           >
-            <Wrench className="w-4 h-4 text-amber-400" />
-            GARAGE SHOP
+            <ListChecks className="w-5 h-5 text-emerald-400" />
+            <span className="text-[11px] font-bold">关卡选择</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('garage')}
+            className="flex flex-col items-center justify-center gap-1 py-3 px-1 rounded-2xl bg-slate-900/92 border border-slate-700/80 text-slate-100 hover:bg-slate-800 active:scale-95 transition-transform shadow-lg"
+          >
+            <Wrench className="w-5 h-5 text-amber-400" />
+            <span className="text-[11px] font-bold">车辆车库</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('base')}
+            className="flex flex-col items-center justify-center gap-1 py-3 px-1 rounded-2xl bg-slate-900/92 border border-slate-700/80 text-slate-100 hover:bg-slate-800 active:scale-95 transition-transform shadow-lg"
+          >
+            <Home className="w-5 h-5 text-violet-400" />
+            <span className="text-[11px] font-bold">救援基地</span>
           </button>
         </div>
-      </div>
 
-      {/* Control Hint Line matched to genre */}
-      <div className="w-full text-center pointer-events-auto">
-        <div className="inline-block bg-slate-950/80 border border-slate-800 rounded-full px-5 py-2 text-xs text-slate-400 shadow-lg">
-          <span className="text-amber-400 font-semibold">WASD / Arrows</span> Drive ·{' '}
-          <span className="text-sky-300 font-semibold">Space</span> Handbrake & Drift ·{' '}
-          <span className="text-orange-400 font-semibold">Shift</span> Nitro Boost ·{' '}
-          <span className="text-slate-300 font-semibold">C</span> Camera Mode ·{' '}
-          <span className="text-slate-300 font-semibold">R</span> Reset
+        {/* Subtle PC hint */}
+        <div className="hidden sm:flex items-center gap-2 text-[11px] text-slate-300 bg-slate-950/75 px-4 py-1.5 rounded-full border border-slate-800">
+          <Award className="w-3.5 h-3.5 text-amber-400" />
+          <span>支持手机触控摇杆与键盘 · WASD 驾驶 · E 工具/绞盘 · Space 手刹 · Esc 暂停</span>
         </div>
       </div>
     </div>
