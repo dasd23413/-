@@ -1,0 +1,82 @@
+{
+  "when": "2026-12-24T02:17:10.130Z",
+  "viewport": "390x844@2x",
+  "levels": [
+    {
+      "ch": 1,
+      "tab": "Pine Valley",
+      "lvl": 1,
+      "slug": "ch1-pine-valley",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.9,
+      "frameMax": 18.2,
+      "callsAvg": 673,
+      "callsMax": 749,
+      "trisAvg": 279913,
+      "trisMax": 292338,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 756,
+      "layoutStats": {
+        "levelId": 1,
+        "skeletonId": "pine_wide",
+        "routeLengthM": 756,
+        "instanced": 9,
+        "meshes": 34,
+        "landmarks": 3,
+        "props": 112
+      }
+    },
+    {
+      "ch": 3,
+      "tab": "Deep Forest",
+      "lvl": 9,
+      "slug": "ch3-deep-forest",
+      "fpsAvg": 59.6,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 33.4,
+      "callsAvg": 339,
+      "callsMax": 411,
+      "trisAvg": 209051,
+      "trisMax": 224500,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1386,
+      "layoutStats": {
+        "levelId": 9,
+        "skeletonId": "forest_narrow",
+        "routeLengthM": 1386,
+        "instanced": 9,
+        "meshes": 24,
+        "landmarks": 3,
+        "props": 112
+      }
+    },
+    {
+      "ch": 5,
+      "tab": "Alpine Summit",
+      "lvl": 18,
+      "slug": "ch5-alpine-summit",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 17,
+      "callsAvg": 398,
+      "callsMax": 569,
+      "trisAvg": 220698,
+      "trisMax": 252576,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1761,
+      "layoutStats": {
+        "levelId": 18,
+        "skeletonId": "summit_gondola",
+        "routeLengthM": 1761,
+        "instanced": 9,
+        "meshes": 31,
+        "landmarks": 3,
+        "props": 112
+      }
+    }
+  ],
+  "errors": []
+}

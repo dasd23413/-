@@ -110,7 +110,8 @@ for (const kind of ['sedan', 'suv', 'van', 'truck'] as const) {
   const sv = createStrandedVehicleMesh(kind, '#b45309');
   let n = 0;
   sv.group.traverse((o: any) => { if (o.isMesh) n++; });
-  check(`stranded ${kind} built`, n > 8 && sv.hazardLights.length === 4, `meshes=${n}`);
+  // v13 起车顶加了 2 盏频闪 pod，车灯总数 6；只要不少于 4 盏常规双闪即可
+  check(`stranded ${kind} built`, n > 8 && sv.hazardLights.length >= 4, `meshes=${n} lights=${sv.hazardLights.length}`);
 }
 const person = createStrandedPersonMesh('#38bdf8');
 let pn = 0;

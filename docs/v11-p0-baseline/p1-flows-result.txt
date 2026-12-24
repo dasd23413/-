@@ -1,0 +1,42 @@
+
+[1] 人员救援分步流程（轻度失温）
+  PASS  靠近伤者第一步 = 检查伤情（treat_person 保持兼容） — 检查伤情
+  PASS  检查前 assessed=false
+  PASS  按住 0.55s → 完成伤情评估 — treatment=0.25
+  PASS  评估后提示改为「搀扶随行」文案 — 检查结果：受困人员 轻度失温/扭伤 —— 可搀扶随行，带到车尾上车
+  PASS  第二步提示 = 救助受困人员（搀扶随行） — 救助受困人员 / 受困人员 · 按住动作键搀扶随行 (25%)
+  PASS  持续按住 → 改为随行（following，不占担架）
+  PASS  车尾上车：回到驾驶位
+  PASS  停在安全区 → 出现「送达人员」 — dropoff_person/送达人员
+  PASS  送达完成 → rescued，目标达成 — state=rescued
+
+[2] 重伤员流程（急救 → 担架）
+  PASS  重伤员第一步同样是检查伤情 — 检查伤情
+  PASS  0.95 s → assessed（重伤需担架提示） — 检查结果：受困人员 重伤失温 —— 继续急救稳定，再用担架转运
+  PASS  评估后提示 = 急救重伤员 — 急救重伤员
+  PASS  急救完成 → 担架转运（carried；若已在车尾 3.3 m 内则自动装车） — state=aboard carried=false passengers=1
+  PASS  无急救包重伤员仍被拦（需要急救包）
+
+[3] 车辆脱困准备流程
+  PASS  靠近被困车 → 检查被困车辆 — 检查被困车辆
+  PASS  轻点 → 诊断完成（显示陷雪比例） — 检查结果：被困轿车 陷雪 80% · 先清理驱动轮积雪再挂缆
+  PASS  诊断后提示 → 清理车轮积雪 — 清理车轮积雪
+  PASS  铲雪中：角色状态 shoveling → Crouch 回退 clip — shoveling
+  PASS  铲雪完成：prepared + 陷雪阻力 −25% — stuckDepth 0.8 → 0.6000000000000001
+  PASS  铲雪后不再显示铲雪提示（回到上车/挂缆）
+
+[4] 翻车翻正（占位：直接进入 rollover 状态走真实接口）
+  PASS  翻车后：HUD 提供绞盘翻正 + 倒计时 — 按住动作键收缆翻正 · 剩余 2:59 (0%)
+  PASS  翻车本身不结算
+  PASS  按住 2.4s → 翻正成功：回填 28% 耐久、解除翻覆 — health=36/130
+  PASS  翻正后 banner 提示继续出发 — 车辆已翻正！回填 28% 耐久，继续出发
+  PASS  放弃翻正 → 结算「车辆翻覆，耐久清零」 — "车辆翻覆，耐久清零（放弃翻正）"
+
+[5] 20 关目标与动画回退表
+  PASS  20 关每关都是多步救援（≥4 步） — min=5 L1
+  PASS  五类目标均分布在关卡中
+  PASS  6 段新 clip 全部有回退映射
+  PASS  resolveClip：缺失 Shovel → 回退 Crouch；已有 Walk → 原样
+  PASS  新角色状态均有回退 clip
+
+V11 P1 FLOWS: ALL PASSED

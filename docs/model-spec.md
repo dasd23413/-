@@ -106,3 +106,66 @@
 - 受困车：`createStrandedVehicleMesh` 返回 `{ group, hazardLights, body, wheels, snowBanks }`；`body` 为独立子组（pitch/rock 只转车身），每轮有 pivot（子 mesh 保持 `rotation.z=π/2`），`snowBanks` 记录 `userData.baseScale` 并按 `stuckDepth` 缩放（k<0.12 隐藏）。受拖时车轮 `rotation.x += vFwd/0.4·dt`、前轮 `rotation.y → steerTow`、车身 `pitch = −tension·0.06 + rock`、`y = −0.10·stuckDepth + bob`、`group.rotation.z = 0.1·stuckDepth`。
 - 钢缆：`updateWinchVisual` 垂度 `sag = 0.05 + (1−t)^1.55·1.45`、张力抖动 `sin(t·55+t·9)·tension·0.028·sin(tπ)`、张力骤降（drop>0.28）触发 `winchWhip`（衰减 2.6/s）横向 S 波。
 - 断言位置：`tests/rigs.ts [v9 P4]`（10 条）、`tests/anim-state.ts [6] P4 / [7] P4`。
+
+---
+
+# v14 环境资产与地形契约（Blender 4.2.3 → GLB，2026-12-24）
+
+> 硬规则：v14 起所有**可见造型资产**（山体/岩石/树木/建筑/道具/事故残骸）一律由 `tools/blender/env_*.py` 脚本在 Blender 4.2.3 建模并导出 GLB，由 Three.js 加载。禁止在 `RescueWorld.ts` 等运行时代码里用 BoxGeometry/ConeGeometry/CylinderGeometry 拼装可见造型；程序化只允许用于天空、雾、天气、粒子、光照、材质着色、碰撞体。
+> 每个脚本须可重复执行：`"D:\tools\blender\blender-4.2.3-windows-x64\blender.exe" -b --factory-startup -P tools/blender/<script>.py`。
+
+## 7. 目录与命名
+
+- 输出目录：`public/models/env/`（环境资产）、`public/models/terrain/`（地形分块 + 高度图）。
+- 文件名：`env_<category>_<name>.glb` / `terrain/<skeleton>.glb`（P2 实际落地：14 套骨架各一文件，骨架 id 全局唯一，无需章节前缀；配套 `<skeleton>_height.png` 与 `ridge_mid.glb` / `ridge_far.glb`），全小写蛇形。
+- 每个 GLB 根节点为单一 `Empty`（原点 = 地面接触点，单位米，面向 +Z），其下造型为 Mesh 节点；节点名全局唯一（`<asset>__<part>[_<index>]`）。
+- 材质名直接作为运行时换色/换贴图的键，命名规则 `mat_<surface>`，同一材质在多个 GLB 中必须同名同义。
+
+## 8. 材质名表（运行时按章节换色/换图）
+
+| 材质名 | 用途 | 运行时处理 |
+| --- | --- | --- |
+| `mat_snow_ground` | 积雪表面 | 章节雪色 tint + 法线/粗糙度贴图 |
+| `mat_rock` | 裸露岩体 | 章节色调（冷灰/青灰/玄武） |
+| `mat_rock_snowcap` | 岩石顶部积雪 | 近白，可受雾影响 |
+| `mat_bark` | 树干/枯木 | 按章节调明度 |
+| `mat_needle` / `mat_needle_deep` | 云杉针叶（外/内层） | 章节树色 tint |
+| `mat_needle_cap` | 枝头积雪 | 近白 |
+| `mat_wood_plank` / `mat_wood_log` | 木屋/桥面木板、原木 | 固定 |
+| `mat_roof_snow` | 屋顶积雪 | 近白 |
+| `mat_metal_painted` / `mat_metal_rust` | 塔架/桥栏/缆车/路牌金属 | 固定 + 可选锈迹 |
+| `mat_warning_stripe` | 警示条纹（橙/白） | 自发光可选 |
+| `mat_glass_warm` / `mat_glass_cold` | 窗玻璃（暖光/冷反光） | 夜间自发光 |
+| `mat_light_amber` / `mat_light_red` | 警示灯罩 | 自发光 + 光晕 |
+| `mat_wreck_paint` | 残骸车漆（按实例换色） | 运行时按 `jacketColor` 式换色 |
+| `mat_rubber` / `mat_chrome` | 轮胎、金属件 | 固定 |
+
+## 9. 预算与尺寸契约
+
+| 资产类别 | 文件 | 单实例 tris | 高度/尺寸（m） | 备注 |
+| --- | --- | --- | --- | --- |
+| 云杉（近/中） | `env_tree_spruce_a/b/c.glb` | 900–1600 | 6–11 | 3 种轮廓，共享 1 套材质；实例化用 InstancedMesh |
+| 云杉（远景 LOD） | 同上内 `*_lod` 节点 | ≤ 260 | — | 距离 > 60m 或 Battery 档切 LOD |
+| 枯树 | `env_tree_dead.glb` | 500–900 | 5–8 | 分叉、无针叶 |
+| 灌木/雪压枝 | `env_bush_snow.glb` | 250–500 | 0.8–1.6 | |
+| 岩石 | `env_rock_a/b/c.glb` | 300–900 | 0.8–3.2 | 三档大小，可非均匀缩放 ≤1.4 |
+| 雪堆/雪堤 | `env_snow_mound_a/b.glb` | 250–600 | 0.6–2.2 | 路边/事故点 |
+| 木屋 | `env_cabin_a.glb` | 1500–3000 | 6×5×4.5 | 含烟囱、窗（`mat_glass_warm`）、门廊 |
+| 瞭望塔 | `env_lookout_tower.glb` | 1800–3200 | 9–11 | 桁架 + 梯 + 顶棚 |
+| 缆车塔 | `env_cable_tower.glb` | 1400–2600 | 10–13 | 横担 + 滑轮 |
+| 电线杆 | `env_utility_pole.glb` | 300–600 | 7–8 | 横担、绝缘子 |
+| 木桥 | `env_bridge_wood.glb` | 1600–2800 | 长 12–16 | 桥板 + 栏杆 |
+| 残骸车 | `env_wreck_sedan/suv/van/truck.glb` | 1200–2600 | 按车型 | 与 `createStrandedVehicleMesh` 二选一；保留 `hazardLights` 挂点 `anchor_hazard` |
+| 路障/警示牌 | `env_barricade.glb` / `env_signpost.glb` | 200–500 | 1.0–1.8 | `mat_warning_stripe` |
+| 物资箱/油桶 | `env_crate.glb` / `env_barrel.glb` | 150–350 | 0.6–0.9 | |
+| 地形分块 | `terrain/<skeleton>.glb`（14 套） | ≤ 30k（实测 18,432，96×96 网格） | 180×180 覆雪地形 | 节点 `terrain__ground`；高度以 GLB 顶点为准，UV 在 JS 侧按 `u=(x+90)/180, v=1-(z+90)/180` 重算 |
+| 近中景山脊 | `terrain/ridge_mid.glb` | ≤ 6k（实测 3,456，144×12） | 半径 106–174，maxY 76.9 | 材质 `mat_rock` / `mat_rock_snowcap` 运行时重绑章节色 |
+| 远景山脊 | `terrain/ridge_far.glb` | ≤ 4k（实测 1,536，96×8） | 半径 176–305，maxY 119.4 | 同上；不投影不接收阴影 |
+
+- 地形配套：`public/models/terrain/<skeleton>_height.png`（512×512，16-bit 灰度），像素值 `v → y = v/65535·36 + (-0.5)`（脚本常量 `H_MIN=-0.5, H_MAX=36`），与 `terrainHeightAt` 同公式（`tools/blender/terrain_gen.py` 导出；实测 GLB minY -1.04 ~ -0.04、maxY 31.43）。导出元数据写入 `docs/v14/terrain-blender-meta.json`，测试契约 `docs/v14/terrain-contract.json` 由 `tools/gen-terrain-contract.ts` 生成（采样点落在网格顶点上，误差 ≤ 0.05m）。
+- Asset 名清单与 LOD 节点名写入 `src/game/env/AssetLibrary.ts` 的 `ENV_MODELS`；加载失败时允许临时回退到旧的程序化几何体并打印 `env asset missing`，但发布构建必须零 fallback。
+
+## 10. 测试契约
+
+- `tests/v14-assets.ts`：遍历 `public/models/env/*.glb`，校验 (1) GLB 可被 ModelLibrary 解析；(2) 根节点名、Meshes 均带 `mat_*` 合法材质名；(3) 单实例 tris 在预算内；(4) 包围盒高度/宽度在契约范围；(5) 前向 +Z、原点位于 AABB 底面中心 `|minY| ≤ 0.05`。
+- `tests/v14-terrain.ts`：遍历 `public/models/terrain/*.glb`，校验与 `docs/v14/terrain-contract.json` 记录的高度范围、采样点 `groundHeightAt` 一致；检查三章山脊层级与路线通行走廊无穿模（采样路线点上方 0.3m 内无地形顶点高出）。

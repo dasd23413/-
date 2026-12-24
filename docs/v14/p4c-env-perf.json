@@ -1,0 +1,187 @@
+{
+  "when": "2026-12-24T03:01:12.736Z",
+  "viewport": "390x844@2x",
+  "levels": [
+    {
+      "ch": 1,
+      "tab": "Pine Valley",
+      "lvl": 1,
+      "slug": "ch1-pine-valley",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 19.3,
+      "callsAvg": 435,
+      "callsMax": 481,
+      "trisAvg": 341418,
+      "trisMax": 346334,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 756,
+      "layoutStats": {
+        "levelId": 1,
+        "skeletonId": "pine_wide",
+        "routeLengthM": 756,
+        "instanced": 8,
+        "meshes": 32,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "pine_wide",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4,
+        "snowPbr": true
+      },
+      "env": {
+        "envInstances": 4,
+        "assetsReady": true
+      }
+    },
+    {
+      "ch": 2,
+      "tab": "Frozen Pass",
+      "lvl": 5,
+      "slug": "ch2-frozen-pass",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 17.9,
+      "callsAvg": 368,
+      "callsMax": 403,
+      "trisAvg": 320007,
+      "trisMax": 327080,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 973,
+      "layoutStats": {
+        "levelId": 5,
+        "skeletonId": "pass_cliff",
+        "routeLengthM": 973,
+        "instanced": 8,
+        "meshes": 18,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "pass_cliff",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4,
+        "snowPbr": true
+      },
+      "env": {
+        "envInstances": 4,
+        "assetsReady": true
+      }
+    },
+    {
+      "ch": 3,
+      "tab": "Deep Forest",
+      "lvl": 9,
+      "slug": "ch3-deep-forest",
+      "fpsAvg": 59.9,
+      "frameP50": 16.7,
+      "frameP95": 16.9,
+      "frameMax": 33.4,
+      "callsAvg": 375,
+      "callsMax": 401,
+      "trisAvg": 346462,
+      "trisMax": 353696,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1386,
+      "layoutStats": {
+        "levelId": 9,
+        "skeletonId": "forest_narrow",
+        "routeLengthM": 1386,
+        "instanced": 8,
+        "meshes": 20,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "forest_narrow",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4,
+        "snowPbr": true
+      },
+      "env": {
+        "envInstances": 20,
+        "assetsReady": true
+      }
+    },
+    {
+      "ch": 4,
+      "tab": "Blizzard Ridge",
+      "lvl": 14,
+      "slug": "ch4-blizzard-ridge",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 18.9,
+      "callsAvg": 357,
+      "callsMax": 443,
+      "trisAvg": 315987,
+      "trisMax": 335984,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1220,
+      "layoutStats": {
+        "levelId": 14,
+        "skeletonId": "ridge_crest",
+        "routeLengthM": 1220,
+        "instanced": 8,
+        "meshes": 29,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "ridge_crest",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4,
+        "snowPbr": true
+      },
+      "env": {
+        "envInstances": 4,
+        "assetsReady": true
+      }
+    },
+    {
+      "ch": 5,
+      "tab": "Alpine Summit",
+      "lvl": 18,
+      "slug": "ch5-alpine-summit",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 16.9,
+      "callsAvg": 345,
+      "callsMax": 418,
+      "trisAvg": 320223,
+      "trisMax": 343188,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1761,
+      "layoutStats": {
+        "levelId": 18,
+        "skeletonId": "summit_gondola",
+        "routeLengthM": 1761,
+        "instanced": 8,
+        "meshes": 32,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "summit_gondola",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4,
+        "snowPbr": true
+      },
+      "env": {
+        "envInstances": 4,
+        "assetsReady": true
+      }
+    }
+  ],
+  "errors": []
+}

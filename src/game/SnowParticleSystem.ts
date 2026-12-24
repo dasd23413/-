@@ -44,6 +44,12 @@ export class SnowParticleSystem {
   private nearPos: Float32Array;
   private nearVel: Float32Array;
   private nearMat: THREE.PointsMaterial;
+  // v14 P5: far layer — tiny high-altitude flakes drifting over a 95 m radius for three-plane depth
+  private farCount: number;
+  private farGeo: THREE.BufferGeometry;
+  private farPos: Float32Array;
+  private farVel: Float32Array;
+  private farMat: THREE.PointsMaterial;
   private windX = 0.8;
   private windZ = 0;
   private density = 1;
@@ -101,10 +107,11 @@ export class SnowParticleSystem {
     this.ambientGeo.setAttribute('position', new THREE.BufferAttribute(this.ambientPos, 3));
     this.ambientMat = new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 0.42,
+      size: 0.58,
       map: makeSoftDotTexture(0.95, 0.45),
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.7,
+      alphaTest: 0.06,
       depthWrite: false,
     });
     this.group.add(new THREE.Points(this.ambientGeo, this.ambientMat));
@@ -130,9 +137,38 @@ export class SnowParticleSystem {
       map: makeSoftDotTexture(0.55, 0.2),
       transparent: true,
       opacity: 0.3,
+      alphaTest: 0.04,
       depthWrite: false,
     });
     this.group.add(new THREE.Points(this.nearGeo, this.nearMat));
+
+    // 1c. v14 P5 — far layer: tiny slow flakes over a wide radius (far / mid / near = 3 depth planes)
+    this.farCount = isSoftwareGl ? 160 : 420;
+    this.farPos = new Float32Array(this.farCount * 3);
+    this.farVel = new Float32Array(this.farCount * 3);
+    for (let i = 0; i < this.farCount; i++) {
+      this.farPos[i * 3] = (Math.random() - 0.5) * 190;
+      this.farPos[i * 3 + 1] = Math.random() * 42;
+      this.farPos[i * 3 + 2] = (Math.random() - 0.5) * 190;
+      this.farVel[i * 3] = (Math.random() - 0.5) * 1.0;
+      this.farVel[i * 3 + 1] = -1.0 - Math.random() * 1.3;
+      this.farVel[i * 3 + 2] = (Math.random() - 0.5) * 1.0;
+    }
+    this.farGeo = new THREE.BufferGeometry();
+    this.farGeo.setAttribute('position', new THREE.BufferAttribute(this.farPos, 3));
+    this.farMat = new THREE.PointsMaterial({
+      color: 0xe6f0ff,
+      size: 0.4,
+      map: makeSoftDotTexture(0.85, 0.35),
+      transparent: true,
+      opacity: 0.38,
+      alphaTest: 0.06,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const farPoints = new THREE.Points(this.farGeo, this.farMat);
+    farPoints.frustumCulled = false;
+    this.group.add(farPoints);
 
     // 2. Pooled Snow Spray / Burst
     this.sprayPos = new Float32Array(this.sprayCount * 3);
@@ -143,9 +179,11 @@ export class SnowParticleSystem {
     this.sprayGeo.setAttribute('position', new THREE.BufferAttribute(this.sprayPos, 3));
     const sprayMat = new THREE.PointsMaterial({
       color: 0xf8fbff,
-      size: 0.58,
+      size: 0.92,
+      map: makeSoftDotTexture(0.9, 0.42),
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.88,
+      alphaTest: 0.05,
       depthWrite: false,
     });
     this.group.add(new THREE.Points(this.sprayGeo, sprayMat));
@@ -158,9 +196,11 @@ export class SnowParticleSystem {
     this.smokeGeo.setAttribute('position', new THREE.BufferAttribute(this.smokePos, 3));
     const smokeMat = new THREE.PointsMaterial({
       color: 0xdbe4ee,
-      size: 0.95,
+      size: 1.25,
+      map: makeSoftDotTexture(0.75, 0.35),
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.36,
+      alphaTest: 0.03,
       depthWrite: false,
     });
     this.group.add(new THREE.Points(this.smokeGeo, smokeMat));
@@ -215,27 +255,33 @@ export class SnowParticleSystem {
     if (weather === 'blizzard' || weather === 'night_blizzard') {
       this.windX = 8.5;
       this.windZ = 0;
-      this.ambientMat.size = 0.55;
+      this.ambientMat.size = 0.7;
       this.ambientMat.opacity = 0.92;
       this.nearMat.size = 1.45;
       this.nearMat.opacity = 0.5;
       this.nearMat.color.setHex(0xf2f7ff);
+      this.farMat.size = 0.56;
+      this.farMat.opacity = 0.74;
     } else if (weather === 'flurries') {
       this.windX = 2.4;
       this.windZ = 0;
-      this.ambientMat.size = 0.42;
+      this.ambientMat.size = 0.56;
       this.ambientMat.opacity = 0.78;
       this.nearMat.size = 1.05;
       this.nearMat.opacity = 0.32;
       this.nearMat.color.setHex(0xffffff);
+      this.farMat.size = 0.42;
+      this.farMat.opacity = 0.44;
     } else {
       this.windX = 0.6;
       this.windZ = 0;
-      this.ambientMat.size = 0.32;
+      this.ambientMat.size = 0.5;
       this.ambientMat.opacity = 0.48;
       this.nearMat.size = 0.82;
       this.nearMat.opacity = 0.16;
       this.nearMat.color.setHex(0xffffff);
+      this.farMat.size = 0.34;
+      this.farMat.opacity = 0.26;
     }
     if (env?.windX !== undefined) this.windX = env.windX;
     if (env?.windZ !== undefined) this.windZ = env.windZ;
@@ -246,6 +292,21 @@ export class SnowParticleSystem {
     // near veil scales with the chapter storm density
     const nearVisible = Math.max(20, Math.round(this.nearCount * Math.min(1, 0.35 + this.density * 0.65)));
     this.nearGeo.setDrawRange(0, nearVisible);
+    const farVisible = Math.max(40, Math.round(this.farCount * Math.min(1, 0.3 + this.density * 0.7)));
+    this.farGeo.setDrawRange(0, farVisible);
+  }
+
+  /** v14 P5 diagnostics: three-plane snowfall counts */
+  public getLayerDebug() {
+    return {
+      farTotal: this.farCount,
+      farVisible: this.farGeo.drawRange.count,
+      midTotal: this.ambientCount,
+      midVisible: this.ambientGeo.drawRange.count,
+      nearTotal: this.nearCount,
+      nearVisible: this.nearGeo.drawRange.count,
+      layers: 3,
+    };
   }
 
   /** Diagnostics for tests / E2E */
@@ -402,6 +463,30 @@ export class SnowParticleSystem {
         this.nearPos[i * 3 + 2] = z;
       }
       this.nearGeo.attributes.position.needsUpdate = true;
+    }
+
+    // v14 P5 — far layer: wide radius, slow fall, weak wind coupling so distant flakes read as drifting haze
+    {
+      const halfFar = 95;
+      const wf = 0.6;
+      for (let i = 0; i < this.farCount; i++) {
+        let x = this.farPos[i * 3] + (this.farVel[i * 3] + this.windX * wf) * dt;
+        let y = this.farPos[i * 3 + 1] + this.farVel[i * 3 + 1] * dt;
+        let z = this.farPos[i * 3 + 2] + (this.farVel[i * 3 + 2] + this.windZ * wf) * dt;
+        if (y < 0) {
+          y = 34 + Math.random() * 8;
+          x = px + (Math.random() - 0.5) * halfFar * 2;
+          z = pz + (Math.random() - 0.5) * halfFar * 2;
+        }
+        if (x - px > halfFar) x -= halfFar * 2;
+        else if (x - px < -halfFar) x += halfFar * 2;
+        if (z - pz > halfFar) z -= halfFar * 2;
+        else if (z - pz < -halfFar) z += halfFar * 2;
+        this.farPos[i * 3] = x;
+        this.farPos[i * 3 + 1] = y;
+        this.farPos[i * 3 + 2] = z;
+      }
+      this.farGeo.attributes.position.needsUpdate = true;
     }
 
     for (let i = 0; i < this.sprayCount; i++) {

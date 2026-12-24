@@ -11,6 +11,10 @@ import { RescueAnimator, pickStrandedClip } from './RescueAnimator';
 import { cloneSkinned, getModelAnimations, hasModel } from './ModelLibrary';
 import { ResolvedChapterEnv, getChapterEnvProfile, resolveChapterEnv } from './chapterEnv';
 import { LevelLayout, TerrainSkeleton, getLevelLayout, getSkeleton, sampleRoute } from './layouts';
+import { terrainHeightAt } from './terrainField';
+import { getRidgeScene, getTerrainGeometry, isCachedTerrainGeometry } from './TerrainLibrary';
+import { getSnowChapterMaps } from './SnowMaterialLibrary';
+import { getEnvLodParts, getEnvParts, hasEnvAssets } from './AssetLibrary';
 
 const rbox = (w: number, h: number, d: number, r = 0.12, seg = 2) =>
   new RoundedBoxGeometry(w, h, d, seg, Math.min(r, Math.min(w, h, d) * 0.45));
@@ -311,8 +315,12 @@ export class RescueWorld {
   private groundCanvas: HTMLCanvasElement;
   private groundCtx: CanvasRenderingContext2D;
   private groundTexture: THREE.CanvasTexture;
-  private groundGeo: THREE.PlaneGeometry;
+  private groundGeo: THREE.BufferGeometry;
+  private groundMesh!: THREE.Mesh;
+  private ridgeGroup: THREE.Group | null = null;
   private snowTexDirty = false;
+  /** v14 P4: 本 world 已生成的 GLB 环境资产实例化 mesh 数 */
+  private envInstances = 0;
   private texFlushAccum = 0;
 
   // Dynamic 3D Winch Cable
@@ -395,6 +403,8 @@ export class RescueWorld {
     groundMat.envMapIntensity = 0.45;
     this.groundMat = groundMat;
     const groundMesh = new THREE.Mesh(this.groundGeo, groundMat);
+    groundMesh.name = 'ground';
+    this.groundMesh = groundMesh;
     groundMesh.receiveShadow = !this.isSoftwareGl;
     this.group.add(groundMesh);
 
@@ -442,60 +452,25 @@ export class RescueWorld {
 
   /**
    * Smooth world heightfield (flat town, sunken ice lake, rising NE alpine summit)
+   * v14 P2: 公式迁移到 terrainField.ts（与 Blender terrain_gen.py 同源）；此处仅委托。
    */
   public groundHeightAt(x: number, z: number): number {
-    // Rising mountain pass & summit in northeast (x > 10, z < -22)
-    let h = 0;
-    const summitDist = Math.hypot(x - 54, z + 52);
-    if (summitDist < 48) {
-      const t = 1 - summitDist / 48;
-      h += t * t * 5.2;
-    }
-
-    // Gentle north ridge slope
-    if (z < -30) {
-      const t = Math.min(1, (-30 - z) / 55);
-      h += t * t * 2.2;
-    }
-
-    // Outer perimeter valley bowl rise (beyond playable radius ~72m)
-    const r = Math.hypot(x, z);
-    if (r > 72) {
-      const t = (r - 72) / 28;
-      h += t * t * 7.5;
-    }
-
-    // Slight flat depression for frozen lake
-    const lx = (x - WORLD_LANDMARKS.lake.x) / WORLD_LANDMARKS.lake.rx;
-    const lz = (z - WORLD_LANDMARKS.lake.z) / WORLD_LANDMARKS.lake.rz;
-    if (lx * lx + lz * lz < 1.0) {
-      h = Math.min(h, -0.04);
-    }
-
-    // v11 P3: skeleton-specific rolling hills, masked to zero around town / base / lake / forest core / main roads
     const sk = this.activeSkeleton;
-    if (sk && sk.hillAmp > 0) {
-      const ramp = (d: number, r0: number, r1: number) => Math.max(0, Math.min(1, (d - r0) / (r1 - r0)));
-      let mask = ramp(r, 24, 38);
-      mask *= ramp(Math.hypot(x + 38, z - 34), 16, 28);
-      mask *= ramp(Math.hypot((x - 48) / 1.5, z - 22), 14, 24);
-      mask *= ramp(Math.hypot(x + 46, z + 32), 8, 20);
-      mask *= ramp(Math.min(Math.abs(z), Math.abs(x), Math.abs(z - 34)), 6, 14);
-      mask *= ramp(74 - r, 0, 10);
-      if (mask > 0) {
-        const wave =
-          Math.sin(x * sk.hillFreq + sk.hillPhase) * Math.cos(z * sk.hillFreq * 0.85 + sk.hillPhase * 1.7) +
-          0.35 * Math.sin((x + z) * sk.hillFreq * 1.9 + sk.hillPhase);
-        h += sk.hillAmp * mask * wave;
-      }
-    }
-    return h;
+    return terrainHeightAt(x, z, sk && sk.hillAmp > 0 ? sk : null);
   }
 
-  /** v11 P3: rebuild ground heightfield for a terrain skeleton (smooth, cached by skeleton id) */
+  /** v11 P3: rebuild ground heightfield for a terrain skeleton (smooth, cached by skeleton id)
+   *  v14 P2: 优先切换到 Blender 导出的骨架地形 GLB（网格顶点高度 = terrainHeightAt）；
+   *          仅在资产库未加载（无头测试/加载失败）时回退到占位平面的解析高度场。 */
   private applyTerrainSkeleton(skel: TerrainSkeleton) {
     if (this.activeSkeleton && this.activeSkeleton.id === skel.id) return;
     this.activeSkeleton = skel;
+    const glbGeo = getTerrainGeometry(skel.id);
+    if (glbGeo) {
+      if (this.groundMesh.geometry !== glbGeo) this.groundMesh.geometry = glbGeo;
+      this.groundGeo = glbGeo;
+      return;
+    }
     const pos = this.groundGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
@@ -505,6 +480,100 @@ export class RescueWorld {
     pos.needsUpdate = true;
     this.groundGeo.computeVertexNormals();
     this.groundGeo.computeBoundingSphere();
+  }
+
+  /** Diagnostics: 当前是否在用 Blender 地形 GLB / 山脊 GLB（实机验收用） */
+  public getTerrainAssetStats(): { activeSkeleton: string | null; terrainFromGlb: boolean; ridgeFromGlb: boolean; mountainMeshes: number; snowPbr: boolean } {
+    let mountainMeshes = 0;
+    if (this.ridgeGroup) this.ridgeGroup.traverse((o: any) => { if (o.isMesh) mountainMeshes++; });
+    const geo = this.groundMesh?.geometry;
+    const chapterSnow = getSnowChapterMaps(this.chapterEnv.chapterId);
+    return {
+      activeSkeleton: this.activeSkeleton?.id ?? null,
+      terrainFromGlb: !!geo && isCachedTerrainGeometry(geo),
+      ridgeFromGlb: !!this.ridgeGroup && mountainMeshes > 0,
+      mountainMeshes,
+      snowPbr: !!chapterSnow && this.groundMat?.normalMap === chapterSnow.normal,
+    };
+  }
+
+  /** v14 P4 diagnostics: GLB 环境资产实例化数量（实机验收用） */
+  public getEnvRuntimeStats(): { envInstances: number; assetsReady: boolean } {
+    return { envInstances: this.envInstances, assetsReady: hasEnvAssets() };
+  }
+
+  /** v14 P4: 将某个环境 GLB 的各材质 primitive 以 InstancedMesh 加入场景，按材质名重绑章节材质 */
+  private addEnvInstances(
+    group: THREE.Group,
+    assetName: string,
+    matrices: THREE.Matrix4[],
+    rebind: Record<string, THREE.Material>,
+    cast: boolean,
+    colors?: (THREE.Color | null)[],
+    lod = false
+  ): number {
+    const list = (lod ? getEnvLodParts(assetName) : getEnvParts(assetName));
+    if (!list || matrices.length === 0) return 0;
+    const fallback = Object.values(rebind)[0];
+    let added = 0;
+    for (const part of list) {
+      const mat = rebind[part.materialName] ?? fallback;
+      if (!mat) continue;
+      const inst = new THREE.InstancedMesh(part.geometry, mat, matrices.length);
+      matrices.forEach((m, i) => {
+        inst.setMatrixAt(i, m);
+        if (colors && colors[i]) inst.setColorAt(i, colors[i] as THREE.Color);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      inst.castShadow = cast && !this.isSoftwareGl;
+      inst.receiveShadow = cast && !this.isSoftwareGl;
+      inst.frustumCulled = false;
+      inst.computeBoundingSphere();
+      group.add(inst);
+      added++;
+    }
+    return added;
+  }
+
+  /** v14 P4b: 环境 GLB 静态实例（木屋/塔/路牌等单件资产），材质按 mat_* 名映射到标准材质缓存 */
+  private envStdMats = new Map<string, THREE.Material>();
+  private getEnvStdMat(name: string): THREE.Material {
+    const hit = this.envStdMats.get(name);
+    if (hit) return hit;
+    const def: Record<string, [number, number, number, number?]> = {
+      mat_snow_ground: [0xe8f0f8, 0.88, 0.0], mat_rock: [0x64748b, 0.9, 0.0], mat_rock_snowcap: [0xf1f5f9, 0.84, 0.0],
+      mat_bark: [0x4a3220, 0.92, 0.0], mat_needle: [0x1f5c3a, 0.86, 0.0], mat_needle_deep: [0x143d2a, 0.88, 0.0],
+      mat_needle_cap: [0xf4f9ff, 0.82, 0.0], mat_wood_plank: [0x8a552f, 0.78, 0.0], mat_wood_log: [0x5c3a21, 0.86, 0.0],
+      mat_roof_snow: [0xf4f9ff, 0.8, 0.0], mat_metal_painted: [0x4b5563, 0.55, 0.55], mat_metal_rust: [0x6b3f26, 0.85, 0.3],
+      mat_warning_stripe: [0xf97316, 0.55, 0.0], mat_glass_warm: [0xffd166, 0.3, 0.0], mat_glass_cold: [0x9fbfdc, 0.2, 0.1],
+      mat_light_amber: [0xfbbf24, 0.3, 0.0], mat_light_red: [0xef4444, 0.3, 0.0], mat_wreck_paint: [0xcbd5e1, 0.45, 0.3],
+      mat_rubber: [0x141416, 0.92, 0.0], mat_chrome: [0xcbd5e1, 0.25, 0.9],
+    };
+    const d = def[name] ?? [0x888888, 0.8, 0.0];
+    const mat = new THREE.MeshStandardMaterial({ color: d[0], roughness: d[1], metalness: d[2] });
+    if (name === 'mat_glass_warm' || name === 'mat_light_amber' || name === 'mat_light_red') {
+      mat.emissive = new THREE.Color(d[0]);
+      mat.emissiveIntensity = name === 'mat_glass_warm' ? 1.4 : 1.0;
+    }
+    this.envStdMats.set(name, mat);
+    return mat;
+  }
+
+  /** 用环境 GLB 部件组装一个普通（非实例化）Group */
+  private buildEnvStaticGroup(assetName: string, scale = 1, overrides?: Record<string, THREE.Material>): THREE.Group | null {
+    const list = getEnvParts(assetName);
+    if (!list || !list.length) return null;
+    const g = new THREE.Group();
+    g.name = assetName;
+    for (const part of list) {
+      const mesh = new THREE.Mesh(part.geometry, overrides?.[part.materialName] ?? this.getEnvStdMat(part.materialName));
+      mesh.castShadow = !this.isSoftwareGl;
+      mesh.receiveShadow = !this.isSoftwareGl;
+      g.add(mesh);
+    }
+    g.scale.setScalar(scale);
+    return g;
   }
 
   public getSurfaceAt(x: number, z: number): SurfaceType {
@@ -811,7 +880,34 @@ export class RescueWorld {
     if (walls.length > 0) {
       const geo = createSnowLumpGeometry(1);
       const mat = new THREE.MeshStandardMaterial({ color: this.chapterEnv.treeCap, roughness: 0.94, metalness: 0.0 });
+      // v14 P3: 雪堤用 Blender 烘焙的章节雪地 albedo（UV 由 createSnowLumpGeometry 提供）
+      const snowMaps = getSnowChapterMaps(this.chapterEnv.chapterId);
+      if (snowMaps) {
+        mat.map = snowMaps.albedo;
+        mat.roughness = 1.0;
+        mat.roughnessMap = snowMaps.rough;
+        mat.color.setHex(0xffffff);
+      }
       this.layoutSnowMat = mat;
+      // v14 P4d: 雪堤改用 Blender env_snow_mound_a/b GLB（实例化，沿用章节雪地材质以便 tint/贴图同步）
+      if (hasEnvAssets() && (getEnvParts('env_snow_mound_a')?.length || 0) > 0) {
+        const mats: THREE.Matrix4[] = [];
+        walls.forEach((p) => {
+          const base = layout.roadWidth * 0.36 * 2;
+          const e = new THREE.Object3D();
+          e.position.set(p.x, this.groundHeightAt(p.x, p.z) + skel.snowWallHeight * 0.06, p.z);
+          e.rotation.set(0, p.yaw, 0);
+          e.scale.set(base / 4.9, (skel.snowWallHeight * 0.62 * p.scale) / 1.5 * 0.92, (3.0 * p.scale) / 3.7);
+          e.updateMatrix();
+          mats.push(e.matrix.clone());
+        });
+        const added = this.addEnvInstances(group, 'env_snow_mound_a', mats, { mat_snow_ground: mat }, cast, undefined, false);
+        if (added > 0) {
+          this.layoutInstanced += added;
+          this.layoutMeshes += added;
+          this.envInstances += walls.length;
+        }
+      } else {
       const inst = new THREE.InstancedMesh(geo, mat, walls.length);
       const cTmp = new THREE.Color();
       walls.forEach((p, i) => {
@@ -833,6 +929,7 @@ export class RescueWorld {
       group.add(inst);
       this.layoutInstanced++;
       this.layoutMeshes++;
+      }
     }
 
     // --- Roadside pines: trunk + two foliage tiers + two snow-laden caps (5 instanced draw calls) ---
@@ -845,7 +942,25 @@ export class RescueWorld {
       const crownMat = new THREE.MeshStandardMaterial({ color: env.treeLeaf, roughness: 0.84 });
       const capMat = new THREE.MeshStandardMaterial({ color: env.treeCap, roughness: 0.82 });
       this.layoutPineMats = { leaf: crownMat, deep: deepMat, cap: capMat };
-      const tiers: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; y: number; sx: number; sy: number; tinted: boolean }[] = [
+      // v14 P4: 路边云杉改用 Blender env_tree_spruce_a GLB（按材质名重绑章节色）
+      let pineGlb = 0;
+      if (hasEnvAssets()) {
+        const mats = pines.map((p, i) => {
+          const gy = this.groundHeightAt(p.x, p.z);
+          dummy.rotation.set(0, p.yaw + i * 0.7, 0);
+          dummy.position.set(p.x, gy - 0.05, p.z);
+          dummy.scale.setScalar(p.scale * 0.58);
+          dummy.updateMatrix();
+          return dummy.matrix.clone();
+        });
+        pineGlb = this.addEnvInstances(group, 'env_tree_spruce_a', mats, {
+          mat_needle: crownMat, mat_needle_deep: deepMat, mat_needle_cap: capMat, mat_bark: trunkMat,
+        }, true, undefined, true);
+        this.envInstances += pineGlb;
+        this.layoutInstanced += pineGlb;
+        this.layoutMeshes += pineGlb;
+      }
+      const tiers: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; y: number; sx: number; sy: number; tinted: boolean }[] = pineGlb > 0 ? [] : [
         { geo: new THREE.CylinderGeometry(0.15, 0.25, 1.9, 6), mat: trunkMat, y: 0.95, sx: 1, sy: 1, tinted: false },
         { geo: new THREE.ConeGeometry(1.62, 2.2, 8), mat: deepMat, y: 2.35, sx: 1, sy: 1, tinted: true },
         { geo: new THREE.ConeGeometry(1.12, 1.75, 8), mat: crownMat, y: 3.62, sx: 1, sy: 1, tinted: true },
@@ -934,6 +1049,19 @@ export class RescueWorld {
 
   private buildLandmarkMesh(kind: string): THREE.Group {
     const g = new THREE.Group();
+    // v14 P4b: 地标木屋 / 缆车塔 / 路牌改用 Blender 环境 GLB
+    if (hasEnvAssets()) {
+      const envMap: Record<string, [string, number]> = {
+        cabin: ['env_cabin_a', 1.3],
+        gondola: ['env_cable_tower', 0.62],
+        signpost: ['env_signpost', 1.0],
+      };
+      const e = envMap[kind];
+      if (e) {
+        const envG = this.buildEnvStaticGroup(e[0], e[1]);
+        if (envG) return envG;
+      }
+    }
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, emissive = 0) => {
       const m = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
@@ -1203,6 +1331,7 @@ export class RescueWorld {
     this.layoutGroup = null;
     this.layoutInstanced = 0;
     this.layoutMeshes = 0;
+    this.envInstances = 0;
     this.layoutSnowMat = null;
     this.layoutPineMats = null;
     this.mounds = [];
@@ -1365,6 +1494,20 @@ export class RescueWorld {
         crownSnow.position.set(-ob.length * 0.36 - 0.25, 1.38, 0);
         g.add(foliage, crownSnow);
       } else if (ob.kind === 'roadblock') {
+        // v14 P4c: 路障改用 Blender env_barricade GLB（按长度并排多块）
+        let barGlb = false;
+        if (hasEnvAssets() && getEnvParts('env_barricade')) {
+          const n = Math.max(2, Math.round(ob.length / 2.1));
+          for (let i = 0; i < n; i++) {
+            const bg = this.buildEnvStaticGroup('env_barricade', 1.15);
+            if (!bg) break;
+            bg.position.set(-ob.length / 2 + (i + 0.5) * (ob.length / n), 0, 0);
+            bg.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.04;
+            g.add(bg);
+            barGlb = true;
+          }
+        }
+        if (!barGlb) {
         const barMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.35, roughness: 0.5 });
         const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
         const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.4 });
@@ -1391,6 +1534,7 @@ export class RescueWorld {
           lamp.position.set(side * (ob.length * 0.38), 1.38, 0);
           g.add(lamp);
         });
+        }
       } else {
         // Wind-packed snow wall: cluster of lumpy snow blobs
         const snowMat = new THREE.MeshStandardMaterial({ color: 0xe8f2fd, roughness: 0.7 });
@@ -1579,17 +1723,23 @@ export class RescueWorld {
     // 6. Cargo Tasks
     (level.cargos || []).forEach((c) => {
       const pickupGroup = this.createBeaconZone(c.pickupX, c.pickupZ, c.radius, 0xf59e0b);
-      const crate = new THREE.Mesh(
-        new THREE.BoxGeometry(1.5, 1.2, 1.5),
-        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72 })
-      );
-      crate.position.y = 0.7;
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(1.54, 0.22, 1.54),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
-      );
-      crate.add(stripe);
-      pickupGroup.add(crate);
+      // v14 P4d: 物资箱改用 Blender env_crate GLB
+      const glbCrate = hasEnvAssets() ? this.buildEnvStaticGroup('env_crate', 1.8) : null;
+      if (glbCrate) {
+        pickupGroup.add(glbCrate);
+      } else {
+        const crate = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.2, 1.5),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72 })
+        );
+        crate.position.y = 0.7;
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(1.54, 0.22, 1.54),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
+        );
+        crate.add(stripe);
+        pickupGroup.add(crate);
+      }
       this.missionGroup.add(pickupGroup);
 
       const dropoffRing = this.createBeaconZone(c.dropoffX, c.dropoffZ, c.radius, 0x22c55e);
@@ -1999,6 +2149,11 @@ export class RescueWorld {
 
   private createChalet(sc: number): THREE.Group {
     const g = new THREE.Group();
+    // v14 P4b: 城镇木屋改用 Blender env_cabin_a GLB
+    if (hasEnvAssets()) {
+      const envG = this.buildEnvStaticGroup('env_cabin_a', sc * 1.12);
+      if (envG) return envG;
+    }
     const cast = !this.isSoftwareGl;
     const stone = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     const wood = new THREE.MeshStandardMaterial({ color: 0x8a552f, roughness: 0.74 });
@@ -2384,66 +2539,114 @@ export class RescueWorld {
     });
 
     const count = treeCoords.length;
-    const layers: { geo: THREE.BufferGeometry; mat: THREE.Material; y: number; cast: boolean }[] = [
-      { geo: new THREE.CylinderGeometry(0.17, 0.32, 2.0, 7), mat: trunkMat, y: 1.0, cast: false },
-      { geo: new THREE.ConeGeometry(2.05, 2.3, 9), mat: leafDeep, y: 2.45, cast: true },
-      { geo: new THREE.ConeGeometry(1.58, 2.05, 9), mat: leafMat, y: 3.7, cast: false },
-      { geo: new THREE.ConeGeometry(1.08, 1.65, 9), mat: leafDeep, y: 4.85, cast: false },
-      // Pillowy snow resting on each bough tier
-      { geo: new THREE.ConeGeometry(1.52, 0.78, 9), mat: capMat, y: 3.2, cast: false },
-      { geo: new THREE.ConeGeometry(1.1, 0.68, 9), mat: capMat, y: 4.42, cast: false },
-      { geo: new THREE.ConeGeometry(0.74, 0.72, 9), mat: capMat, y: 5.42, cast: false },
-      // v11 art: snow skirt piled around the trunk — anchors the trees into the snowfield
-      { geo: new THREE.ConeGeometry(2.35, 0.72, 9), mat: capMat, y: 0.52, cast: false },
-    ];
-    const dummy = new THREE.Object3D();
-    const colorTmp = new THREE.Color();
-    layers.forEach((layer) => {
-      const inst = new THREE.InstancedMesh(layer.geo, layer.mat, count);
-      // v11 art: every tier (incl. snow caps & trunk) casts onto the snow → layered tree shadows instead of one flat cone
-      inst.castShadow = !this.isSoftwareGl;
-      inst.receiveShadow = !this.isSoftwareGl;
-      treeCoords.forEach((tc, i) => {
-        const rot = (i * 2.399) % (Math.PI * 2);
-        dummy.position.set(tc.x, this.groundHeightAt(tc.x, tc.z) + layer.y * tc.sc, tc.z);
-        dummy.rotation.set(0, rot, 0);
-        dummy.scale.set(tc.sc, tc.sc, tc.sc);
-        dummy.updateMatrix();
-        inst.setMatrixAt(i, dummy.matrix);
-        if (layer.mat !== capMat && layer.mat !== trunkMat) {
-          const tint = 0.86 + ((i * 37) % 23) / 100;
-          colorTmp.setRGB(tint * 0.82, tint, tint * 0.9);
-          inst.setColorAt(i, colorTmp);
-        }
+    // v14 P4: 森林云杉改用 Blender env_tree_spruce_a/b/c GLB（按材质名重绑章节针叶/积雪/树皮材质，实例化渲染）
+    const treeRebind: Record<string, THREE.Material> = {
+      mat_needle: leafMat, mat_needle_deep: leafDeep, mat_needle_cap: capMat, mat_bark: trunkMat,
+    };
+    let envTrees = 0;
+    if (hasEnvAssets()) {
+      const variants = ['env_tree_spruce_a', 'env_tree_spruce_b', 'env_tree_spruce_c'];
+      const dummyT = new THREE.Object3D();
+      // v14 P4b: 外围林带（远景，64 棵）用 `__lod` 低模，深林 20 棵用完整模型
+      for (const [group, useLod] of [[treeCoords.slice(0, 64), true], [treeCoords.slice(64), false]] as [{ x: number; z: number; sc: number }[], boolean][]) {
+        variants.forEach((name, vi) => {
+          const subset = group.filter((_, i) => i % 3 === vi);
+          if (!subset.length) return;
+          const mats = subset.map((tc, k) => {
+            const rot = ((vi * 3 + k) * 2.399) % (Math.PI * 2);
+            dummyT.position.set(tc.x, this.groundHeightAt(tc.x, tc.z) - 0.05, tc.z);
+            dummyT.rotation.set(0, rot, 0);
+            dummyT.scale.setScalar(tc.sc * 0.68);
+            dummyT.updateMatrix();
+            return dummyT.matrix.clone();
+          });
+          envTrees += this.addEnvInstances(this.group, name, mats, treeRebind, true, undefined, useLod);
+        });
+      }
+      this.envInstances += envTrees;
+    }
+    if (envTrees === 0) {
+      const layers: { geo: THREE.BufferGeometry; mat: THREE.Material; y: number; cast: boolean }[] = [
+        { geo: new THREE.CylinderGeometry(0.17, 0.32, 2.0, 7), mat: trunkMat, y: 1.0, cast: false },
+        { geo: new THREE.ConeGeometry(2.05, 2.3, 9), mat: leafDeep, y: 2.45, cast: true },
+        { geo: new THREE.ConeGeometry(1.58, 2.05, 9), mat: leafMat, y: 3.7, cast: false },
+        { geo: new THREE.ConeGeometry(1.08, 1.65, 9), mat: leafDeep, y: 4.85, cast: false },
+        // Pillowy snow resting on each bough tier
+        { geo: new THREE.ConeGeometry(1.52, 0.78, 9), mat: capMat, y: 3.2, cast: false },
+        { geo: new THREE.ConeGeometry(1.1, 0.68, 9), mat: capMat, y: 4.42, cast: false },
+        { geo: new THREE.ConeGeometry(0.74, 0.72, 9), mat: capMat, y: 5.42, cast: false },
+        // v11 art: snow skirt piled around the trunk — anchors the trees into the snowfield
+        { geo: new THREE.ConeGeometry(2.35, 0.72, 9), mat: capMat, y: 0.52, cast: false },
+      ];
+      const dummy = new THREE.Object3D();
+      const colorTmp = new THREE.Color();
+      layers.forEach((layer) => {
+        const inst = new THREE.InstancedMesh(layer.geo, layer.mat, count);
+        // v11 art: every tier (incl. snow caps & trunk) casts onto the snow → layered tree shadows instead of one flat cone
+        inst.castShadow = !this.isSoftwareGl;
+        inst.receiveShadow = !this.isSoftwareGl;
+        treeCoords.forEach((tc, i) => {
+          const rot = (i * 2.399) % (Math.PI * 2);
+          dummy.position.set(tc.x, this.groundHeightAt(tc.x, tc.z) + layer.y * tc.sc, tc.z);
+          dummy.rotation.set(0, rot, 0);
+          dummy.scale.set(tc.sc, tc.sc, tc.sc);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          if (layer.mat !== capMat && layer.mat !== trunkMat) {
+            const tint = 0.86 + ((i * 37) % 23) / 100;
+            colorTmp.setRGB(tint * 0.82, tint, tint * 0.9);
+            inst.setColorAt(i, colorTmp);
+          }
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.computeBoundingSphere();
+        this.group.add(inst);
       });
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      inst.computeBoundingSphere();
-      this.group.add(inst);
-    });
+    }
 
     treeCoords.forEach((tc) => {
       this.staticObstacles.push({ x: tc.x, z: tc.z, radius: 1.0 * tc.sc });
     });
   }
+  /**
+   * v14 P2：旧的 14 个平直着色 ConeGeometry 圆锥山体已移除。
+   * 山体改为 Blender terrain_gen.py 导出的双层山脊 GLB：
+   *   ridge_mid（半径 106–174，主峰 38–62m，脊线/沟槽/雪线）+ ridge_far（半径 176–305，远景剪影）
+   * 材质按 GLB 材质名重绑章节色：mat_rock → mountainRockMat，mat_rock_snowcap → mountainSnowMat。
+   */
   private buildMountainRing() {
-    const rockMat = new THREE.MeshStandardMaterial({ color: this.chapterEnv.mountainRock, roughness: 0.95, flatShading: true });
-    const snowMat = new THREE.MeshStandardMaterial({ color: this.chapterEnv.mountainSnow, roughness: 0.82, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: this.chapterEnv.mountainRock, roughness: 0.95 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: this.chapterEnv.mountainSnow, roughness: 0.82 });
     this.mountainRockMat = rockMat;
     this.mountainSnowMat = snowMat;
-    const count = 14;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const dist = 104 + Math.sin(i * 2.1) * 10;
-      const h = 38 + Math.cos(i * 1.7) * 14;
-      const r = 24 + Math.sin(i * 1.3) * 5;
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockMat);
-      peak.position.set(Math.cos(a) * dist, h * 0.4 - 4, Math.sin(a) * dist);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.48, h * 0.4, 7), snowMat);
-      cap.position.y = h * 0.3;
-      peak.add(cap);
-      this.group.add(peak);
+    const ridgeGroup = new THREE.Group();
+    ridgeGroup.name = 'mountain_ridges';
+    for (const key of ['mid', 'far'] as const) {
+      const scene = getRidgeScene(key);
+      if (!scene) {
+        console.error(`[env] ridge GLB missing: ridge_${key}`);
+        continue;
+      }
+      scene.traverse((o: any) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const names = mats.map((m: any) => m?.name || '');
+        const rebind = (m: any) => (m?.name === 'mat_rock_snowcap' ? snowMat : rockMat);
+        o.material = Array.isArray(o.material) ? names.map((_: string, i: number) => rebind(mats[i])) : rebind(mats[0]);
+        // 远景山脊不投影/不接收阴影（在可玩范围外，省 draw 成本）
+        o.castShadow = false;
+        o.receiveShadow = false;
+        o.frustumCulled = false;
+        if ((o as THREE.Mesh).geometry) {
+          const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry;
+          g.computeBoundingSphere();
+        }
+      });
+      ridgeGroup.add(scene);
     }
+    this.ridgeGroup = ridgeGroup;
+    this.group.add(ridgeGroup);
   }
 
   // ================================================================== v9 P5: chapter env + props
@@ -2468,6 +2671,19 @@ export class RescueWorld {
       this.layoutPineMats.leaf.color.setHex(env.treeLeaf);
       this.layoutPineMats.deep.color.setHex(env.treeLeafDeep);
       this.layoutPineMats.cap.color.setHex(env.treeCap);
+    }
+    // v14 P3: Blender 烘焙的章节雪地 PBR 贴图（无贴图时保留旧程序化法线）
+    const snow = getSnowChapterMaps(env.chapterId);
+    if (snow && this.groundMat) {
+      this.groundMat.normalMap = snow.normal;
+      this.groundMat.roughnessMap = snow.rough;
+      this.groundMat.normalScale.set(0.95, 0.95);
+      this.groundMat.roughness = 1.0;
+      this.groundMat.needsUpdate = true;
+    }
+    if (snow && this.layoutSnowMat) {
+      this.layoutSnowMat.map = snow.albedo;
+      this.layoutSnowMat.needsUpdate = true;
     }
   }
 
@@ -2826,42 +3042,96 @@ export class RescueWorld {
       this.addProp(g, rbox(1.36, 0.12, 0.14, 0.04), snow, sx + Math.sin(ry) * 0.35, y + 2.27, sz + Math.cos(ry) * 0.35).rotation.y = ry;
     });
 
-    // Mossy boulders
-    const rockGeo = new THREE.IcosahedronGeometry(1, 1);
-    const rocks = new THREE.InstancedMesh(rockGeo, mossMat, 6);
-    [[-52, -36, 1.5], [-40, -45, 1.1], [-27, -52, 1.3], [-61, -30, 1.0], [-14, -48, 1.2], [-64, -44, 1.4]].forEach(([rx, rz, sc], i) => {
-      const y = this.groundHeightAt(rx, rz);
-      dummy.position.set(rx, y + sc * 0.35, rz);
-      dummy.rotation.set(i * 0.7, i * 1.3, i * 0.4);
-      dummy.scale.set(sc * 1.25, sc * 0.72, sc);
-      dummy.updateMatrix();
-      rocks.setMatrixAt(i, dummy.matrix);
-    });
-    rocks.instanceMatrix.needsUpdate = true;
-    rocks.computeBoundingSphere();
-    g.add(rocks);
+    const cTmp = new THREE.Color();
+      // v14 P4: 林中巨石改用 Blender env_rock_b GLB（按材质名重绑苔岩风格材质）
+      let rockGlb = 0;
+      const boulders: [number, number, number][] = [[-52, -36, 1.5], [-40, -45, 1.1], [-27, -52, 1.3], [-61, -30, 1.0], [-14, -48, 1.2], [-64, -44, 1.4]];
+      const rockMats: Record<string, THREE.Material> = { mat_rock: mossMat, mat_rock_snowcap: snow };
+      for (const variant of ['env_rock_b', 'env_rock_a', 'env_rock_c']) {
+        const subset = boulders.filter((_, i) => i % 3 === ['env_rock_b', 'env_rock_a', 'env_rock_c'].indexOf(variant));
+        if (!subset.length) continue;
+        const mats = subset.map(([rx, rz, sc], k) => {
+          const y = this.groundHeightAt(rx, rz);
+          dummy.position.set(rx, y - 0.08 * sc, rz);
+          dummy.rotation.set(0.06 * k, (rx + rz) * 0.37, 0.05 * k);
+          dummy.scale.set(sc * 0.78, sc * 0.74, sc * 0.78);
+          dummy.updateMatrix();
+          return dummy.matrix.clone();
+        });
+        rockGlb += this.addEnvInstances(g, variant, mats, rockMats, true);
+      }
+      this.envInstances += rockGlb;
+      if (rockGlb === 0) {
+        const rockGeo = new THREE.IcosahedronGeometry(1, 1);
+        const rocks = new THREE.InstancedMesh(rockGeo, mossMat, boulders.length);
+        boulders.forEach(([rx, rz, sc], i) => {
+          const y = this.groundHeightAt(rx, rz);
+          dummy.position.set(rx, y + sc * 0.35, rz);
+          dummy.rotation.set(i * 0.7, i * 1.3, i * 0.4);
+          dummy.scale.set(sc * 1.25, sc * 0.72, sc);
+          dummy.updateMatrix();
+          rocks.setMatrixAt(i, dummy.matrix);
+        });
+        rocks.instanceMatrix.needsUpdate = true;
+        rocks.computeBoundingSphere();
+        g.add(rocks);
+      }
 
     // Saplings scattered through the deep forest block (smaller pines, 2 instanced draws)
     const spots: [number, number, number][] = [
       [-24, -36, 0.8], [-36, -42, 0.9], [-44, -52, 0.85], [-56, -38, 1.0], [-62, -22, 0.9], [-50, -54, 0.8],
       [-30, -58, 0.75], [-66, -40, 0.95], [-18, -47, 0.7], [-40, -20, 0.8], [-58, -12, 0.85], [-30, -30, 0.72],
     ];
-    const conGeo = new THREE.ConeGeometry(1.15, 3.0, 7);
-    const sap = new THREE.InstancedMesh(conGeo, sapMat, spots.length);
-    const sapCap = new THREE.InstancedMesh(new THREE.ConeGeometry(0.75, 1.25, 7), sapSnow, spots.length);
-    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1.2, 6), logDark, spots.length);
-    spots.forEach(([sx, sz, sc], i) => {
-      const y = this.groundHeightAt(sx, sz);
-      dummy.position.set(sx, y + 1.95 * sc, sz); dummy.rotation.set(0, i * 1.1, 0); dummy.scale.setScalar(sc); dummy.updateMatrix();
-      sap.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(sx, y + 2.55 * sc, sz); dummy.scale.setScalar(sc); dummy.updateMatrix();
-      sapCap.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(sx, y + 0.55 * sc, sz); dummy.updateMatrix();
-      trunk.setMatrixAt(i, dummy.matrix);
-    });
-    sap.instanceMatrix.needsUpdate = true; sapCap.instanceMatrix.needsUpdate = true; trunk.instanceMatrix.needsUpdate = true;
-    sap.computeBoundingSphere(); sapCap.computeBoundingSphere(); trunk.computeBoundingSphere();
-    g.add(sap, sapCap, trunk);
+    let sapGlb = 0;
+    if (hasEnvAssets()) {
+      const mats = spots.map(([sx, sz, sc], i) => {
+        const y = this.groundHeightAt(sx, sz);
+        dummy.position.set(sx, y - 0.04, sz);
+        dummy.rotation.set(0, i * 1.1, 0);
+        dummy.scale.setScalar(sc * 0.24);
+        dummy.updateMatrix();
+        return dummy.matrix.clone();
+      });
+      sapGlb = this.addEnvInstances(g, 'env_tree_spruce_a', mats, { mat_needle: sapMat, mat_needle_deep: sapMat, mat_needle_cap: sapSnow, mat_bark: logDark }, true, undefined, true);
+      this.envInstances += sapGlb;
+    }
+    if (sapGlb === 0) {
+      const conGeo = new THREE.ConeGeometry(1.15, 3.0, 7);
+      const sap = new THREE.InstancedMesh(conGeo, sapMat, spots.length);
+      const sapCap = new THREE.InstancedMesh(new THREE.ConeGeometry(0.75, 1.25, 7), sapSnow, spots.length);
+      const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1.2, 6), logDark, spots.length);
+      spots.forEach(([sx, sz, sc], i) => {
+        const y = this.groundHeightAt(sx, sz);
+        dummy.position.set(sx, y + 1.95 * sc, sz); dummy.rotation.set(0, i * 1.1, 0); dummy.scale.setScalar(sc); dummy.updateMatrix();
+        sap.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(sx, y + 2.55 * sc, sz); dummy.scale.setScalar(sc); dummy.updateMatrix();
+        sapCap.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(sx, y + 0.55 * sc, sz); dummy.updateMatrix();
+        trunk.setMatrixAt(i, dummy.matrix);
+      });
+      sap.instanceMatrix.needsUpdate = true; sapCap.instanceMatrix.needsUpdate = true; trunk.instanceMatrix.needsUpdate = true;
+      sap.computeBoundingSphere(); sapCap.computeBoundingSphere(); trunk.computeBoundingSphere();
+      g.add(sap, sapCap, trunk);
+    }
+    // v14 P4c: 枯树 / 雪压灌木（Blender env_tree_dead / env_bush_snow GLB，按材质名重绑）
+    if (hasEnvAssets()) {
+      const deadMats: Record<string, THREE.Material> = { mat_bark: logDark, mat_roof_snow: sapSnow };
+      const bushMats: Record<string, THREE.Material> = { mat_needle: sapMat, mat_needle_deep: sapMat, mat_needle_cap: sapSnow, mat_bark: logDark, mat_roof_snow: sapSnow };
+      const deadSpots: [number, number, number, number][] = [[-33, -47, 0.9, 0.4], [-64, -36, 1.05, 2.1], [52, -24, 0.85, 1.2], [-20, -58, 0.95, 3.0]];
+      const bushSpots: [number, number, number, number][] = [[-48, -22, 1.0, 0.2], [-28, -44, 1.1, 1.4], [-60, -16, 0.9, 2.6], [-40, -58, 1.05, 0.9], [60, -30, 0.95, 1.8], [-66, -50, 1.0, 0.5]];
+      for (const [name, list, rebind] of [['env_tree_dead', deadSpots, deadMats], ['env_bush_snow', bushSpots, bushMats]] as [string, [number, number, number, number][], Record<string, THREE.Material>][]) {
+        const mats = list.map(([sx, sz, sc, rot], k) => {
+          const y = this.groundHeightAt(sx, sz);
+          dummy.position.set(sx, y - 0.03, sz);
+          dummy.rotation.set(0, rot, 0);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          return dummy.matrix.clone();
+        });
+        const added = this.addEnvInstances(g, name, mats, rebind, true);
+        this.envInstances += added;
+      }
+    }
   }
 
   /** Ch4 暴风雪灰白：风暴旗杆 + 防雪栅栏 + 避难小屋 + 警示灯桩 */
@@ -2959,6 +3229,11 @@ export class RescueWorld {
       const y = this.groundHeightAt(tx, tz);
       const tower = new THREE.Group();
       tower.position.set(tx, y, tz);
+      // v14 P4c: 索道塔改用 Blender env_cable_tower GLB（按高度等比缩放，索道挂点不变）
+      const towerGlb = hasEnvAssets() ? this.buildEnvStaticGroup('env_cable_tower', h / 10.94, { mat_metal_painted: steel, mat_metal_rust: steelDark, mat_roof_snow: snow }) : null;
+      if (towerGlb) {
+        tower.add(towerGlb);
+      } else {
       // tapered lattice mast: 4 legs + cross braces simplified into a main column + base plinth
       this.addProp(tower, rbox(1.7, 0.8, 1.7, 0.12), steelDark, 0, 0.4, 0, true);
       this.addProp(tower, new THREE.CylinderGeometry(0.28, 0.6, h, 6), steel, 0, h / 2 + 0.6, 0, true);
@@ -2974,6 +3249,7 @@ export class RescueWorld {
         const wheel = this.addProp(tower, new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10), steel, ax, h + 0.42, 0);
         wheel.rotation.z = Math.PI / 2;
       });
+      }
       g.add(tower);
       armPts[0].push(new THREE.Vector3(tx - 2.1, y + h + 0.36, tz));
       armPts[1].push(new THREE.Vector3(tx + 2.1, y + h + 0.36, tz));
@@ -3078,7 +3354,10 @@ export class RescueWorld {
     this.clearChapterGroup();
     this.groundTexture.dispose();
     this.groundNormalTex?.dispose();
-    this.groundGeo.dispose();
+    // v14 P2: 地形几何是 TerrainLibrary 跨实例共享的缓存，不随单个 world 销毁
+    if (!isCachedTerrainGeometry(this.groundGeo)) this.groundGeo.dispose();
+    this.mountainRockMat?.dispose();
+    this.mountainSnowMat?.dispose();
     this.winchMat.dispose();
   }
 }

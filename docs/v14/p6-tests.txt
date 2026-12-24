@@ -1,0 +1,23 @@
+[smoke] exit=0 :: ALL TESTS PASSED
+[anim-state] exit=0 :: ALL ANIM-STATE CHECKS PASSED
+[map-check] exit=0 :: candidate (-24,22) -> FREE
+[rigs] exit=0 :: ALL RIG CHECKS PASSED
+[rescue-check] exit=0 :: RESCUE CHECK PASSED
+[chapter-env] exit=0 :: ALL CHAPTER-ENV CHECKS PASSED
+[p6-features] exit=0 :: P6 FEATURES: 100 PASS / 0 FAIL
+[drive-metrics] exit=0 ::   D maxed: {"t0to8":0.55,"brakeDistFrom8":3.744,"iceMaxLatSlip":1.391,"deepSnowSpeed6s":20.579,"climbSpeed6s":20.88,"limitRoll":1.173}
+[v11-p1-flows] exit=0 :: V11 P1 FLOWS: ALL PASSED
+[v11-p2-narrative] exit=0 :: V11 P2 NARRATIVE: ALL PASSED
+[v11-p3-layout] exit=0 :: V11 P3 LAYOUT: 47 PASS / 0 FAIL
+[v11-p5-feel] exit=0 :: ALL PASS
+[l14-physics] exit=0 :: QA probe done. flags=0
+[v14-routes] exit=0 :: V14 ROUTES: 16 PASS / 0 FAIL
+[v14-assets] exit=0 :: [v14-assets] ALL ASSET CHECKS PASSED
+[v14-terrain] exit=0 :: [v14-terrain] ALL TERRAIN CHECKS PASSED
+tsc:
+tsc exit=0
+   1.0s     33%      1  1.0s  1.0s  plugin @tailwindcss/vite:generate:build · transform
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+[39m
+build exit=0

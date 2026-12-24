@@ -1,0 +1,162 @@
+{
+  "when": "2026-12-24T02:27:48.749Z",
+  "viewport": "390x844@2x",
+  "levels": [
+    {
+      "ch": 1,
+      "tab": "Pine Valley",
+      "lvl": 1,
+      "slug": "ch1-pine-valley",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 17.1,
+      "callsAvg": 678,
+      "callsMax": 749,
+      "trisAvg": 293570,
+      "trisMax": 305338,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 756,
+      "layoutStats": {
+        "levelId": 1,
+        "skeletonId": "pine_wide",
+        "routeLengthM": 756,
+        "instanced": 9,
+        "meshes": 34,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "pine_wide",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4
+      }
+    },
+    {
+      "ch": 2,
+      "tab": "Frozen Pass",
+      "lvl": 5,
+      "slug": "ch2-frozen-pass",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 17.5,
+      "callsAvg": 542,
+      "callsMax": 646,
+      "trisAvg": 263980,
+      "trisMax": 284544,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 973,
+      "layoutStats": {
+        "levelId": 5,
+        "skeletonId": "pass_cliff",
+        "routeLengthM": 973,
+        "instanced": 9,
+        "meshes": 22,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "pass_cliff",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4
+      }
+    },
+    {
+      "ch": 3,
+      "tab": "Deep Forest",
+      "lvl": 9,
+      "slug": "ch3-deep-forest",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 18.4,
+      "callsAvg": 341,
+      "callsMax": 414,
+      "trisAvg": 222185,
+      "trisMax": 237824,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1386,
+      "layoutStats": {
+        "levelId": 9,
+        "skeletonId": "forest_narrow",
+        "routeLengthM": 1386,
+        "instanced": 9,
+        "meshes": 24,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "forest_narrow",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4
+      }
+    },
+    {
+      "ch": 4,
+      "tab": "Blizzard Ridge",
+      "lvl": 14,
+      "slug": "ch4-blizzard-ridge",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "frameMax": 19,
+      "callsAvg": 429,
+      "callsMax": 611,
+      "trisAvg": 240116,
+      "trisMax": 275922,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1220,
+      "layoutStats": {
+        "levelId": 14,
+        "skeletonId": "ridge_crest",
+        "routeLengthM": 1220,
+        "instanced": 9,
+        "meshes": 30,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "ridge_crest",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4
+      }
+    },
+    {
+      "ch": 5,
+      "tab": "Alpine Summit",
+      "lvl": 18,
+      "slug": "ch5-alpine-summit",
+      "fpsAvg": 60,
+      "frameP50": 16.7,
+      "frameP95": 16.9,
+      "frameMax": 24.9,
+      "callsAvg": 401,
+      "callsMax": 584,
+      "trisAvg": 234106,
+      "trisMax": 269688,
+      "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001681) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "routeLength": 1761,
+      "layoutStats": {
+        "levelId": 18,
+        "skeletonId": "summit_gondola",
+        "routeLengthM": 1761,
+        "instanced": 9,
+        "meshes": 31,
+        "landmarks": 3,
+        "props": 112
+      },
+      "terrain": {
+        "activeSkeleton": "summit_gondola",
+        "terrainFromGlb": true,
+        "ridgeFromGlb": true,
+        "mountainMeshes": 4
+      }
+    }
+  ],
+  "errors": []
+}

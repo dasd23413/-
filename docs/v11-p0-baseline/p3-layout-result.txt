@@ -1,0 +1,64 @@
+
+== 1. 地形骨架：14 套，每章 2–3 套 ==
+  PASS  骨架总数 = 14 套  [actual=14]
+  PASS  骨架 id 全局唯一
+  PASS  第 1 章骨架数 3 ∈ [2,3]
+  PASS  第 2 章骨架数 3 ∈ [2,3]
+  PASS  第 3 章骨架数 3 ∈ [2,3]
+  PASS  第 4 章骨架数 3 ∈ [2,3]
+  PASS  第 5 章骨架数 2 ∈ [2,3]
+  PASS  骨架道路宽度 7–11 m
+  PASS  每套骨架 ≥4 个道路锚点
+
+== 2. 20 关布局全覆盖 ==
+  PASS  LEVEL_LAYOUTS 覆盖 20 关
+  PASS  每关骨架章节与关卡章节一致
+  PASS  20 关路程全部落在目标区间（Ch1 200–300 / Ch2 260–380 / Ch3 300–440 / Ch4 350–500 / Ch5 400–520）
+  PASS  20 关全部目标点/安全区/出生点都在路线上（≤0.6 m）
+  PASS  每关都有 起点 / 中段事件区 / 终点区
+  PASS  路线全部在可玩范围 80 m 内（部分目标点本身位于 72 m 边缘）
+  PASS  路线相邻路点间距 ≥4 m（无重叠点）
+   路程表：L1=295 L2=284 L3=299 L4=257 L5=332 L6=315 L7=318 L8=333 L9=368 L10=399 L11=371 L12=380 L13=439 L14=422 L15=429 L16=429 L17=471 L18=437 L19=476 L20=484
+  PASS  路程总范围 200–520 m
+
+== 3. L1 起步直道（v10 E2E 依赖） ==
+  PASS  L1 路线首段沿 z=0 主路向东（不插入锚点，直道不被绕断）  [dx=28.0 dz=0.00]
+  PASS  L1 出生点前主路直道 ≥60 m（x: -46→+56，全长 102 m，z=0）  [remain=102m]
+  PASS  L1 骨架 pine_wide 地形起伏 = 0（直道平坦）
+  PASS  L1 路线起点 = 出生点
+
+== 4. 地标 / 道具 / 天气参数 ==
+  PASS  道具数量在上限内且不越界（pine≤36 / wall≤48 / stake≤34），天气系数合理
+  PASS  每关 2–4 个地标
+  PASS  地标种类 ≥6 种  [used=arch,signpost,cabin,shrine,beacon,ice_rink,cairn,ruin,radio_mast,flag_gate,gondola]
+  PASS  第五章平均雪深 > 第一章（难度递进）  [1.30 > 0.84]
+  PASS  第四/五章地形起伏均值 > 第一章  [ch1=0.24 ch4=0.88 ch5=1.00]
+  PASS  ≥10 套骨架有非零地形起伏
+
+== 5. 路程 → 限时重算 ==
+  PASS  20 关 timeLimitSec ≥ 理论最短 × 1.35 且 twoStarTimeSec ≤ timeLimitSec
+
+== 6. 指定车辆挑战关 ==
+  PASS  指定车表：L10 雪地摩托 / L16 履带车 / L18 拖车
+  PASS  L10 recommendedVehicle = snowmobile
+  PASS  L10 requirements.requiredVehicle = snowmobile
+  PASS  L10 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L10 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  L16 recommendedVehicle = tracked_rover
+  PASS  L16 requirements.requiredVehicle = tracked_rover
+  PASS  L16 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L16 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  L18 recommendedVehicle = tow_truck
+  PASS  L18 requirements.requiredVehicle = tow_truck
+  PASS  L18 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L18 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  仅 L10/L16/L18 设指定车辆门槛（其他关自由选车）
+  PASS  推荐车辆不再清一色铲雪车（4 种车型都被推荐）  [{"snowplow":5,"tow_truck":7,"tracked_rover":7,"snowmobile":1}]
+
+== 7. 采样与几何工具 ==
+  PASS  sampleRoute(8m) 采样点数正确  [samples=53 len=422]
+  PASS  采样切向为单位向量
+  PASS  distanceToRoute 对路线顶点 = 0
+  PASS  routeLengthM = 折线长度（四舍五入）
+
+V11 P3 LAYOUT: 47 PASS / 0 FAIL

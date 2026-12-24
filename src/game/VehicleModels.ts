@@ -3,9 +3,50 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { EquipmentId, PaintOption, VehicleId, VehicleUpgrades } from './types';
 import { PAINT_OPTIONS } from './vehicles';
 import { cloneModel, cloneNode, hasModel } from './ModelLibrary';
+import { getEnvParts, hasEnvAssets } from './AssetLibrary';
 
 function rbox(w: number, h: number, d: number, r = 0.1, seg = 2): RoundedBoxGeometry {
   return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, Math.min(w, h, d) * 0.45));
+}
+
+/**
+ * v14 P6 — headlight beam ground-pool texture (additive): a soft cone of light spilling forward on the snow.
+ * uv.y=1 (canvas top) = far end (fades to 0); uv.y=0 (canvas bottom) = at the bumper (bright, narrow, softly rounded).
+ */
+function makeBeamTexture(): THREE.CanvasTexture | null {
+  try {
+    if (typeof document === 'undefined') return null;
+    const W = 128;
+    const H = 256;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    const img = ctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      const t = 1 - y / (H - 1); // 0 at bumper → 1 at far end
+      const spread = 0.28 + 0.62 * t;
+      const along = Math.pow(1 - t, 1.55) * Math.min(1, 0.35 + t * 14);
+      for (let x = 0; x < W; x++) {
+        const u = (x / (W - 1)) * 2 - 1;
+        const lateral = Math.exp(-(u * u) / (spread * spread * 0.55));
+        const a = Math.max(0, Math.min(1, along * lateral * 0.92));
+        const i = (y * W + x) * 4;
+        img.data[i] = 255;
+        img.data[i + 1] = 242;
+        img.data[i + 2] = 212;
+        img.data[i + 3] = Math.round(a * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  } catch {
+    return null;
+  }
 }
 
 function createCautionStripeTexture(): THREE.CanvasTexture {
@@ -147,6 +188,14 @@ export class RescueVehicleRig {
   // GLB models: material remap table + wheel nodes whose `rim_up` alloy rim toggles at tires lv>=3
   private glbMats: Record<string, THREE.Material> = {};
   private rimUps: THREE.Object3D[] = [];
+  // v14 P6 — volumetric headlight cones + accumulated snow caps on the body
+  private lightConeMats: THREE.MeshBasicMaterial[] = [];
+  private lightConeGroup: THREE.Group | null = null;
+  private snowCapGroup: THREE.Group | null = null;
+  private snowCapScaleBases: number[] = [];
+  private snowAccum = 0.42;
+  private isNightMode = false;
+  private isBlizzardMode = false;
 
   // Physics-driven suspension & vibration state
   private time = 0;
@@ -312,6 +361,129 @@ export class RescueVehicleRig {
     this.group.add(shadow);
 
     this.applyUpgrades(upgrades);
+
+    // v14 P6 — vehicle presentation FX: beam cones + roof/hood snow accumulation
+    this.buildVehicleFx();
+  }
+
+  /** v14 P6 — volumetric headlight beams (soft ground pool + faint vertical glow) + snow caps over roof / hood. */
+  private buildVehicleFx() {
+    const frontZ = this.id === 'snowmobile' ? 1.02 : 2.2;
+    const lampY = this.id === 'snowmobile' ? 1.02 : 1.28;
+    const lampX = this.id === 'snowmobile' ? 0.34 : 0.56;
+    const beamTex = makeBeamTexture();
+    this.lightConeGroup = new THREE.Group();
+    // Soft light pool lying on the snow ahead of the bumper: uv.y=0 edge at the bumper, uv.y=1 11 m down the road.
+    const poolLen = 11;
+    const poolWide = 5.6;
+    const poolGeo = new THREE.PlaneGeometry(poolWide, poolLen, 1, 1);
+    poolGeo.rotateX(-Math.PI / 2);
+    poolGeo.translate(0, 0, frontZ + poolLen / 2 - 0.15);
+    const poolMat = new THREE.MeshBasicMaterial({
+      color: 0xfff1c9,
+      map: beamTex,
+      transparent: true,
+      opacity: 0.1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      fog: false,
+    });
+    const pool = new THREE.Mesh(poolGeo, poolMat);
+    pool.position.set(0, 0.07, 0);
+    pool.renderOrder = 6;
+    pool.frustumCulled = false;
+    this.lightConeGroup.add(pool);
+    this.lightConeMats.push(poolMat);
+    // Faint volumetric shafts rising from each lamp (very soft additive quads facing backward/upward).
+    const shaftTex = makeBeamTexture();
+    const shaftGeo = new THREE.PlaneGeometry(1.5, 6.2, 1, 1);
+    shaftGeo.translate(0, 3.1, 0);
+    for (const sx of [-lampX, lampX]) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfff1c9,
+        map: shaftTex,
+        transparent: true,
+        opacity: 0.05,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      });
+      const shaft = new THREE.Mesh(shaftGeo, mat);
+      shaft.position.set(sx, lampY, frontZ - 0.05);
+      shaft.rotation.x = -Math.PI / 2 + 0.32; // lean forward over the hood
+      shaft.renderOrder = 6;
+      shaft.frustumCulled = false;
+      this.lightConeGroup.add(shaft);
+      this.lightConeMats.push(mat);
+    }
+    this.bodyGroup.add(this.lightConeGroup);
+
+    // Snow caps sized from the current shell bounds (works for every GLB / fallback silhouette)
+    const box = new THREE.Box3().setFromObject(this.shell);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const w = Math.min(1.15, Math.max(0.45, size.x * 0.23));
+    const d = Math.max(1.2, size.z);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xe2ebf4, roughness: 0.98, metalness: 0.0 });
+    const capGeo = new THREE.IcosahedronGeometry(1, 2);
+    this.snowCapGroup = new THREE.Group();
+    const caps: [number, number, number, number, number, number][] = [
+      // x, y, z, sx, sy, sz — low roof blanket (sunk into the roof) + rear drift
+      [center.x, box.max.y - 0.03, center.z - d * 0.02, w, 0.035, d * 0.16],
+      [center.x + w * 0.1, box.max.y - 0.018, center.z - d * 0.18, w * 0.55, 0.028, d * 0.09],
+    ];
+    if (this.id !== 'snowplow') {
+      // hood drift only on vehicles without a front blade
+      caps.push([center.x, box.min.y + (box.max.y - box.min.y) * 0.68, center.z + d * 0.25, w * 0.68, 0.026, d * 0.1]);
+    }
+    for (const [x, y, z, sx, sy, sz] of caps) {
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.set(x, y, z);
+      cap.scale.set(sx, sy, sz);
+      cap.castShadow = !this.isSoftwareGl;
+      cap.receiveShadow = false;
+      this.snowCapGroup.add(cap);
+      this.snowCapScaleBases.push(sy);
+    }
+    this.shell.add(this.snowCapGroup);
+    this.refreshVehicleFx();
+  }
+
+  /** v14 P6 — chapter weather drives the beam brightness and snow-cap thickness. */
+  public setVehicleFxEnv(isNight: boolean, isBlizzard: boolean) {
+    this.isNightMode = isNight;
+    this.isBlizzardMode = isBlizzard;
+    this.refreshVehicleFx();
+  }
+
+  private refreshVehicleFx() {
+    const poolOp = this.isNightMode ? (this.isBlizzardMode ? 0.62 : 0.55) : this.isBlizzardMode ? 0.22 : 0.03;
+    const shaftOp = this.isNightMode ? (this.isBlizzardMode ? 0.16 : 0.11) : this.isBlizzardMode ? 0.07 : 0.0;
+    this.lightConeMats.forEach((m, i) => { m.opacity = i === 0 ? poolOp : shaftOp; });
+    if (this.snowCapGroup) {
+      const k = 0.22 + 0.78 * this.snowAccum;
+      this.snowCapGroup.children.forEach((c, i) => {
+        const base = this.snowCapScaleBases[i] ?? 0.1;
+        c.scale.y = base * k;
+        c.visible = this.snowAccum > 0.03;
+      });
+    }
+  }
+
+  /** v14 P6 diagnostics for tests / E2E */
+  public getVehicleFxDebug() {
+    return {
+      snowAccum: +this.snowAccum.toFixed(3),
+      snowCaps: this.snowCapGroup ? this.snowCapGroup.children.length : 0,
+      snowCapVisible: !!this.snowCapGroup?.visible,
+      beamOpacity: +(this.lightConeMats[0]?.opacity ?? 0).toFixed(3),
+      beamCones: this.lightConeMats.length,
+      night: this.isNightMode,
+      blizzard: this.isBlizzardMode,
+    };
   }
 
   // ------------------------------------------------------------------ wheels
@@ -1633,6 +1805,7 @@ export class RescueVehicleRig {
       this.headlightGlow.intensity = (isNight ? 2.8 : 0.8) * boost;
       this.headlightGlow.distance = isNight ? 18 : 10;
     }
+    this.refreshVehicleFx();
   }
 
   /**
@@ -1680,6 +1853,12 @@ export class RescueVehicleRig {
   public updateVisuals(m: VehicleMotion) {
     const dt = Math.min(0.05, Math.max(0.001, m.dt));
     this.time += dt;
+    // v14 P6 — snow slowly packs onto the body while driving through the storm (thicker cap over distance)
+    if (Math.abs(m.speed) > 1.5) {
+      const prev = this.snowAccum;
+      this.snowAccum = Math.min(1, this.snowAccum + dt * 0.02 * Math.min(1, Math.abs(m.speed) / 8));
+      if (this.snowAccum - prev > 0.007) this.refreshVehicleFx();
+    }
     // v9 P4 physical inputs (all optional, derived from the real simulation state)
     const wheelSlip = THREE.MathUtils.clamp(m.wheelSlip ?? 0, 0, 1);
     const bogDepth = THREE.MathUtils.clamp(m.bogDepth ?? 0, 0, 1);
@@ -1882,6 +2061,49 @@ export function createStrandedVehicleMesh(
   const hazMat = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff8800, emissiveIntensity: 2.0 });
   const headMat = new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xffe08a, emissiveIntensity: 0.9, roughness: 0.25 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.8, roughness: 0.3 });
+
+  // v14 P4d: 待援车辆改用 Blender env_wreck_<kind> GLB（车漆按 jacketColor 重绑），保留 4 角 + 车顶爆闪警示灯引用
+  if (hasEnvAssets()) {
+    const parts = getEnvParts(`env_wreck_${kind}`);
+    if (parts && parts.length) {
+      const wrap = new THREE.Group();
+      wrap.scale.setScalar(kind === 'truck' ? 1.0 : 0.92);
+      const rebind: Record<string, THREE.Material> = {
+        mat_wreck_paint: bodyMat, mat_rubber: darkMat, mat_glass_cold: glassMat, mat_chrome: rimMat,
+        mat_roof_snow: snowMat, mat_snow_ground: snowMat, mat_light_amber: hazMat, mat_light_red: tailMat,
+      };
+      for (const p of parts) {
+        const mesh = new THREE.Mesh(p.geometry, rebind[p.materialName] ?? bodyMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        wrap.add(mesh);
+      }
+      body.add(wrap);
+      const L = kind === 'truck' ? 6.8 : kind === 'van' ? 5.5 : kind === 'suv' ? 5.1 : 4.6;
+      const hazardLights: THREE.Mesh[] = [];
+      const hGeo = rbox(0.24, 0.15, 0.1, 0.04);
+      const hz = L / 2 - 0.06;
+      [[-0.66, 0.95, hz], [0.66, 0.95, hz], [-0.66, 0.95, -hz], [0.66, 0.95, -hz]].forEach(([x, y, z]) => {
+        const hl = new THREE.Mesh(hGeo, hazMat.clone());
+        hl.position.set(x, y, z);
+        body.add(hl);
+        hazardLights.push(hl);
+      });
+      const roofY = kind === 'truck' ? 2.9 : kind === 'van' ? 2.56 : kind === 'suv' ? 2.28 : 2.04;
+      const strobeZ = kind === 'truck' ? 1.0 : -0.2;
+      const strobeBar = new THREE.Mesh(rbox(0.78, 0.1, 0.22, 0.04), darkMat);
+      strobeBar.position.set(0, roofY + 0.07, strobeZ);
+      body.add(strobeBar);
+      const podGeo = rbox(0.16, 0.11, 0.16, 0.04);
+      for (const sx of [-0.22, 0.22]) {
+        const pod = new THREE.Mesh(podGeo, hazMat.clone());
+        pod.position.set(sx, roofY + 0.16, strobeZ);
+        body.add(pod);
+        hazardLights.push(pod);
+      }
+      return { group: g, hazardLights, body, wheels: [], snowBanks: [] };
+    }
+  }
 
   const scale = kind === 'truck' ? 1.3 : kind === 'van' ? 1.15 : kind === 'suv' ? 1.08 : 0.96;
   const chassisH = kind === 'truck' ? 0.95 : kind === 'van' ? 1.1 : kind === 'suv' ? 0.78 : 0.6;

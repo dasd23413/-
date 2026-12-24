@@ -1,0 +1,16 @@
+smoke exit=0 :: ALL TESTS PASSED
+anim-state exit=0 :: ALL ANIM-STATE CHECKS PASSED
+map-check exit=0 :: 
+rigs exit=0 :: ALL RIG CHECKS PASSED
+rescue-check exit=0 :: RESCUE CHECK PASSED
+chapter-env exit=0 :: ALL CHAPTER-ENV CHECKS PASSED
+p6-features exit=0 :: P6 FEATURES: 100 PASS / 0 FAIL
+drive-metrics exit=0 ::   C5e flip timeout → result: {"flipped":true,"hp":0,"summary":{"success":false,"failReason":"destroyed","failDetail":"车辆翻覆，耐久清零（180 秒内未翻正）"}}
+v11-p1-flows exit=0 :: V11 P1 FLOWS: ALL PASSED
+v11-p2-narrative exit=0 :: V11 P2 NARRATIVE: ALL PASSED
+v11-p3-layout exit=0 :: V11 P3 LAYOUT: 47 PASS / 0 FAIL
+v11-p5-feel exit=0 :: 
+l14-physics exit=0 ::   D3 van entered the building footprint=false (0 frames, e.g. ), passed straight through to the far side=false, end=(31.2,9.8) moved=13.6m from (42.0,18.0) | nearest box face x=29.51 → min center x=31.16 | overloadDetach=never attachedNow=true
+v14-routes exit=0 :: V14 ROUTES: 16 PASS / 0 FAIL
+v14-assets exit=0 :: [v14-assets] ALL ASSET CHECKS PASSED
+v14-terrain exit=0 :: [v14-terrain] ALL TERRAIN CHECKS PASSED

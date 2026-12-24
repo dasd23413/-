@@ -15,6 +15,8 @@ import { createRescueCharacterMesh, RescueVehicleRig } from './VehicleModels';
 import { cloneModel, cloneSkinned, getModelAnimations, hasModel } from './ModelLibrary';
 import { RescueAnimator, pickWorkerClip } from './RescueAnimator';
 import { SnowParticleSystem } from './SnowParticleSystem';
+import { SkyDome } from './SkyDome';
+import { PostFx } from './PostFx';
 import { DrivingInput, RescueSimulation } from './RescueSimulation';
 import { soundManager } from '../audio/SoundManager';
 import { saveManager } from './SaveManager';
@@ -45,6 +47,10 @@ export class GameManager {
   private readonly dirLight: THREE.DirectionalLight;
   public readonly world: RescueWorld;
   public readonly particles: SnowParticleSystem;
+  /** v14 P5 — procedural sky dome (gradient/sun/stars/aurora) */
+  public readonly sky: SkyDome;
+  /** v14 P5 — High-only post-processing stack (bloom + vignette) */
+  public readonly postFx: PostFx;
 
   private vehicleRig: RescueVehicleRig;
   private sim: RescueSimulation | null = null;
@@ -193,6 +199,12 @@ export class GameManager {
     this.particles = new SnowParticleSystem(this.isSoftwareGl);
     this.scene.add(this.particles.group);
 
+    // v14 P5 — procedural sky dome + lightweight High-only post-processing (bloom + vignette)
+    this.sky = new SkyDome();
+    this.scene.add(this.sky.group);
+    this.postFx = new PostFx(this.renderer, this.scene, this.camera);
+    this.postFx.setEnabled(this.qualityHigh && !this.isSoftwareGl);
+
     // Build Player Vehicle Rig
     this.vehicleRig = new RescueVehicleRig(
       save.selectedVehicleId,
@@ -260,6 +272,8 @@ export class GameManager {
     }
     // v9 P5: headlight spot shadow is a high-quality-only feature
     if (this.vehicleRig) this.vehicleRig.setHeadlightShadow(this.qualityHigh);
+    // v14 P5: post-processing (bloom + vignette) is High-only; Battery/Medium/software GL render straight
+    this.postFx?.setEnabled(this.qualityHigh && !this.isSoftwareGl);
   }
 
   /** v11 art — slide the sun shadow frustum with the play focus (2 m snap keeps the shadow edges stable). */
@@ -328,8 +342,10 @@ export class GameManager {
 
     this.world.applyChapterEnv(env);
     this.vehicleRig.setLightingMode(isNight, false);
+    this.vehicleRig.setVehicleFxEnv(isNight, weather === 'blizzard' || weather === 'night_blizzard');
     this.vehicleRig.setHeadlightShadow(!!save.settings && save.settings.graphicsQuality === 'high' && !this.isSoftwareGl);
     this.particles.setWeather(weather, { density: env.particleScale, windX: env.windX, windZ: env.windZ });
+    this.sky.applyEnv(env, this.currentChapter, weather);
     soundManager.setWeatherAmbience(weather);
   }
 
@@ -463,6 +479,7 @@ export class GameManager {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.postFx?.setSize(width, height, this.renderer.getPixelRatio());
   }
 
   private clearAllInputs() {
@@ -909,7 +926,8 @@ export class GameManager {
       );
     }
 
-    this.renderer.render(this.scene, this.camera);
+    this.sky.update(dt, this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    this.postFx.render(this.scene, this.camera);
     this.scheduleNext();
   };
 
@@ -924,6 +942,20 @@ export class GameManager {
     this.vehicleRig.dispose();
     this.world.dispose();
     this.particles.dispose();
+    this.sky.dispose();
+    this.postFx.dispose();
     this.renderer.dispose();
+  }
+
+  /** v14 P5 diagnostics for tests / E2E */
+  public getV14Debug() {
+    return {
+      sky: this.sky.getDebug(),
+      postFx: this.postFx.getDebug(),
+      snowLayers: this.particles.getLayerDebug(),
+      vehicleFx: this.vehicleRig.getVehicleFxDebug(),
+      skyColor: '#' + new THREE.Color(this.currentEnv.skyColor).getHexString(),
+      fogDensity: this.scene.fog instanceof THREE.FogExp2 ? this.scene.fog.density : 0,
+    };
   }
 }

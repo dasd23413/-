@@ -1,13 +1,17 @@
 import { LevelDefinition, VehicleId } from './types';
 import { LEVELS } from './levels';
+import { ROUTE_BANDS, designRoute, dist as pDist, type RouteDesign } from './LevelRouteDesigner';
 
 /**
- * v11 P3 — 环境与关卡全盘：
+ * v11 P3 — 环境与关卡全盘；v14 P1 — 路线重设计（LevelRouteDesigner 接管 buildRoute）：
  *  · 14 套地形骨架（每章 2–3 套）
  *  · 20 关各自的车辙路线（route）、事件区 / 终点区、地标、道具、天气参数
- *  · 路程目标区间：Ch1 200–300 / Ch2 260–380 / Ch3 300–440 / Ch4 350–500 / Ch5 400–520 m
- *  · 全确定性（无 Math.random），可被 tests/v11-p3-layout.ts 断言
+ *  · 路程目标区间（v14）：Ch1 600–900 / Ch2 800–1100 / Ch3 1000–1400 / Ch4 1200–1600 / Ch5 1400–1800 m
+ *  · 全确定性（无 Math.random），可被 tests/v11-p3-layout.ts 与 tests/v14-routes.ts 断言
  */
+
+export { ROUTE_BANDS } from './LevelRouteDesigner';
+export { CHAPTER_AVG_SPEED, EFFECTIVE_SPEED_FACTOR, RESCUE_OP_SEC, theoreticalMinSec, computeTimeLimitSec, computeTwoStarTimeSec } from './LevelDifficulty';
 
 export type SkeletonId =
   | 'pine_wide' | 'pine_village' | 'pine_slope'
@@ -58,14 +62,6 @@ export interface LevelLayout {
   weather: LayoutWeather;
   snowDepth: number;
 }
-
-export const ROUTE_BANDS: Record<number, [number, number]> = {
-  1: [200, 300],
-  2: [260, 380],
-  3: [300, 440],
-  4: [350, 500],
-  5: [400, 520],
-};
 
 export const SKELETONS: TerrainSkeleton[] = [
   // ---- Chapter 1 · Pine Valley 小镇初雪 ----
@@ -256,59 +252,32 @@ function nearestOrder(start: [number, number], pts: [number, number][]): [number
 }
 
 function buildRoute(level: LevelDefinition, param: LevelParam, skel: TerrainSkeleton): { route: [number, number][]; usedAnchors: [number, number][] } {
-  const band = ROUTE_BANDS[level.chapterId];
-  const minLen = band[0];
-  const maxLen = band[1];
-  const target = minLen + (maxLen - minLen) * 0.45;
   const spawn: [number, number] = [level.spawn.x, level.spawn.z];
   const { pts, safe } = collectObjectives(level);
   const ordered = nearestOrder(spawn, pts);
-  let route: [number, number][] = [spawn];
-  // L1：出生点前主路（z=0，x∈[-56,56]）为 ≥60 m 无障碍直道；路线首段沿主路向东不插入锚点，
-  // 保证 v10 E2E 直线加速脚本与出勤教学直道不被绕断。
-  route.push(...ordered);
-  // 终点：安全区（去重、跳过与上一个点过近的）
+  // 必走点：出生点 → 目标点 → 安全区（v14：交给 LevelRouteDesigner 用环线节点把路程拉长到章节区间）
+  const mandatory: [number, number][] = [spawn, ...ordered];
   for (const s of safe) {
-    if (dist(route[route.length - 1], s) > 6) route.push(s);
+    if (pDist(mandatory[mandatory.length - 1], s) > 6) mandatory.push(s);
   }
-  const usedAnchors: [number, number][] = [];
-  const order = param.anchorOrder ?? skel.anchors.map((_, i) => i);
-  const candidates: [number, number][] = [
-    ...order.map((i) => skel.anchors[i % skel.anchors.length]).filter(Boolean),
-  ];
-  // 若骨架锚点不够，用同章其他骨架锚点补足（仍属同一区域道路网）
-  const chapterPool: [number, number][] = SKELETONS.filter((s) => s.chapterId === skel.chapterId)
-    .flatMap((s) => s.anchors);
-  candidates.push(...chapterPool);
-  const usedIdx = new Set<number>();
-  for (let pass = 0; pass < 3; pass++) {
-    for (let ci = 0; ci < candidates.length; ci++) {
-      if (usedIdx.has(ci)) continue;
-      if (polylineLength(route) >= target) break;
-      const cand = candidates[ci];
-      // 已作为路点存在则跳过
-      if (route.some((p) => dist(p, cand) < 3)) { usedIdx.add(ci); continue; }
-      let bestGain = 0;
-      let bestPos = -1;
-      const minK = level.id === 1 ? 2 : 1;
-      for (let k = minK; k < route.length; k++) {
-        const gain = dist(route[k - 1], cand) + dist(cand, route[k]) - dist(route[k - 1], route[k]);
-        if (gain <= bestGain) continue;
-        if (polylineLength(route) + gain > maxLen) continue;
-        bestGain = gain;
-        bestPos = k;
-      }
-      if (bestPos > 0 && bestGain > 4) {
-        route.splice(bestPos, 0, cand);
-        usedAnchors.push(cand);
-        usedIdx.add(ci);
-      } else {
-        // 本轮插不进去（会超上限或增益太小）；等后续路线变长再试
-        if (bestGain <= 4) usedIdx.add(ci);
-      }
+  const design: RouteDesign = designRoute(level, skel, mandatory, param.anchorOrder);
+  return { route: design.route, usedAnchors: design.usedAnchors };
+}
+
+/** 路线弧长比例处的点（0..1） */
+function pointAtFraction(route: [number, number][], frac: number): [number, number] {
+  const total = polylineLength(route);
+  const want = Math.max(0, Math.min(1, frac)) * total;
+  let acc = 0;
+  for (let i = 1; i < route.length; i++) {
+    const seg = pDist(route[i - 1], route[i]);
+    if (acc + seg >= want) {
+      const t = seg > 0 ? (want - acc) / seg : 0;
+      return [route[i - 1][0] + (route[i][0] - route[i - 1][0]) * t, route[i - 1][1] + (route[i][1] - route[i - 1][1]) * t];
     }
+    acc += seg;
   }
-  return { route, usedAnchors };
+  return route[route.length - 1];
 }
 
 function inLake(x: number, z: number, margin = 1.12): boolean {
@@ -324,21 +293,18 @@ function buildLayout(level: LevelDefinition): LevelLayout {
   const { route, usedAnchors } = buildRoute(level, param, skel);
   const routeLengthM = Math.round(polylineLength(route));
 
-  // 事件区：路线上最大绕行锚点；终点区：最后一个安全区/目标
+  // 事件区：路线上 55% 弧长处（v14：长路线按里程取中段，不再依赖锚点下标）
   const areas: LayoutArea[] = [];
   const startPt = route[0];
   areas.push({ kind: 'start', name: '出发区', x: startPt[0], z: startPt[1], radius: 10 });
-  const eventAnchor = usedAnchors[Math.min(1, Math.max(0, usedAnchors.length - 1))] || route[Math.floor(route.length / 2)];
-  areas.push({ kind: 'event', name: skel.label + ' · 中段事件区', x: eventAnchor[0], z: eventAnchor[1], radius: 10 });
+  const eventAnchor = pointAtFraction(route, 0.55);
+  areas.push({ kind: 'event', name: skel.label + ' · 中段事件区', x: Math.round(eventAnchor[0] * 10) / 10, z: Math.round(eventAnchor[1] * 10) / 10, radius: 10 });
   const endPt = route[route.length - 1];
   areas.push({ kind: 'end', name: '终点交接区', x: endPt[0], z: endPt[1], radius: 11 });
 
-  // 地标：按骨架地标表轮换放在事件锚点 / 中段 / 终点附近
+  // 地标：按骨架地标表轮换放在 30% / 62% 弧长 / 终点附近
   const landmarkKinds = [...(param.landmarkBias || []), ...skel.landmarks];
-  const landmarkSpots: [number, number][] = [];
-  if (usedAnchors.length >= 1) landmarkSpots.push(usedAnchors[0]);
-  if (route.length >= 5) landmarkSpots.push(route[Math.floor(route.length * 0.62)]);
-  landmarkSpots.push(endPt);
+  const landmarkSpots: [number, number][] = [pointAtFraction(route, 0.3), pointAtFraction(route, 0.62), endPt];
   const landmarks: LayoutLandmark[] = landmarkSpots.slice(0, 3).map((p, i) => ({
     kind: landmarkKinds[i % landmarkKinds.length],
     x: Math.round((p[0] + 4.5) * 10) / 10,
@@ -441,24 +407,9 @@ export function sampleRoute(route: [number, number][], spacing: number): RouteSa
 }
 
 /**
- * v11 P3 路程 → 限时（保守估算）：有效越野速度 = 章节平均速度 × 0.8（含起步/会车/倒车修正）
- * + 固定救援操作时间 45 s（下车步行、铲雪、挂缆、搬运）。
- * timeLimitSec = theoreticalMin × 1.35（向上取整到 5 s）；twoStarTimeSec = theoreticalMin × 1.0（取整到 5 s）。
+ * v11 P3 路程 → 限时公式已迁移到 LevelDifficulty.ts（v14 P1），此处仅 re-export 以兼容旧引用。
  * 实际写入 levels.ts 的值取 max(旧值, 计算值) 只放宽不收紧；测试断言 timeLimitSec ≥ theoreticalMin × 1.35。
  */
-export const CHAPTER_AVG_SPEED: Record<number, number> = { 1: 4.6, 2: 4.4, 3: 4.0, 4: 3.8, 5: 3.6 };
-export const EFFECTIVE_SPEED_FACTOR = 0.8;
-export const RESCUE_OP_SEC = 45;
-
-export function theoreticalMinSec(chapterId: number, routeLengthM: number): number {
-  return routeLengthM / (CHAPTER_AVG_SPEED[chapterId] * EFFECTIVE_SPEED_FACTOR) + RESCUE_OP_SEC;
-}
-export function computeTimeLimitSec(chapterId: number, routeLengthM: number): number {
-  return Math.ceil((theoreticalMinSec(chapterId, routeLengthM) * 1.35) / 5) * 5;
-}
-export function computeTwoStarTimeSec(chapterId: number, routeLengthM: number): number {
-  return Math.ceil(theoreticalMinSec(chapterId, routeLengthM) / 5) * 5;
-}
 
 /** 离路线最近距离（米） */
 export function distanceToRoute(route: [number, number][], x: number, z: number): number {

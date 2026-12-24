@@ -88,14 +88,14 @@ for (const l of LEVELS) {
   if (lay.route[0][0] !== l.spawn.x || lay.route[0][1] !== l.spawn.z) { allObjOk = false; console.log(`   !! L${l.id} route start != spawn`); }
 }
 check(allSkelOk, '每关骨架章节与关卡章节一致');
-check(allBandOk, '20 关路程全部落在目标区间（Ch1 200–300 / Ch2 260–380 / Ch3 300–440 / Ch4 350–500 / Ch5 400–520）');
+check(allBandOk, 'v14 20 关路程全部落在目标区间（Ch1 600–900 / Ch2 800–1100 / Ch3 1000–1400 / Ch4 1200–1600 / Ch5 1400–1800）');
 check(allObjOk, '20 关全部目标点/安全区/出生点都在路线上（≤0.6 m）');
 check(allAreaOk, '每关都有 起点 / 中段事件区 / 终点区');
 check(allBoundsOk, '路线全部在可玩范围 80 m 内（部分目标点本身位于 72 m 边缘）');
 check(allSegOk, '路线相邻路点间距 ≥4 m（无重叠点）');
 const lenList = LEVELS.map((l) => getLevelLayout(l.id).routeLengthM);
 console.log('   路程表：' + lenList.map((v, i) => `L${i + 1}=${v}`).join(' '));
-check(Math.min(...lenList) >= 200 && Math.max(...lenList) <= 520, '路程总范围 200–520 m');
+check(Math.min(...lenList) >= 600 && Math.max(...lenList) <= 1800, 'v14 路程总范围 600–1800 m');
 
 console.log('\n== 3. L1 起步直道（v10 E2E 依赖） ==');
 {

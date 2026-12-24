@@ -1,0 +1,43 @@
+
+[1] 20 关脚本完整性
+  PASS  validateScripts 通过（无缺失/重复事件/跨关复用台词）
+  PASS  脚本覆盖 1..20
+  PASS  LEVELS 1..20 每关都有脚本
+  PASS  20 关合计覆盖 ≥10 种任务事件 — 10 种: mission_start,approach,person_loaded,target_found,progress_update,rescued,winch_attached,vehicle_freed,winch_high_tension,weather_worsen
+  PASS  每关至少 3 条无线电 + 2 条 NPC 台词 + 2 个选择项 + 1–2 个挑战
+  PASS  所有挑战 id 合法
+  PASS  buildBriefing 返回简报 5 段素材
+
+[2] i18n 词条
+  PASS  zh / en key 完全对齐 — 57 vs 57
+  PASS  无空词条
+  PASS  t() 默认中文
+  PASS  t() 参数替换
+  PASS  setLocale(en) 即时生效
+  PASS  pick() 按语言取
+
+[3] NarrativeDirector 运行时
+  PASS  mission_start 只触发一次（去重） — q=1
+  PASS  夜间暴风雪 12s 后触发 weather_worsen
+  PASS  距离 ≤30m 触发 approach（L1）
+  PASS  距离 ≤12m 触发 target_found（L2）
+  PASS  emit 重复事件不重复出字幕
+  PASS  next() 取出字幕队列
+  PASS  next() 取出字幕队列
+  PASS  npc(waiting) 返回台词
+  PASS  choice 只能选一次
+  PASS  stars → ending 3/2/1 级
+  PASS  英文模式输出英文台词
+
+[4] 复玩挑战 + 存档合并
+  PASS  multi_target + combo_rescue 判定 — multi_target,combo_rescue
+  PASS  失败时不发挑战
+  PASS  low_damage：损伤超阈值不给
+  PASS  time：超两星时间不给
+  PASS  新存档无 challengesDone 也能写入
+  PASS  recordChallenges 合并去重且幂等
+  PASS  默认设置：语言中文、字幕开
+  PASS  事件枚举 15 个
+  PASS  事件枚举覆盖了所有合法 key
+
+V11 P2 NARRATIVE: ALL PASSED
