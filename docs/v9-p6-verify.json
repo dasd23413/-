@@ -1,0 +1,100 @@
+{
+  "phase": "v9-p6",
+  "date": "2026-12-22",
+  "goal": "玩法深化 + 数值复验：物资装卸改为下车搬运（P6-1）、多目标连续救援节奏（P6-2）、装备 7 项逐项验收（P6-3）、L16–L20 满配 vs 初始配置门槛对比 E2E（P6-4）、完整过关录像 E2E（P6-5）",
+  "status": "partially_done: P6-1..P6-4 完成；P6-5 L16 完成、L15 未完成（见 deviations）",
+  "staticChecks": {
+    "tsc": "0 errors (npx tsc --noEmit exit 0)",
+    "p6Features": "npm run test:p6 — 100 PASS / 0 FAIL: cargo on-foot load/unload, flowChain window/bonus/expiry, 7 equipment checks (heavy_winch, tow_strap, snow_chains, search_light, repair_kit, medical_kit + stretcher), L16-L20 stock vs maxed readiness matrix",
+    "smoke": "ALL TESTS PASSED",
+    "build": "vite build ok"
+  },
+  "sourceChanges": [
+    "src/game/RescueSimulation.ts: on-foot cargo load (hold 1.1s at crate within 3.2m, truck within radius+3.5m) / unload (hold 1.0s inside drop-off ring); in-cab press only shows a hint. flowChain / flowChainMax / flowChainTimer + registerFlowStep(): chain +1 within 45s, bonus +11*(chain-1) coins. Priority re-order: on foot treat_person (2.7m) before enter_vehicle; in cab cargo drop-off hint before person-nearby hint.",
+    "src/game/RescueAnimator.ts: 'cargo' interact state -> Crouch clip",
+    "src/game/types.ts: HUD/result fields (flowChain, flowChainMax, flowChainTimer, cargoProgress, cargoArmed)",
+    "src/game/VehicleModels.ts: getHookAnchor() and related getters",
+    "src/ui/PlayingHUD.tsx: chain chip in top bar; cargo progress on action button",
+    "src/ui/ResultModal.tsx: 连续救援节奏 最高 ×N row",
+    "tests/p6-features.ts (new), tests/smoke.ts (updated), package.json (test:p6)"
+  ],
+  "readinessE2E": {
+    "source": "docs/v9-p6-readiness.json",
+    "script": "p6-readiness.mjs (puppeteer-core, Edge headful, 390x844 DSF2, per-scenario browserContext + evaluateOnNewDocument save injection)",
+    "rows": 10,
+    "stock": [
+      { "level": 16, "badge": "装备不足", "gateBlocked": true, "blockers": 2 },
+      { "level": 17, "badge": "装备不足", "gateBlocked": true, "blockers": 2 },
+      { "level": 18, "badge": "装备不足", "gateBlocked": true, "blockers": 1 },
+      { "level": 19, "badge": "装备不足", "gateBlocked": true, "blockers": 3 },
+      { "level": 20, "badge": "装备不足", "gateBlocked": true, "blockers": 5 }
+    ],
+    "maxed": [
+      { "level": 16, "vehicle": "tracked_rover", "winchForce": 2.26, "equipped": ["search_light", "snow_chains", "medical_kit"], "chapter": 4, "env": "blizzard_ridge", "inGame": true },
+      { "level": 17, "vehicle": "tracked_rover", "chapter": 5, "env": "alpine_summit", "inGame": true },
+      { "level": 18, "vehicle": "tow_truck", "winchForce": 3.79, "chapter": 5, "env": "alpine_summit", "inGame": true },
+      { "level": 19, "vehicle": "tracked_rover", "chapter": 5, "env": "alpine_summit", "inGame": true },
+      { "level": 20, "vehicle": "tow_truck", "winchForce": 3.79, "chapter": 5, "env": "alpine_summit", "inGame": true }
+    ],
+    "screenshots": [
+      "docs/screenshots/v9-p6-readiness-L16-stock.png", "docs/screenshots/v9-p6-readiness-L16-maxed.png",
+      "docs/screenshots/v9-p6-readiness-L17-stock.png", "docs/screenshots/v9-p6-readiness-L17-maxed.png",
+      "docs/screenshots/v9-p6-readiness-L18-stock.png", "docs/screenshots/v9-p6-readiness-L18-maxed.png",
+      "docs/screenshots/v9-p6-readiness-L19-stock.png", "docs/screenshots/v9-p6-readiness-L19-maxed.png",
+      "docs/screenshots/v9-p6-readiness-L20-stock.png", "docs/screenshots/v9-p6-readiness-L20-maxed.png"
+    ]
+  },
+  "playthroughE2E": {
+    "L16": {
+      "status": "completed",
+      "script": "p6-l16.mjs (real touch inputs via __snowRescueDebug.setTouchInput / triggerExitVehicle / triggerActionTap; maxed tracked_rover; chapter 4 blizzard_ridge night_blizzard)",
+      "video": "docs/videos/v9-p6-l16.mp4",
+      "videoBytes": 24132167,
+      "frames": 2681,
+      "spanSec": 72.9,
+      "result": { "endText": "救援成功！", "elapsedSec": 66.4, "hp": 160, "maxHp": 160, "damagePct": 0, "stars": 3, "flowChainMax": 5, "coins": 397, "coinsTotal": 1398, "xp": 595, "cargoState": "delivered", "obCleared": true, "personState": "rescued", "passengers": 0 },
+      "flow": ["in-cab cargo hint (no instant load)", "exit -> walk to crate -> hold 1.1s load (chain x1)", "drive -> clear roadblock (x2 +33)", "drive into drop-off ring -> in-cab hint", "exit -> walk into ring -> hold 1.0s unload (x3 +44)", "walk to researcher -> hold treat (x4 +55)", "board -> night drive back", "safe zone deliver (x5 +66)", "result modal 3 stars"],
+      "screenshots": [
+        "docs/screenshots/v9-p6-l16-00-start.png", "docs/screenshots/v9-p6-l16-01-incab-hint.png",
+        "docs/screenshots/v9-p6-l16-02-at-crate.png", "docs/screenshots/v9-p6-l16-03-loading.png",
+        "docs/screenshots/v9-p6-l16-04-loaded.png", "docs/screenshots/v9-p6-l16-05-night-drive.png",
+        "docs/screenshots/v9-p6-l16-06-clearing-obstacle.png", "docs/screenshots/v9-p6-l16-07-obstacle-cleared.png",
+        "docs/screenshots/v9-p6-l16-08-incab-dropoff-hint.png", "docs/screenshots/v9-p6-l16-09-unloading.png",
+        "docs/screenshots/v9-p6-l16-10-delivered.png", "docs/screenshots/v9-p6-l16-11-treating.png",
+        "docs/screenshots/v9-p6-l16-12-rescued-following.png", "docs/screenshots/v9-p6-l16-13-boarded.png",
+        "docs/screenshots/v9-p6-l16-14-returning.png", "docs/screenshots/v9-p6-l16-15-return-night.png",
+        "docs/screenshots/v9-p6-l16-16-safe-drop.png", "docs/screenshots/v9-p6-l16-17-result.png"
+      ]
+    },
+    "L15": {
+      "status": "not_completed",
+      "script": "p6-l15.mjs",
+      "video": null,
+      "verifiedParts": ["treat skier B on foot (chain x1)", "treat skier A on foot (chain x2 +33)", "exit -> walk to tail anchor -> hold 1.2s attach winch (attached=true)", "board -> hold action to reel: tension 1.0, reel 2.34 m/s, sedan pulled from (12,-40) to ~(23,-26)"],
+      "failedParts": ["automated reverse/forward tow path in night blizzard stalls against the towed sedan (cable slack, hp 160->144); car not yet dragged into safe zone; 2 skiers not delivered; result modal not reached"],
+      "screenshots": [
+        "docs/screenshots/v9-p6-l15-00-start.png", "docs/screenshots/v9-p6-l15-01-night-drive.png",
+        "docs/screenshots/v9-p6-l15-02-near-skierB.png", "docs/screenshots/v9-p6-l15-03-treating-B.png",
+        "docs/screenshots/v9-p6-l15-04-rescued-B.png", "docs/screenshots/v9-p6-l15-05-drive-to-A.png",
+        "docs/screenshots/v9-p6-l15-06-near-skierA.png", "docs/screenshots/v9-p6-l15-07-treating-A.png",
+        "docs/screenshots/v9-p6-l15-08-rescued-A-chain2.png", "docs/screenshots/v9-p6-l15-09-near-sedan.png",
+        "docs/screenshots/v9-p6-l15-10-attaching-winch.png", "docs/screenshots/v9-p6-l15-11-hooked.png",
+        "docs/screenshots/v9-p6-l15-12-reeling.png", "docs/screenshots/v9-p6-l15-13-reeled.png",
+        "docs/screenshots/v9-p6-l15-14-towing.png"
+      ]
+    }
+  },
+  "deviations": [
+    "L15 full clear recording not completed in this session (only partial flow); P6-5 second video pending",
+    "flow chain window 45s and bonus +11/step chosen by feel (not specified in plan)",
+    "cargo load/unload requires exiting the vehicle and holding action key 1.0-1.1s (design choice for real interaction)",
+    "P6-4 stock scenarios show the dispatch gate blocking + advice, not a full in-mission fail run",
+    "Recordings are desktop Edge at 390x844 mobile viewport with high graphics quality, not on a physical phone"
+  ],
+  "envNotes": [
+    "GameManager.onBlur -> clearAllInputs(): taking a page screenshot can blur the window and release a held action key; E2E scripts re-assert the hold every tick",
+    "Edge headful must run with --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling and page.bringToFront(), otherwise rAF is throttled and sim.elapsedSec freezes",
+    "E2E: window occlusion while other apps are in the foreground can freeze the sim clock mid-run"
+  ],
+  "docs": ["docs/progress-v9-p6.md", "docs/v9-p6-verify.json", "docs/v9-p6-readiness.json"]
+}

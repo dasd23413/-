@@ -1,0 +1,35 @@
+### 车辆（含满装备挂载）
+
+| 车辆 | 等级 | mesh 数 | 三角面 | 顶点 | 材质数 |
+|---|---|---|---|---|---|
+| snowplow | lv1 | 203 | 29982 | 68778 | 32 |
+| snowplow | lv5 | 222 | 34670 | 80361 | 38 |
+| tow_truck | lv1 | 241 | 29362 | 59603 | 26 |
+| tow_truck | lv5 | 256 | 32850 | 67586 | 29 |
+| tracked_rover | lv1 | 113 | 28226 | 76238 | 26 |
+| tracked_rover | lv5 | 132 | 32914 | 87821 | 32 |
+| snowmobile | lv1 | 82 | 18942 | 47338 | 24 |
+| snowmobile | lv5 | 97 | 22430 | 55321 | 27 |
+
+### 其它资产
+
+| 资产 | mesh 数 | 三角面 | 顶点 | 材质数 |
+|---|---|---|---|---|
+| stranded_sedan | 20 | 4296 | 12200 | 9 |
+| stranded_suv | 20 | 4296 | 12200 | 9 |
+| stranded_van | 20 | 4296 | 12200 | 9 |
+| stranded_truck | 20 | 4584 | 13064 | 10 |
+| stranded_person | 18 | 3456 | 4443 | 12 |
+| rescue_character | 21 | 3478 | 5426 | 9 |
+| equip_heavy_winch | 10 | 2000 | 2768 | 5 |
+| equip_heavy_winch_idle | 10 | 2000 | 2768 | 5 |
+| equip_snow_chains | 18 | 1992 | 1461 | 4 |
+| equip_snow_chains_idle | 18 | 1992 | 1461 | 4 |
+| equip_tow_strap | 7 | 1928 | 1174 | 4 |
+| equip_tow_strap_idle | 7 | 1928 | 1174 | 4 |
+| equip_search_light | 8 | 1228 | 3174 | 3 |
+| equip_search_light_idle | 8 | 1228 | 3174 | 3 |
+| equip_repair_kit | 6 | 1260 | 2979 | 5 |
+| equip_repair_kit_idle | 6 | 1260 | 2979 | 5 |
+| equip_medical_kit | 6 | 1368 | 3026 | 5 |
+| equip_medical_kit_idle | 6 | 1368 | 3026 | 5 |

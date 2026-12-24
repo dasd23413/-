@@ -1,0 +1,223 @@
+{
+  "date": "2026-12-23T02:24:50.897Z",
+  "phases": {
+    "P1": {
+      "joy": {
+        "cx": 96,
+        "cy": 744,
+        "w": 168
+      },
+      "pivotShift": {
+        "dx": 22,
+        "dy": 10
+      },
+      "touchDownInput": {
+        "v": 0,
+        "steer": 0,
+        "yr": 0,
+        "el": 3.3
+      },
+      "throttle": {
+        "v0": 0,
+        "vEnd": 6.85,
+        "x": -40.99,
+        "z": 0
+      },
+      "steer": {
+        "maxYr": 0.306,
+        "maxSteer": 0.09,
+        "maxRoll": 0.142,
+        "travelSpread": 0.096,
+        "v": 13.3,
+        "over": false
+      },
+      "fineSteer": {
+        "maxYr": 0.306
+      },
+      "release": {
+        "ms": 16,
+        "steer": 0,
+        "yr": 0,
+        "yrBeforeRelease": 0.306
+      },
+      "video": {
+        "file": "v10-p1-joystick-touch.mp4",
+        "frames": 509,
+        "spanSec": 9.3,
+        "bytes": 3398198
+      }
+    },
+    "P2": {
+      "straight": {
+        "v": 15.08,
+        "x": -36.51,
+        "z": 0,
+        "el": 4
+      },
+      "turn": {
+        "maxRoll": 0.172,
+        "maxTip": 0.411,
+        "maxTravelSpread": 0.101,
+        "wpivRange": [
+          -0.04,
+          0.045
+        ],
+        "maxPitch": 0.069,
+        "rolledAt": {
+          "t": 0.72,
+          "v": 0,
+          "hp": 0,
+          "roll": -0.366,
+          "tip": -0.871
+        }
+      },
+      "failScreen": {
+        "resultText": "任务失败",
+        "failText": "车辆翻覆，耐久清零；未完成：护送受困人员 0/1人",
+        "hp": 0
+      },
+      "video": {
+        "file": "v10-p2-rollover-to-fail.mp4",
+        "frames": 291,
+        "spanSec": 5.4,
+        "bytes": 1108059
+      },
+      "retry": {
+        "button": "重新挑战",
+        "hp": 150,
+        "maxHp": 150,
+        "over": false,
+        "el": 3.2,
+        "x": -46,
+        "z": 0,
+        "moved": 13.5,
+        "vAfter": 15.5,
+        "overAfter": false
+      }
+    },
+    "P3": {
+      "snowplow": {
+        "topSpeed": 15.5,
+        "flippedOnFullLockAtTop": false,
+        "flipDelayMs": null,
+        "topLockMaxRoll": 0.317,
+        "topLockMaxTip": 0.755,
+        "t0to8": 0.92,
+        "turnYawRateAt6": 0.748,
+        "turnRadiusAt6": 8.7,
+        "maxRollAt6": 0.285,
+        "maxYawAt6": 0.976,
+        "maxLatAt6": 7.41
+      },
+      "tow_truck": {
+        "topSpeed": 14.4,
+        "flippedOnFullLockAtTop": false,
+        "flipDelayMs": null,
+        "topLockMaxRoll": 0.325,
+        "topLockMaxTip": 0.775,
+        "video": {
+          "file": "v10-p3-tow-truck.mp4",
+          "frames": 167,
+          "spanSec": 3,
+          "bytes": 986152
+        },
+        "t0to8": 0.97,
+        "turnYawRateAt6": 0.531,
+        "turnRadiusAt6": 12.2,
+        "maxRollAt6": 0.251,
+        "maxYawAt6": 0.799,
+        "maxLatAt6": 6.05
+      },
+      "tracked_rover": {
+        "topSpeed": 13.7,
+        "flippedOnFullLockAtTop": false,
+        "flipDelayMs": null,
+        "topLockMaxRoll": 0.235,
+        "topLockMaxTip": 0.559,
+        "t0to8": 0.81,
+        "turnYawRateAt6": 0.832,
+        "turnRadiusAt6": 7.8,
+        "maxRollAt6": 0.218,
+        "maxYawAt6": 1.109,
+        "maxLatAt6": 8.4
+      },
+      "snowmobile": {
+        "topSpeed": 22.5,
+        "flippedOnFullLockAtTop": false,
+        "flipDelayMs": null,
+        "topLockMaxRoll": 0.316,
+        "topLockMaxTip": 0.752,
+        "video": {
+          "file": "v10-p3-snowmobile.mp4",
+          "frames": 149,
+          "spanSec": 2.7,
+          "bytes": 828824
+        },
+        "t0to8": 0.64,
+        "turnYawRateAt6": 0.855,
+        "turnRadiusAt6": 7.6,
+        "maxRollAt6": 0.279,
+        "maxYawAt6": 1.061,
+        "maxLatAt6": 8.03
+      }
+    },
+    "P4": {
+      "stock": {
+        "upgradeLevel": 1,
+        "t0to8": 0.99,
+        "brake": {
+          "from": 12.21,
+          "dist": 11.75,
+          "time": 1.65,
+          "maxPitch": 0.087
+        }
+      },
+      "maxed": {
+        "upgradeLevel": 5,
+        "t0to8": 0.63,
+        "brake": {
+          "from": 12.73,
+          "dist": 23.9,
+          "time": 2.06,
+          "maxPitch": 0.094
+        },
+        "video": {
+          "file": "v10-p4-upgrade-physics.mp4",
+          "frames": 213,
+          "spanSec": 4,
+          "bytes": 1500368
+        }
+      }
+    },
+    "P5": {
+      "started": true,
+      "spawn": {
+        "x": -46,
+        "z": 0,
+        "yaw": 1.571,
+        "surf": "snow",
+        "hp": 150
+      },
+      "reachedIce": true,
+      "onIce": {
+        "x": 32.5,
+        "z": 18.13,
+        "surf": "ice",
+        "v": 18.91,
+        "el": 7.6
+      },
+      "iceTurn": {
+        "maxLatSlip": 2.2,
+        "maxYawRate": 0.348,
+        "maxRoll": 0.346,
+        "iceFrames": 8
+      },
+      "video": {
+        "file": "v10-p5-ice-terrain.mp4",
+        "frames": 384,
+        "spanSec": 7,
+        "bytes": 2818079
+      }
+    }
+  }
+}

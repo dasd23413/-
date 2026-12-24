@@ -8,7 +8,18 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx tests/smoke.ts",
+    "test:anim": "tsx tests/anim-state.ts",
+    "test:map": "tsx tests/map-check.ts",
+    "test:rigs": "tsx tests/rigs.ts",
+    "test:rescue": "tsx tests/rescue-check.ts",
+    "test:env": "tsx tests/chapter-env.ts",
+    "test:p6": "tsx tests/p6-features.ts",
+    "test:drive": "tsx tests/drive-metrics.ts --assert --out=docs/drive-physics-after.json",
+    "test:v11-p1": "tsx tests/v11-p1-flows.ts",
+    "test:v11-p2": "tsx tests/v11-p2-narrative.ts",
+    "test:v11-p3": "tsx tests/v11-p3-layout.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

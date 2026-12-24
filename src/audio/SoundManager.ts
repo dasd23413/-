@@ -2,7 +2,16 @@
  * Snow Rescue Simulator — Procedural Web Audio Synthesizer
  * 100% Web Audio API, zero external files. Supports independent SFX, Music, and Ambient Wind volumes.
  */
-import { GameSettings, VehicleId, WeatherMode } from '../game/types';
+import { GameSettings, SurfaceType, VehicleId, WeatherMode } from '../game/types';
+
+// v11 P5: per-surface tyre noise character (filter shape + base level + slip sensitivity)
+const SURFACE_PRESETS: Record<SurfaceType, { type: BiquadFilterType; freq: number; q: number; gain: number; base: number }> = {
+  snow: { type: 'bandpass', freq: 1050, q: 1.4, gain: 0.16, base: 0.045 },
+  deep_snow: { type: 'lowpass', freq: 380, q: 0.8, gain: 0.26, base: 0.085 },
+  ice: { type: 'highpass', freq: 1900, q: 2.2, gain: 0.15, base: 0.03 },
+  asphalt: { type: 'bandpass', freq: 1450, q: 1.0, gain: 0.12, base: 0.038 },
+  offroad: { type: 'bandpass', freq: 620, q: 1.15, gain: 0.18, base: 0.05 },
+};
 
 class SoundManager {
   private ctx: AudioContext | null = null;
@@ -32,6 +41,19 @@ class SoundManager {
   private tireFilter: BiquadFilterNode | null = null;
   private tireGain: GainNode | null = null;
 
+  // v11 P5: tire spin / ice slip squeal layer
+  private skidOsc: OscillatorNode | null = null;
+  private skidFilter: BiquadFilterNode | null = null;
+  private skidGain: GainNode | null = null;
+
+  // Diagnostics for P5 continuous-audio checks
+  private continuousUpdates = 0;
+  private lastSurface: SurfaceType = 'snow';
+  private lastTireHz = 1150;
+  private lastEngineHz = 46;
+  private lastSkidGain = 0;
+  private lastDull = 0;
+
   // Continuous winch hydraulic whine
   private winchOsc: OscillatorNode | null = null;
   private winchGain: GainNode | null = null;
@@ -44,6 +66,7 @@ class SoundManager {
   private musicTimer: number | null = null;
   private musicStep = 0;
   private activeDriving = false;
+  private currentWeather: WeatherMode = 'day_clear';
 
   // Cozy winter chord scale (D major / B minor warm tones)
   private readonly melodyNotes = [293.66, 369.99, 440.0, 493.88, 587.33, 440.0, 369.99, 329.63];
@@ -110,8 +133,11 @@ class SoundManager {
       this.setupEngine();
       this.setupPlow();
       this.setupTire();
+      this.setupSkid();
       this.setupWinch();
       this.setupWind();
+      // Re-apply weather ambience that may have been selected before audio unlocked
+      this.setWeatherAmbience(this.currentWeather);
       this.startMusicLoop();
     } catch {
       // Blocked until user interaction
@@ -191,6 +217,26 @@ class SoundManager {
     src.start();
   }
 
+  private setupSkid() {
+    if (!this.ctx || !this.sfxGain) return;
+    this.skidGain = this.ctx.createGain();
+    this.skidGain.gain.value = 0;
+
+    this.skidFilter = this.ctx.createBiquadFilter();
+    this.skidFilter.type = 'bandpass';
+    this.skidFilter.frequency.value = 980;
+    this.skidFilter.Q.value = 5.5;
+
+    this.skidOsc = this.ctx.createOscillator();
+    this.skidOsc.type = 'triangle';
+    this.skidOsc.frequency.value = 900;
+
+    this.skidOsc.connect(this.skidFilter);
+    this.skidFilter.connect(this.skidGain);
+    this.skidGain.connect(this.sfxGain);
+    this.skidOsc.start();
+  }
+
   private setupWinch() {
     if (!this.ctx || !this.sfxGain) return;
     this.winchGain = this.ctx.createGain();
@@ -230,6 +276,7 @@ class SoundManager {
   }
 
   public setWeatherAmbience(weather: WeatherMode) {
+    this.currentWeather = weather;
     if (!this.ctx || !this.windGain || !this.windFilter) return;
     const t = this.ctx.currentTime;
     const isBlizzard = weather === 'blizzard' || weather === 'night_blizzard';
@@ -247,8 +294,24 @@ class SoundManager {
       this.engineGain?.gain.setTargetAtTime(0, t, 0.12);
       this.plowGain?.gain.setTargetAtTime(0, t, 0.08);
       this.tireGain?.gain.setTargetAtTime(0, t, 0.08);
+      this.skidGain?.gain.setTargetAtTime(0, t, 0.06);
       this.winchGain?.gain.setTargetAtTime(0, t, 0.08);
     }
+  }
+
+  /** Diagnostics for tests / E2E: proves GameManager is actually feeding continuous params */
+  public getContinuousDebug() {
+    return {
+      updates: this.continuousUpdates,
+      surface: this.lastSurface,
+      tireType: this.tireFilter?.type ?? 'none',
+      tireHz: Math.round(this.lastTireHz),
+      engineHz: Math.round(this.lastEngineHz),
+      skidGain: Math.round(this.lastSkidGain * 1000) / 1000,
+      dull: Math.round(this.lastDull * 100) / 100,
+      driving: this.activeDriving,
+      running: this.ctx?.state ?? 'none',
+    };
   }
 
   public updateContinuous(params: {
@@ -259,32 +322,79 @@ class SoundManager {
     slipIntensity: number;
     winchReeling: boolean;
     winchTension: number;
+    // v11 P5
+    surface?: SurfaceType;
+    healthRatio?: number;
+    wheelSpin?: number;
+    bogDepth?: number;
+    onFoot?: boolean;
   }) {
     if (!this.ctx || !this.activeDriving || this.ctx.state !== 'running') return;
+    this.continuousUpdates++;
     const t = this.ctx.currentTime;
     const sr = Math.max(0, Math.min(1.25, params.speedRatio));
+    const surface: SurfaceType = params.surface ?? 'snow';
+    const onFoot = !!params.onFoot;
+    const health = Math.max(0, Math.min(1, params.healthRatio ?? 1));
+    const wheelSpin = Math.max(0, Math.min(1, params.wheelSpin ?? params.slipIntensity));
+    const bog = Math.max(0, Math.min(1, params.bogDepth ?? 0));
+    // v11 P5: below 25 % health the engine goes dull (muffled filter, less power, dropped pitch)
+    const dull = health < 0.25 ? Math.min(1, ((0.25 - health) / 0.25) * 0.8 + 0.2) : 0;
+    this.lastSurface = surface;
+    this.lastDull = dull;
 
     // Engine character per vehicle
     const baseHz = params.vehicleId === 'snowmobile' ? 78 : params.vehicleId === 'tracked_rover' ? 42 : 48;
     const mult = params.vehicleId === 'snowmobile' ? 1.5 : 2.0;
 
     if (this.engineOsc1 && this.engineOsc2 && this.engineFilter && this.engineGain) {
-      const freq = baseHz + sr * 88 + Math.abs(params.throttle) * 18;
+      const freq =
+        (baseHz + sr * 88 + Math.abs(params.throttle) * 18) * (1 - 0.1 * dull) * (onFoot ? 0.72 : 1);
+      this.lastEngineHz = freq;
       this.engineOsc1.frequency.setTargetAtTime(freq, t, 0.05);
       this.engineOsc2.frequency.setTargetAtTime(freq * mult, t, 0.05);
-      this.engineFilter.frequency.setTargetAtTime(160 + sr * 480 + Math.abs(params.throttle) * 240, t, 0.08);
-      this.engineGain.gain.setTargetAtTime(0.05 + Math.abs(params.throttle) * 0.08 + sr * 0.06, t, 0.08);
+      this.engineFilter.frequency.setTargetAtTime(
+        (170 + sr * 480 + Math.abs(params.throttle) * 240) * (1 - 0.58 * dull),
+        t,
+        0.08
+      );
+      const gain = (0.05 + Math.abs(params.throttle) * 0.08 + sr * 0.06) * (1 - 0.35 * dull) * (onFoot ? 0.45 : 1);
+      this.engineGain.gain.setTargetAtTime(gain, t, 0.08);
     }
 
     if (this.plowGain && this.plowFilter) {
-      this.plowGain.gain.setTargetAtTime(params.isPlowing ? Math.min(0.24, sr * 0.28) : 0, t, 0.08);
-      this.plowFilter.frequency.setTargetAtTime(340 + sr * 620, t, 0.08);
+      this.plowGain.gain.setTargetAtTime(params.isPlowing && !onFoot ? Math.min(0.24, sr * 0.28) : 0, t, 0.08);
+      this.plowFilter.frequency.setTargetAtTime(340 + sr * 620 + bog * 160, t, 0.08);
     }
 
     if (this.tireGain && this.tireFilter) {
-      const tireLevel = Math.min(0.22, params.slipIntensity * 0.22 + sr * 0.04);
-      this.tireGain.gain.setTargetAtTime(sr > 0.05 ? tireLevel : 0, t, 0.06);
-      this.tireFilter.frequency.setTargetAtTime(750 + params.slipIntensity * 950, t, 0.06);
+      const sp = SURFACE_PRESETS[surface] || SURFACE_PRESETS.snow;
+      if (this.tireFilter.type !== sp.type) this.tireFilter.type = sp.type;
+      if (Math.abs(this.tireFilter.Q.value - sp.q) > 0.05) this.tireFilter.Q.setTargetAtTime(sp.q, t, 0.08);
+      const slip = Math.max(0, Math.min(1, params.slipIntensity));
+      const tireLevel = onFoot || sr <= 0.04
+        ? 0
+        : Math.min(0.32, sp.base * sr + sp.gain * slip + bog * 0.06 + (surface === 'deep_snow' ? 0.05 * sr : 0));
+      const tireHz = sp.freq + slip * (surface === 'ice' ? 1300 : surface === 'deep_snow' ? 140 : 520) + wheelSpin * 280;
+      this.lastTireHz = tireHz;
+      this.tireGain.gain.setTargetAtTime(tireLevel, t, 0.06);
+      this.tireFilter.frequency.setTargetAtTime(tireHz, t, 0.06);
+    }
+
+    // Skid / wheelspin squeal: only when tyres are actually breaking loose
+    if (this.skidGain && this.skidOsc && this.skidFilter) {
+      const skidTarget =
+        !onFoot && sr > 0.06 && (wheelSpin > 0.3 || (surface === 'ice' && params.slipIntensity > 0.25))
+          ? Math.min(0.11, wheelSpin * 0.085 + (surface === 'ice' ? params.slipIntensity * 0.07 : 0))
+          : 0;
+      this.lastSkidGain = skidTarget;
+      this.skidGain.gain.setTargetAtTime(skidTarget, t, 0.05);
+      this.skidOsc.frequency.setTargetAtTime(
+        760 + wheelSpin * 420 + sr * 260 + (surface === 'ice' ? 180 : 0),
+        t,
+        0.05
+      );
+      this.skidFilter.frequency.setTargetAtTime(900 + wheelSpin * 500 + sr * 200, t, 0.05);
     }
 
     if (this.winchGain && this.winchOsc) {

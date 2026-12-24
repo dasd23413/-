@@ -1,0 +1,45 @@
+{
+  "when": "2026-12-22T05:26:56.161Z",
+  "garage": {
+    "tow_truck": {
+      "clicked": true,
+      "selectedText": false
+    },
+    "tracked_rover": {
+      "clicked": true,
+      "selectedText": false
+    },
+    "snowmobile": {
+      "clicked": true,
+      "selectedText": false
+    }
+  },
+  "inGame": {
+    "tow_truck": {
+      "started": true,
+      "fps": 57,
+      "callsAvg": 425,
+      "trisAvg": 128076,
+      "moved": 46,
+      "speed": 0
+    },
+    "tracked_rover": {
+      "started": true,
+      "fps": 57,
+      "callsAvg": 434,
+      "trisAvg": 108188,
+      "moved": 46,
+      "speed": 0
+    },
+    "snowmobile": {
+      "started": true,
+      "fps": 57,
+      "callsAvg": 398,
+      "trisAvg": 106292,
+      "moved": 46,
+      "speed": 0
+    }
+  },
+  "consoleModels": [],
+  "errors": []
+}

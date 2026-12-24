@@ -1,0 +1,299 @@
+{
+  "generatedAt": "2026-12-22T08:00:40.129Z",
+  "levels": [
+    {
+      "level": 16,
+      "name": "紧急物资",
+      "kind": "stock",
+      "badge": "装备不足",
+      "gateBlocked": true,
+      "modalLines": [
+        "#16「紧急物资」装备不足",
+        "✕",
+        "车辆耐久不足：当前 130，需要 140",
+        "✕",
+        "缺少装备：强光探照灯",
+        "建议提升：",
+        "▸ 暴雪夜长距离运输：履带雪地车（耐久 140）或重型拖车（150）；雪地摩托耐久太低",
+        "▸ 装备「强光探照灯」照亮雪路",
+        "先去准备",
+        "仍然强行出勤"
+      ],
+      "blockers": [
+        "",
+        ""
+      ],
+      "advice": [
+        "暴雪夜长距离运输：履带雪地车（耐久 140）或重型拖车（150）；雪地摩托耐久太低",
+        "装备「强光探照灯」照亮雪路"
+      ],
+      "inGame": false,
+      "sim": null,
+      "screenshot": "docs/screenshots/v9-p6-readiness-L16-stock.png"
+    },
+    {
+      "level": 16,
+      "name": "紧急物资",
+      "kind": "maxed",
+      "badge": "可出勤",
+      "gateBlocked": false,
+      "modalLines": [],
+      "blockers": [],
+      "advice": [],
+      "inGame": true,
+      "sim": {
+        "hasSim": true,
+        "levelId": 16,
+        "ended": false,
+        "onFoot": false,
+        "vehicle": "tracked_rover",
+        "winchForce": 2.26,
+        "equipped": [
+          "search_light",
+          "snow_chains",
+          "medical_kit"
+        ],
+        "chapter": 4,
+        "env": "blizzard_ridge"
+      },
+      "screenshot": "docs/screenshots/v9-p6-readiness-L16-maxed.png"
+    },
+    {
+      "level": 17,
+      "name": "高山救援",
+      "kind": "stock",
+      "badge": "装备不足",
+      "gateBlocked": true,
+      "modalLines": [
+        "#17「高山救援」装备不足",
+        "✕",
+        "深雪通过性不足：当前雪阻 25%，需要 ≤ 8%",
+        "✕",
+        "缺少装备：急救医疗包",
+        "建议提升：",
+        "▸ 重伤向导必须携带「急救医疗包」（420 金币）",
+        "▸ 深雪坡道：履带雪地车（雪阻 4%）或雪地摩托；其他车辆需把雪地轮胎升到 5 级",
+        "先去准备",
+        "仍然强行出勤"
+      ],
+      "blockers": [
+        "",
+        ""
+      ],
+      "advice": [
+        "重伤向导必须携带「急救医疗包」（420 金币）",
+        "深雪坡道：履带雪地车（雪阻 4%）或雪地摩托；其他车辆需把雪地轮胎升到 5 级"
+      ],
+      "inGame": false,
+      "sim": null,
+      "screenshot": "docs/screenshots/v9-p6-readiness-L17-stock.png"
+    },
+    {
+      "level": 17,
+      "name": "高山救援",
+      "kind": "maxed",
+      "badge": "可出勤",
+      "gateBlocked": false,
+      "modalLines": [],
+      "blockers": [],
+      "advice": [],
+      "inGame": true,
+      "sim": {
+        "hasSim": true,
+        "levelId": 17,
+        "ended": false,
+        "onFoot": false,
+        "vehicle": "tracked_rover",
+        "winchForce": 2.26,
+        "equipped": [
+          "medical_kit",
+          "snow_chains",
+          "search_light"
+        ],
+        "chapter": 5,
+        "env": "alpine_summit"
+      },
+      "screenshot": "docs/screenshots/v9-p6-readiness-L17-maxed.png"
+    },
+    {
+      "level": 18,
+      "name": "大型车辆脱困",
+      "kind": "stock",
+      "badge": "装备不足",
+      "gateBlocked": true,
+      "modalLines": [
+        "#18「大型车辆脱困」装备不足",
+        "✕",
+        "牵引力不足：当前 0.85t，需要 2.87t",
+        "建议提升：",
+        "▸ 重卡重 1.85 吨，需要 2.87t 牵引力：拖车液压绞盘升到 5 级，或 4 级 + 装备重型绞盘",
+        "▸ 履带车需 5 级绞盘 + 重型绞盘 + 拖车绳",
+        "先去准备",
+        "仍然强行出勤"
+      ],
+      "blockers": [
+        ""
+      ],
+      "advice": [
+        "重卡重 1.85 吨，需要 2.87t 牵引力：拖车液压绞盘升到 5 级，或 4 级 + 装备重型绞盘",
+        "履带车需 5 级绞盘 + 重型绞盘 + 拖车绳"
+      ],
+      "inGame": false,
+      "sim": null,
+      "screenshot": "docs/screenshots/v9-p6-readiness-L18-stock.png"
+    },
+    {
+      "level": 18,
+      "name": "大型车辆脱困",
+      "kind": "maxed",
+      "badge": "可出勤",
+      "gateBlocked": false,
+      "modalLines": [],
+      "blockers": [],
+      "advice": [],
+      "inGame": true,
+      "sim": {
+        "hasSim": true,
+        "levelId": 18,
+        "ended": false,
+        "onFoot": false,
+        "vehicle": "tow_truck",
+        "winchForce": 3.79,
+        "equipped": [
+          "heavy_winch",
+          "snow_chains",
+          "medical_kit"
+        ],
+        "chapter": 5,
+        "env": "alpine_summit"
+      },
+      "screenshot": "docs/screenshots/v9-p6-readiness-L18-maxed.png"
+    },
+    {
+      "level": 19,
+      "name": "多点救援",
+      "kind": "stock",
+      "badge": "装备不足",
+      "gateBlocked": true,
+      "modalLines": [
+        "#19「多点救援」装备不足",
+        "✕",
+        "牵引力不足：当前 0.85t，需要 2.09t",
+        "✕",
+        "深雪通过性不足：当前雪阻 25%，需要 ≤ 12%",
+        "✕",
+        "缺少装备：强光探照灯",
+        "建议提升：",
+        "▸ 多点同时救援：推荐履带雪地车（3 座、深雪雪阻 4%）；拖车需把液压绞盘升到 3 级",
+        "▸ 夜间行动：装备「强光探照灯」",
+        "先去准备",
+        "仍然强行出勤"
+      ],
+      "blockers": [
+        "",
+        "",
+        ""
+      ],
+      "advice": [
+        "多点同时救援：推荐履带雪地车（3 座、深雪雪阻 4%）；拖车需把液压绞盘升到 3 级",
+        "夜间行动：装备「强光探照灯」"
+      ],
+      "inGame": false,
+      "sim": null,
+      "screenshot": "docs/screenshots/v9-p6-readiness-L19-stock.png"
+    },
+    {
+      "level": 19,
+      "name": "多点救援",
+      "kind": "maxed",
+      "badge": "可出勤",
+      "gateBlocked": false,
+      "modalLines": [],
+      "blockers": [],
+      "advice": [],
+      "inGame": true,
+      "sim": {
+        "hasSim": true,
+        "levelId": 19,
+        "ended": false,
+        "onFoot": false,
+        "vehicle": "tracked_rover",
+        "winchForce": 2.26,
+        "equipped": [
+          "search_light",
+          "snow_chains",
+          "medical_kit"
+        ],
+        "chapter": 5,
+        "env": "alpine_summit"
+      },
+      "screenshot": "docs/screenshots/v9-p6-readiness-L19-maxed.png"
+    },
+    {
+      "level": 20,
+      "name": "雪山终极救援",
+      "kind": "stock",
+      "badge": "装备不足",
+      "gateBlocked": true,
+      "modalLines": [
+        "#20「雪山终极救援」装备不足",
+        "✕",
+        "牵引力不足：当前 0.85t，需要 2.79t",
+        "✕",
+        "车辆耐久不足：当前 130，需要 140",
+        "✕",
+        "深雪通过性不足：当前雪阻 25%，需要 ≤ 12%",
+        "✕",
+        "缺少装备：急救医疗包",
+        "✕",
+        "缺少装备：强光探照灯",
+        "建议提升：",
+        "▸ 运输车重 1.8 吨，需要 2.79t 牵引力：拖车液压绞盘 5 级，或 4 级 + 重型绞盘；履带车需 5 级 + 重型绞盘",
+        "▸ 同步携带「急救医疗包」与「强光探照灯」：需先把基地「整备车库」升到 2 级开第 2 个装备槽",
+        "先去准备",
+        "仍然强行出勤"
+      ],
+      "blockers": [
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "advice": [
+        "运输车重 1.8 吨，需要 2.79t 牵引力：拖车液压绞盘 5 级，或 4 级 + 重型绞盘；履带车需 5 级 + 重型绞盘",
+        "同步携带「急救医疗包」与「强光探照灯」：需先把基地「整备车库」升到 2 级开第 2 个装备槽"
+      ],
+      "inGame": false,
+      "sim": null,
+      "screenshot": "docs/screenshots/v9-p6-readiness-L20-stock.png"
+    },
+    {
+      "level": 20,
+      "name": "雪山终极救援",
+      "kind": "maxed",
+      "badge": "可出勤",
+      "gateBlocked": false,
+      "modalLines": [],
+      "blockers": [],
+      "advice": [],
+      "inGame": true,
+      "sim": {
+        "hasSim": true,
+        "levelId": 20,
+        "ended": false,
+        "onFoot": false,
+        "vehicle": "tow_truck",
+        "winchForce": 3.79,
+        "equipped": [
+          "medical_kit",
+          "search_light",
+          "heavy_winch"
+        ],
+        "chapter": 5,
+        "env": "alpine_summit"
+      },
+      "screenshot": "docs/screenshots/v9-p6-readiness-L20-maxed.png"
+    }
+  ]
+}

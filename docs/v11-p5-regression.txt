@@ -1,0 +1,16 @@
+== tsc ==
+
+exit=0
+== chapter-env == exit=0 :: ALL CHAPTER-ENV CHECKS PASSED
+== v11-p1-flows == exit=0 :: V11 P1 FLOWS: ALL PASSED
+== v11-p2-narrative == exit=0 :: V11 P2 NARRATIVE: ALL PASSED
+== v11-p3-layout == exit=0 :: V11 P3 LAYOUT: 47 PASS / 0 FAIL
+== v11-p5-feel == exit=0 :: ALL PASS
+== p6-features == exit=0 :: P6 FEATURES: 100 PASS / 0 FAIL
+== rescue-check == exit=0 :: RESCUE CHECK PASSED
+== map-check == exit=0 :: candidate (-24,22) -> FREE
+== smoke == exit=0 :: ALL TESTS PASSED
+== anim-state == exit=0 :: ALL ANIM-STATE CHECKS PASSED
+== rigs == exit=0 :: ALL RIG CHECKS PASSED
+== drive-metrics --assert == exit=0 :: 39 PASS, 0 FAIL
+== build == exit=0 :: [32m✓ built in 1.28s[39m

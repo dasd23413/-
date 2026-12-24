@@ -1,0 +1,109 @@
+{
+  "startedAt": "2026-12-23T07:04:18.866Z",
+  "initPos": {
+    "x": -46,
+    "z": 0
+  },
+  "stock": {
+    "fov": 46,
+    "blockFrac": 1,
+    "audioRunning": "running",
+    "audioUpdates0": 336
+  },
+  "drive": {
+    "fovStart": 46,
+    "fovMax": 55,
+    "fovDelta": 9,
+    "audioUpdatesDelta": 336,
+    "engineHzStart": 48,
+    "engineHzMax": 154,
+    "tireHzMax": 1198,
+    "blockFracMin": 1
+  },
+  "checks": {
+    "audioFed": true,
+    "audioRunning": true,
+    "fovReacts": true,
+    "enginePitchRises": true,
+    "surfaceAudioLayers": true,
+    "smokeAt50": true,
+    "smokeHeavierAt18": true,
+    "engineDullAt18": true,
+    "powerAttenuated": true,
+    "sparksOnHit": true,
+    "collisionDamage": true,
+    "cameraOcclusionPullIn": true,
+    "cameraClearOpen": true,
+    "cameraDistanceShortened": true,
+    "rolloverShake": true,
+    "budgetCalls": true,
+    "budgetTris": true
+  },
+  "surfaces": {
+    "deep_snow": {
+      "surface": "deep_snow",
+      "tireType": "lowpass",
+      "tireHz": 485,
+      "skidGain": 0,
+      "liveSurface": "deep_snow"
+    },
+    "ice": {
+      "surface": "ice",
+      "tireType": "highpass",
+      "tireHz": 2132,
+      "skidGain": 0,
+      "liveSurface": "ice"
+    },
+    "snow": {
+      "surface": "snow",
+      "tireType": "bandpass",
+      "tireHz": 1050
+    }
+  },
+  "damage": {
+    "t50": {
+      "health": 63,
+      "maxHealth": 140,
+      "dmgEmissions": 10,
+      "dmgAlive": 10,
+      "dmgVisible": true,
+      "dull": 0,
+      "factor": 1
+    },
+    "t18": {
+      "health": 25.2,
+      "dmgEmissions": 45,
+      "dmgAlive": 35,
+      "dmgVisible": true,
+      "dull": 0.42,
+      "factor": 0.85,
+      "speedAtCrit": 20.615000000000002
+    }
+  },
+  "sparks": {
+    "emitted": 18,
+    "peakAlive": 18,
+    "healthAfter": 105.86717648267152,
+    "maxHealth": 140,
+    "shot": true
+  },
+  "camera": {
+    "occludedBlockFracMin": 0.25,
+    "clearMin": 0.6,
+    "occludedCameraDist": 5,
+    "final": {
+      "fov": 46,
+      "blockFrac": 0.31
+    }
+  },
+  "shake": {
+    "before": 0,
+    "during": 0.228,
+    "recovery": 0.117
+  },
+  "perf": {
+    "calls": 254,
+    "tris": 97640,
+    "fov": 53.3
+  }
+}

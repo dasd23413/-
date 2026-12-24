@@ -1,37 +1,44 @@
 /**
- * Snow Rescue Simulator — Core Types & Interfaces
+ * Snow Rescue Simulator — Core Types & Interfaces (save schema v4)
  */
 
 export type ScreenId =
   | 'title'
   | 'map'
   | 'levels'
+  | 'briefing'
   | 'playing'
   | 'paused'
   | 'result'
   | 'garage'
   | 'upgrades'
   | 'equipment'
-  | 'base'
   | 'settings';
 
 export type VehicleId = 'snowplow' | 'tow_truck' | 'tracked_rover' | 'snowmobile';
 
-export type UpgradeKey = 'engine' | 'tires' | 'blade' | 'winch' | 'fuelTank' | 'antiSlip';
+export type UpgradeKey = 'engine' | 'tires' | 'blade' | 'winch' | 'antiSlip';
 
 export type EquipmentId =
   | 'heavy_winch'
   | 'snow_chains'
-  | 'thermal_kit'
+  | 'tow_strap'
+  | 'search_light'
   | 'repair_kit'
-  | 'extra_fuel'
-  | 'beacon_pro';
+  | 'medical_kit';
 
-export type BaseFacilityId = 'garageBay' | 'fuelDepot' | 'repairShop' | 'dispatchCenter';
+export type BaseUpgradeKey = 'garageBay' | 'medicalStation' | 'suppliesDepot';
+
+export interface BaseUpgrades {
+  garageBay: number;      // 1..3 → equipment slots 1..3
+  medicalStation: number; // 1..3 → treatment speed
+  suppliesDepot: number;  // 1..3 → coin reward bonus
+}
 
 export type WeatherMode = 'day_clear' | 'flurries' | 'blizzard' | 'night_clear' | 'night_blizzard';
 
-export type CameraMode = 'iso_high' | 'iso_close' | 'top_down';
+/** v9: single 3D third-person chase camera (iso_high / top_down removed) */
+export type CameraMode = 'chase';
 
 export type GraphicsQuality = 'high' | 'medium' | 'battery';
 
@@ -42,17 +49,41 @@ export interface VehicleUpgrades {
   tires: number;     // 1..5
   blade: number;     // 1..5
   winch: number;     // 1..5
-  fuelTank: number;  // 1..5
   antiSlip: number;  // 1..5
   paintIndex: number;
 }
+
+export type PaintPattern = 'stripe' | 'split' | 'chevron' | 'checker' | 'clean';
+export type PaintDecal = 'rescue' | 'cross' | 'snow' | 'number' | 'none';
 
 export interface PaintOption {
   name: string;
   bodyColor: string;
   trimColor: string;
   accentColor: string;
+  pattern: PaintPattern;
+  patternColor: string;
+  decal: PaintDecal;
+  decalColor: string;
   cost: number;
+}
+
+export interface EquipmentDefinition {
+  id: EquipmentId;
+  name: string;
+  enName: string;
+  role: string;          // short role line (icon subtitle)
+  effectText: string;    // one-line numeric effect
+  cost: number;
+}
+
+export interface BaseUpgradeDefinition {
+  key: BaseUpgradeKey;
+  name: string;
+  role: string;
+  effectText: (lv: number) => string;
+  baseCost: number;
+  step: number;
 }
 
 export interface VehicleDefinition {
@@ -75,14 +106,11 @@ export interface VehicleDefinition {
   deepSnowPenalty: number;   // 0 (no penalty) to 0.7 (heavy bog-down)
   plowWidth: number;         // meters
   plowPower: number;         // 0.3..1.5
-  winchForce: number;        // pulling power multiplier
+  winchForce: number;        // pulling power multiplier (≈ tons)
   winchMaxLen: number;       // meters
   passengerCapacity: number;
   cargoCapacity: number;
-  fuelCapacity: number;
-  fuelBurnRate: number;
   maxHealth: number;
-  // Relative 0..100 display bars
   displayStats: {
     speed: number;
     power: number;
@@ -93,26 +121,26 @@ export interface VehicleDefinition {
   };
   halfWidth: number;
   halfLength: number;
-  winchAnchorZ: number; // local Z behind vehicle where cable attaches
-}
-
-export interface EquipmentDefinition {
-  id: EquipmentId;
-  name: string;
-  description: string;
-  effectText: string;
-  cost: number;
-  icon: string;
-}
-
-export interface BaseFacilityDefinition {
-  id: BaseFacilityId;
-  name: string;
-  description: string;
-  maxLevel: number;
-  baseCost: number;
-  costStep: number;
-  effectPerLevel: string;
+  winchAnchorZ: number;
+  // === v10 real driving physics (per-vehicle chassis / steering / suspension parameters) ===
+  maxSteerAngle: number;        // rad — low-speed steering lock
+  steerRate: number;            // 1/s — how fast the front wheels turn toward the target
+  steerReturnRate: number;      // 1/s — how fast they re-centre when the stick is released
+  steerMaxRate: number;         // rad/s — hard cap on steering-angle velocity
+  highSpeedSteerFalloff: number; // 0..1 — fraction of lock removed at top speed
+  wheelbase: number;            // m
+  wheelTrack: number;           // m (left-right wheel spacing)
+  comHeight: number;            // m — centre of mass height above ground
+  brakePower: number;           // m/s^2 — brake deceleration at full pedal (grip-limited)
+  lowSpeedTorque: number;       // >1 = extra low-speed torque (towing / climbing)
+  rollOmega: number;            // rad/s — body-roll natural frequency
+  rollZeta: number;             // body-roll damping ratio
+  rollStiffness: number;        // relative roll stiffness (higher = less body roll)
+  flipLimit: number;            // overturning-load limit (fraction of static tipping load; 1.0 = CoM above the wheel edge)
+  suspensionTravel: number;     // m — per-wheel suspension travel
+  suspensionStiffness: number;  // relative per-wheel spring rate (visual travel + load transfer)
+  pivotRate: number;            // rad/s — low-speed pivot assist (in place steering while throttling)
+  throttleResponse: number;     // 1/s — engine response rate to throttle input
 }
 
 export interface ChapterDefinition {
@@ -121,8 +149,8 @@ export interface ChapterDefinition {
   enName: string;
   themeColor: string;
   description: string;
-  mapX: number; // 0..100%
-  mapY: number; // 0..100%
+  mapX: number;
+  mapY: number;
   levelIds: number[];
 }
 
@@ -131,6 +159,7 @@ export type ObjectiveKind =
   | 'push_mounds'
   | 'tow_vehicle'
   | 'rescue_person'
+  | 'treat_person'
   | 'deliver_cargo'
   | 'clear_obstacle';
 
@@ -154,7 +183,7 @@ export interface MoundSpawnSpec {
   x: number;
   z: number;
   radius: number;
-  hardness: number; // 1 = soft, 2 = medium, 3 = packed ice drift
+  hardness: number;
 }
 
 export interface StrandedVehicleSpec {
@@ -167,8 +196,8 @@ export interface StrandedVehicleSpec {
   safeX: number;
   safeZ: number;
   safeRadius: number;
-  weight: number; // 1.0..2.2
-  stuckDepth: number; // 0.3..1.0
+  weight: number;      // 1.0..2.4 (tons-ish)
+  stuckDepth: number;  // 0.3..1.0
   color: string;
 }
 
@@ -181,6 +210,8 @@ export interface StrandedPersonSpec {
   safeZ: number;
   safeRadius: number;
   jacketColor: string;
+  /** 'severe' requires the medical kit and takes longer to stabilise */
+  severity?: 'light' | 'severe';
 }
 
 export interface CargoSpec {
@@ -201,7 +232,22 @@ export interface ObstacleSpec {
   z: number;
   yaw: number;
   length: number;
-  requiredClearTime: number; // seconds holding/pressing tool
+  requiredClearTime: number;
+}
+
+/** Capability thresholds checked against the player's *actual* loadout stats */
+export interface LevelRequirements {
+  /** v11 P3 — 指定车辆挑战关（如 L10 雪地摩托 / L16 履带车 / L18 拖车）：其他车型无法通过门槛 */
+  requiredVehicle?: VehicleId;
+  minWinchForce?: number;              // tons; 1 ton can pull weight≈1.0 in shallow snow
+  minGripIce?: number;                 // 0..1
+  minDurability?: number;              // maxHealth
+  maxDeepSnowPenalty?: number;         // e.g. 0.12 → need tracks or good tyres
+  minPassengerCapacity?: number;
+  minCargoCapacity?: number;
+  requiredEquipment?: EquipmentId[];
+  /** Shown when the loadout is short of the requirement */
+  advice: string[];
 }
 
 export interface LevelDefinition {
@@ -213,13 +259,16 @@ export interface LevelDefinition {
   recommendedVehicle: VehicleId;
   weather: WeatherMode;
   spawn: { x: number; z: number; yaw: number };
-  timeLimitSec?: number;       // optional fail timer
-  twoStarTimeSec: number;      // finish under this for 2nd star
-  threeStarMaxDamage: number;  // max damage % (0..100) for 3rd star
+  timeLimitSec?: number;
+  twoStarTimeSec: number;
+  threeStarMaxDamage: number;
   coinReward: number;
   xpReward: number;
-  unlockRequirement: number;   // previous level ID (0 = always unlocked)
-  snowDepthMultiplier: number; // 0.7..1.4
+  unlockRequirement: number;
+  snowDepthMultiplier: number;
+  /** Optional per-level deep-snow drifts (ellipses in world XZ): counted as `deep_snow` by physics & painted on the ground */
+  deepSnowZones?: { x: number; z: number; rx: number; rz: number }[];
+  requirements?: LevelRequirements;
   // Mission props & goals
   clearZones?: ClearZoneSpec[];
   mounds?: MoundSpawnSpec[];
@@ -228,21 +277,20 @@ export interface LevelDefinition {
   strandedPeople?: StrandedPersonSpec[];
   cargos?: CargoSpec[];
   obstacles?: ObstacleSpec[];
-  // Optional extra 3-star objective text
   extraGoalLabel: string;
 }
 
 export interface LevelResultRecord {
   completed: boolean;
-  stars: number; // 0..3
+  stars: number;
   bestTimeSec: number;
   bestDamagePct: number;
 }
 
 export interface GameSettings {
-  sfxVolume: number;      // 0..1
-  musicVolume: number;    // 0..1
-  ambientVolume: number;  // 0..1
+  sfxVolume: number;
+  musicVolume: number;
+  ambientVolume: number;
   sfxMuted: boolean;
   musicMuted: boolean;
   ambientMuted: boolean;
@@ -250,10 +298,18 @@ export interface GameSettings {
   showMinimap: boolean;
   graphicsQuality: GraphicsQuality;
   largeControls: boolean;
+  /** Test toggle: unlock all 20 levels regardless of progress (default ON while in testing) */
+  unlockAllLevels: boolean;
+  /** v11 P2 — UI & narrative language (default zh; switchable in Settings) */
+  language: 'zh' | 'en';
+  /** v11 P2 — subtitles for radio / NPC lines */
+  subtitles: 'off' | 'auto' | 'on';
+  /** v11 P4 — skip the mission briefing sheet on launch */
+  skipBriefing?: boolean;
 }
 
 export interface SaveDataV2 {
-  schemaVersion: 2;
+  schemaVersion: 4;
   coins: number;
   xp: number;
   unlockedVehicles: VehicleId[];
@@ -261,9 +317,11 @@ export interface SaveDataV2 {
   vehicleUpgrades: Record<VehicleId, VehicleUpgrades>;
   ownedEquipment: EquipmentId[];
   equippedEquipment: EquipmentId[];
-  baseUpgrades: Record<BaseFacilityId, number>;
+  baseUpgrades: BaseUpgrades;
   unlockedLevel: number; // 1..20
   levelResults: Record<number, LevelResultRecord>;
+  /** v11 P2 — optional replay-challenge completion per level (missing on old saves) */
+  challengesDone?: Record<number, string[]>;
   totalRescues: number;
   totalSnowCleared: number;
   settings: GameSettings;
@@ -286,16 +344,21 @@ export interface ContextAction {
     | 'reel_winch'
     | 'detach_winch'
     | 'rescue_person'
+    | 'treat_person'
     | 'dropoff_person'
     | 'pickup_cargo'
     | 'dropoff_cargo'
     | 'clear_obstacle'
     | 'plow_boost'
-    | 'refuel'
-    | 'repair';
+    | 'use_repair'
+    | 'enter_vehicle'
+    | 'exit_vehicle'
+    // v11 P1 — multi-step rescue flows: inspect a stranded vehicle, clear snow around its drive wheels
+    | 'inspect_vehicle'
+    | 'shovel_snow';
   label: string;
   subLabel?: string;
-  progress?: number; // 0..1
+  progress?: number;
   active?: boolean;
   targetId?: string;
 }
@@ -304,7 +367,7 @@ export interface MinimapBlip {
   x: number;
   z: number;
   color: string;
-  kind: 'player' | 'objective' | 'safe' | 'gas' | 'repair' | 'base';
+  kind: 'player' | 'objective' | 'safe' | 'base';
   label?: string;
 }
 
@@ -312,7 +375,6 @@ export interface HudSnapshot {
   speedKmh: number;
   gear: 'P' | 'D' | 'R' | 'DRIFT';
   surface: SurfaceType;
-  fuelPct: number;
   healthPct: number;
   damagePct: number;
   elapsedSec: number;
@@ -322,29 +384,46 @@ export interface HudSnapshot {
   cargoLoaded: number;
   cargoCapacity: number;
   winchConnected: boolean;
-  winchTension: number; // 0..1
+  winchTension: number;
   winchLength: number;
   winchReeling: boolean;
-  plowLoad: number;     // 0..1 accumulated snow on blade
+  plowLoad: number;
   objectives: ObjectiveProgress[];
   contextAction: ContextAction;
   statusBanner: string | null;
-  serviceHint: 'none' | 'gas' | 'repair' | 'base';
   playerX: number;
   playerZ: number;
   playerYaw: number;
+  onFoot: boolean;
+  footX: number;
+  footZ: number;
+  repairsLeft: number;
+  equipped: EquipmentId[];
   blips: MinimapBlip[];
   headingToTargetDeg: number | null;
   distanceToTargetM: number | null;
   activeTargetLabel: string | null;
   coinsEarnedInRun: number;
+  /** v9 P6 — flow chain (multi-target rescue pacing) */
+  flowChain: number;
+  flowChainMax: number;
+  flowChainPct: number;
+  stepsDone: number;
+  stepsTotal: number;
+  /** v11 P1 — rollover self-rescue: flipped → reel-flip within 180 s, refill 28 % health, or abandon → fail */
+  rollover?: boolean;
+  rolloverTimeLeftSec?: number;
+  flipProgress?: number;
+  flipAbandoned?: boolean;
 }
 
 export interface MissionEndSummary {
   levelId: number;
   levelName: string;
   success: boolean;
-  failReason?: 'time_up' | 'out_of_fuel' | 'destroyed';
+  failReason?: 'time_up' | 'destroyed';
+  failDetail?: string;
+  failAdvice?: string[];
   elapsedSec: number;
   damagePct: number;
   stars: number;
@@ -358,4 +437,8 @@ export interface MissionEndSummary {
   isFirstClear: boolean;
   newVehicleUnlocked?: VehicleId;
   nextLevelUnlocked?: number;
+  /** v9 P6 — highest flow chain reached + objective steps completed / total */
+  flowChainMax?: number;
+  stepsDone?: number;
+  stepsTotal?: number;
 }

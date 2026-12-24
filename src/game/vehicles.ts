@@ -1,12 +1,14 @@
-import { BaseFacilityDefinition, EquipmentDefinition, PaintOption, VehicleDefinition, VehicleId } from './types';
+import { BaseUpgradeDefinition, EquipmentDefinition, PaintOption, VehicleDefinition, VehicleId } from './types';
 
 export const PAINT_OPTIONS: PaintOption[] = [
-  { name: '救援橙', bodyColor: '#ea580c', trimColor: '#1e293b', accentColor: '#fbbf24', cost: 0 },
-  { name: '冰川蓝', bodyColor: '#0284c7', trimColor: '#0f172a', accentColor: '#38bdf8', cost: 180 },
-  { name: '赤峰红', bodyColor: '#dc2626', trimColor: '#18181b', accentColor: '#fca5a5', cost: 240 },
-  { name: '松林绿', bodyColor: '#15803d', trimColor: '#1c1917', accentColor: '#86efac', cost: 300 },
-  { name: '极昼黄', bodyColor: '#ca8a04', trimColor: '#1e293b', accentColor: '#fef08a', cost: 360 },
-  { name: '午夜金', bodyColor: '#1e293b', trimColor: '#0f172a', accentColor: '#f59e0b', cost: 480 },
+  { name: '救援橙', bodyColor: '#ea580c', trimColor: '#1e293b', accentColor: '#fbbf24', pattern: 'stripe', patternColor: '#f8fafc', decal: 'rescue', decalColor: '#ffffff', cost: 0 },
+  { name: '冰川蓝', bodyColor: '#0284c7', trimColor: '#0f172a', accentColor: '#38bdf8', pattern: 'split', patternColor: '#e0f2fe', decal: 'snow', decalColor: '#ffffff', cost: 180 },
+  { name: '赤峰红', bodyColor: '#dc2626', trimColor: '#18181b', accentColor: '#fca5a5', pattern: 'chevron', patternColor: '#fde68a', decal: 'cross', decalColor: '#ffffff', cost: 240 },
+  { name: '松林绿', bodyColor: '#15803d', trimColor: '#1c1917', accentColor: '#86efac', pattern: 'stripe', patternColor: '#dcfce7', decal: 'snow', decalColor: '#fefce8', cost: 300 },
+  { name: '极昼黄', bodyColor: '#ca8a04', trimColor: '#1e293b', accentColor: '#fef08a', pattern: 'checker', patternColor: '#111827', decal: 'number', decalColor: '#111827', cost: 360 },
+  { name: '午夜金', bodyColor: '#1e293b', trimColor: '#0f172a', accentColor: '#f59e0b', pattern: 'split', patternColor: '#f59e0b', decal: 'rescue', decalColor: '#fbbf24', cost: 480 },
+  { name: '极地白', bodyColor: '#e2e8f0', trimColor: '#0f172a', accentColor: '#ef4444', pattern: 'chevron', patternColor: '#ef4444', decal: 'cross', decalColor: '#dc2626', cost: 520 },
+  { name: '警用棋盘', bodyColor: '#1d4ed8', trimColor: '#0f172a', accentColor: '#facc15', pattern: 'checker', patternColor: '#f8fafc', decal: 'number', decalColor: '#ffffff', cost: 560 },
 ];
 
 export const VEHICLE_LIST: VehicleDefinition[] = [
@@ -32,8 +34,6 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     winchMaxLen: 14,
     passengerCapacity: 1,
     cargoCapacity: 1,
-    fuelCapacity: 120,
-    fuelBurnRate: 1.0,
     maxHealth: 130,
     displayStats: {
       speed: 58,
@@ -46,6 +46,24 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     halfWidth: 1.35,
     halfLength: 2.4,
     winchAnchorZ: -2.25,
+    maxSteerAngle: 0.52,
+    steerRate: 6.0,
+    steerReturnRate: 10.0,
+    steerMaxRate: 1.6,
+    highSpeedSteerFalloff: 0.55,
+    wheelbase: 3.2,
+    wheelTrack: 2.55,
+    comHeight: 1.15,
+    brakePower: 16,
+    lowSpeedTorque: 1.0,
+    rollOmega: 5.6,
+    rollZeta: 0.5,
+    rollStiffness: 1.05,
+    flipLimit: 0.84,
+    suspensionTravel: 0.22,
+    suspensionStiffness: 1.0,
+    pivotRate: 0.32,
+    throttleResponse: 5.0,
   },
   {
     id: 'tow_truck',
@@ -70,8 +88,6 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     winchMaxLen: 19,
     passengerCapacity: 2,
     cargoCapacity: 2,
-    fuelCapacity: 135,
-    fuelBurnRate: 1.08,
     maxHealth: 150,
     displayStats: {
       speed: 52,
@@ -84,6 +100,24 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     halfWidth: 1.4,
     halfLength: 2.65,
     winchAnchorZ: -2.55,
+    maxSteerAngle: 0.48,
+    steerRate: 5.0,
+    steerReturnRate: 8.5,
+    steerMaxRate: 1.25,
+    highSpeedSteerFalloff: 0.58,
+    wheelbase: 3.5,
+    wheelTrack: 2.7,
+    comHeight: 1.20,
+    brakePower: 15,
+    lowSpeedTorque: 1.15,
+    rollOmega: 5.0,
+    rollZeta: 0.5,
+    rollStiffness: 0.95,
+    flipLimit: 0.80,
+    suspensionTravel: 0.24,
+    suspensionStiffness: 0.9,
+    pivotRate: 0.28,
+    throttleResponse: 4.2,
   },
   {
     id: 'tracked_rover',
@@ -108,8 +142,6 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     winchMaxLen: 16,
     passengerCapacity: 3,
     cargoCapacity: 2,
-    fuelCapacity: 145,
-    fuelBurnRate: 1.12,
     maxHealth: 140,
     displayStats: {
       speed: 48,
@@ -122,6 +154,24 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     halfWidth: 1.42,
     halfLength: 2.35,
     winchAnchorZ: -2.2,
+    maxSteerAngle: 0.55,
+    steerRate: 6.6,
+    steerReturnRate: 11.0,
+    steerMaxRate: 1.9,
+    highSpeedSteerFalloff: 0.50,
+    wheelbase: 2.9,
+    wheelTrack: 2.9,
+    comHeight: 1.02,
+    brakePower: 17,
+    lowSpeedTorque: 1.10,
+    rollOmega: 6.0,
+    rollZeta: 0.6,
+    rollStiffness: 1.20,
+    flipLimit: 1.10,
+    suspensionTravel: 0.26,
+    suspensionStiffness: 1.15,
+    pivotRate: 0.55,
+    throttleResponse: 5.5,
   },
   {
     id: 'snowmobile',
@@ -146,8 +196,6 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     winchMaxLen: 13,
     passengerCapacity: 2,
     cargoCapacity: 1,
-    fuelCapacity: 85,
-    fuelBurnRate: 0.72,
     maxHealth: 78,
     displayStats: {
       speed: 96,
@@ -160,6 +208,24 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     halfWidth: 0.8,
     halfLength: 1.55,
     winchAnchorZ: -1.45,
+    maxSteerAngle: 0.58,
+    steerRate: 8.0,
+    steerReturnRate: 12.5,
+    steerMaxRate: 2.4,
+    highSpeedSteerFalloff: 0.62,
+    wheelbase: 2.3,
+    wheelTrack: 1.85,
+    comHeight: 0.92,
+    brakePower: 15,
+    lowSpeedTorque: 0.95,
+    rollOmega: 5.8,
+    rollZeta: 0.5,
+    rollStiffness: 1.35,
+    flipLimit: 0.86,
+    suspensionTravel: 0.30,
+    suspensionStiffness: 0.8,
+    pivotRate: 0.36,
+    throttleResponse: 7.5,
   },
 ];
 
@@ -176,100 +242,32 @@ export const UPGRADE_META = [
   { key: 'tires' as const, name: '雪地轮胎', icon: 'CircleDot', desc: '强化雪地与深雪抓地力，减少打滑', baseCost: 130, step: 130 },
   { key: 'blade' as const, name: '铲刃系统', icon: 'Shield', desc: '加宽清雪幅宽并提高雪堆推动效率', baseCost: 160, step: 160 },
   { key: 'winch' as const, name: '液压绞盘', icon: 'Anchor', desc: '增强拖车牵引力与最大钢缆长度', baseCost: 150, step: 150 },
-  { key: 'fuelTank' as const, name: '强化油箱', icon: 'Fuel', desc: '扩充燃油容量并降低恶劣路段油耗', baseCost: 120, step: 120 },
   { key: 'antiSlip' as const, name: '防滑电控', icon: 'Snowflake', desc: '提升冰面与急弯稳定性，降低失控', baseCost: 150, step: 150 },
+];
+
+export const EQUIPMENT_LIST: EquipmentDefinition[] = [
+  { id: 'heavy_winch', name: '重型绞盘', enName: 'Heavy Winch', role: '牵引力 +30% / 绳长 +3m', effectText: '牵引力 ×1.3，最大钢缆 +3m，可拖更重的车', cost: 560 },
+  { id: 'snow_chains', name: '防滑链', enName: 'Snow Chains', role: '冰面抓地 +0.18', effectText: '冰面抓地 +0.18，雪地抓地 +0.04，打滑恢复更快', cost: 260 },
+  { id: 'tow_strap', name: '拖车绳', enName: 'Tow Strap', role: '绳长 +2m / 轻车拖拽 +35%', effectText: '钢缆 +2m，拖拽 1.2 吨以下车辆效率 +35%', cost: 220 },
+  { id: 'search_light', name: '强光探照灯', enName: 'Search Light', role: '夜间照明范围 +60%', effectText: '车灯照射距离与亮度大幅提升，夜间/暴风雪关必备', cost: 300 },
+  { id: 'repair_kit', name: '维修工具组', enName: 'Repair Kit', role: '行驶途中修复车辆', effectText: '停车后可使用维修（每关 2 次，每次恢复 40% 耐久）', cost: 350 },
+  { id: 'medical_kit', name: '急救医疗包', enName: 'Medical Kit', role: '可救治重伤员 · 救治 +45%', effectText: '允许救助重伤员，所有人员救治速度 ×1.45', cost: 420 },
+];
+
+export const EQUIPMENT_MAP: Record<string, EquipmentDefinition> = EQUIPMENT_LIST.reduce(
+  (acc, e) => {
+    acc[e.id] = e;
+    return acc;
+  },
+  {} as Record<string, EquipmentDefinition>
+);
+
+export const BASE_UPGRADE_LIST: BaseUpgradeDefinition[] = [
+  { key: 'garageBay', name: '整备车库', role: '装备槽位', effectText: (lv) => `可同时安装 ${lv} 件装备`, baseCost: 200, step: 220 },
+  { key: 'medicalStation', name: '医疗站', role: '救治速度', effectText: (lv) => `人员救治速度 +${(lv - 1) * 30}%`, baseCost: 180, step: 180 },
+  { key: 'suppliesDepot', name: '物资库', role: '任务奖励', effectText: (lv) => `任务金币奖励 +${(lv - 1) * 10}%`, baseCost: 160, step: 160 },
 ];
 
 export function getUpgradeCost(baseCost: number, step: number, currentLevel: number): number {
   return baseCost + (currentLevel - 1) * step;
 }
-
-export const EQUIPMENT_LIST: EquipmentDefinition[] = [
-  {
-    id: 'heavy_winch',
-    name: '重型绞盘钢缆',
-    description: '高强度编织钢丝绳，大幅增强脱困牵引力与连接距离。',
-    effectText: '牵引力 +30% / 缆长 +3m',
-    cost: 280,
-    icon: 'anchor',
-  },
-  {
-    id: 'snow_chains',
-    name: '合金防滑链',
-    description: '冰封湖泊与山地冰坡专用，显著降低侧滑与打滑。',
-    effectText: '冰面抓地力 +25%',
-    cost: 240,
-    icon: 'snowflake',
-  },
-  {
-    id: 'thermal_kit',
-    name: '车载保温医疗箱',
-    description: '快速稳定被困人员体温，提升人员救援速度与奖励。',
-    effectText: '人员救援速度 +45% / 奖金 +15%',
-    cost: 260,
-    icon: 'heart',
-  },
-  {
-    id: 'repair_kit',
-    name: '应急维修工具包',
-    description: '强化车身缓冲并降低碰撞损伤。',
-    effectText: '碰撞损伤 -30% / 耐久 +20',
-    cost: 320,
-    icon: 'wrench',
-  },
-  {
-    id: 'extra_fuel',
-    name: '备用燃油桶',
-    description: '随车挂载副油箱，大幅延长暴雪山脊续航里程。',
-    effectText: '燃油容量 +35%',
-    cost: 220,
-    icon: 'fuel',
-  },
-  {
-    id: 'beacon_pro',
-    name: '暴雪强光探照灯',
-    description: '高穿透暖白 LED 阵列，大幅扩展夜间与暴风雪视野。',
-    effectText: '夜间照明范围 +65%',
-    cost: 300,
-    icon: 'sun',
-  },
-];
-
-export const BASE_FACILITIES: BaseFacilityDefinition[] = [
-  {
-    id: 'garageBay',
-    name: '救援车库',
-    description: '扩建维修工位与除冰地坪，出勤车辆初始满油满血。',
-    maxLevel: 5,
-    baseCost: 220,
-    costStep: 200,
-    effectPerLevel: '每级 +6% 任务金币奖励',
-  },
-  {
-    id: 'fuelDepot',
-    name: '燃油补给站',
-    description: '优化储油与快速加油管线，大幅提升加油站效率。',
-    maxLevel: 5,
-    baseCost: 180,
-    costStep: 170,
-    effectPerLevel: '每级降低 6% 车辆油耗',
-  },
-  {
-    id: 'repairShop',
-    name: '应急维修站',
-    description: '增强车身装甲与快速焊接修复速度。',
-    maxLevel: 5,
-    baseCost: 200,
-    costStep: 190,
-    effectPerLevel: '每级 +10 车辆耐久上限',
-  },
-  {
-    id: 'dispatchCenter',
-    name: '指挥调度中心',
-    description: '雷达定位与气象预警强化，提升清雪与救援经验加成。',
-    maxLevel: 5,
-    baseCost: 240,
-    costStep: 220,
-    effectPerLevel: '每级 +10% 经验获取',
-  },
-];

@@ -1,0 +1,61 @@
+{
+  "when": "2026-12-22T04:54:25.454Z",
+  "garage": {
+    "box": {
+      "x": 195,
+      "y": 179.09765625,
+      "w": 390,
+      "h": 252.1953125,
+      "cam": "0.620,1.220,10.80"
+    },
+    "orbit": {
+      "c0": [
+        0.62,
+        1.22,
+        10.8
+      ],
+      "c1": [
+        -0.88,
+        1.22,
+        10.8
+      ],
+      "c2": [
+        -1.27,
+        1.22,
+        4.6
+      ],
+      "c3": [
+        -1.321,
+        1.22,
+        7.43
+      ],
+      "c4": [
+        0.62,
+        1.22,
+        10.8
+      ],
+      "reset": true
+    },
+    "lv5CardText": "速度 80"
+  },
+  "camera": {
+    "garageViewButtonGone": true,
+    "migratedCameraMode": "chase",
+    "settingsOpened": false,
+    "settingsViewBlockGone": true
+  },
+  "l1": {
+    "started": true,
+    "result": {
+      "fps": 57,
+      "callsAvg": 366,
+      "trisAvg": 132712,
+      "camBehind": -21.12,
+      "camHorizDist": 21.1,
+      "camHeight": 13.4,
+      "hasViewBtn": false,
+      "moved": 46
+    }
+  },
+  "errors": []
+}

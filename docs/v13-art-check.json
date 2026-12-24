@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "ch1-pine-valley",
+    "guideChildren": 0,
+    "layoutInstanced": 9,
+    "layoutMeshes": 34
+  },
+  {
+    "slug": "ch2-frozen-pass"
+  },
+  {
+    "slug": "ch3-deep-forest"
+  },
+  {
+    "slug": "ch4-blizzard-ridge",
+    "strandedCount": 1,
+    "beaconHalo": true,
+    "beaconBeam": true,
+    "beaconRing": true,
+    "fogDensity": 0.0165,
+    "fogColor": 13029597,
+    "skyColor": 9806772,
+    "calls": 469,
+    "tris": 213056
+  },
+  {
+    "slug": "ch5-alpine-summit"
+  }
+]

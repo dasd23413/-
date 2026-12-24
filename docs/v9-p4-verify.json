@@ -1,0 +1,74 @@
+{
+  "phase": "v9-p4",
+  "date": "2026-12-22",
+  "staticChecks": {
+    "tsc": "0 errors",
+    "smoke": "ALL TESTS PASSED",
+    "animState": "ALL ANIM-STATE CHECKS PASSED ([6] P4 physics-driven + [7] P4 real world)",
+    "rigs": "ALL RIG CHECKS PASSED ([v9 P4] 10 assertions)",
+    "rescueCheck": "RESCUE CHECK PASSED",
+    "mapCheck": "deterministic PASS (candidate (-24,22) -> FREE)",
+    "l14Physics": "SUMMARY levelId 14 success true elapsedSec 24 stars 3 damagePct 0; overloadDetach=never",
+    "build": "vite build ok (1.09s, ~1.1 MB)"
+  },
+  "simulationFields": {
+    "VehicleMotion": ["wheelSlip", "bogDepth", "towTension", "reelSpeed"],
+    "RescueSimulation": ["wheelSlip", "bogDepth", "winchReelSpeed", "winchSlack"],
+    "ActiveStrandedVehicle": ["wheelSpin", "pullTension", "steerTow"],
+    "planNameMapping": {
+      "slipWheel": "wheelSlip",
+      "wheelTravel": "per-wheel WheelUnit.travel (internal spring-damper k=150 c=14)",
+      "stuckDepth": "world-side ActiveStrandedVehicle.stuckDepth (kept); vehicle-side bogDepth added"
+    }
+  },
+  "e2e": {
+    "L14_tow": {
+      "loadout": { "vehicles": "lvl5 x4", "equipped": ["heavy_winch", "snow_chains", "medical_kit"] },
+      "result": "救援成功！",
+      "elapsedSec": 28,
+      "stars": 3,
+      "hpPct": 170,
+      "trace": {
+        "attach": { "t0_65s": false, "attached": true },
+        "reel": { "tension": 1, "reel": 3.18, "svStuck": [0.75, 0.05], "svWheelSpin": [0, 7.56], "svBodyPitch": -0.061 },
+        "tow": { "svRescued": true, "svWheelSpinEnd": 115.81, "svPitchMin": -0.063, "towMaxSpeed": 105.22 }
+      },
+      "video": "docs/videos/v9-p4-tow.mp4",
+      "videoBytes": 7951293,
+      "videoSec": 34.6,
+      "videoFrames": 1038,
+      "videoRes": "780x1688@30",
+      "screenshots": 7
+    },
+    "physics_showcase": {
+      "loadout": { "tow_truck": { "engine": 5, "tires": 3, "blade": 4, "winch": 5, "antiSlip": 5 }, "equipped": ["heavy_winch", "medical_kit"] },
+      "spawn": { "x": -24, "z": 30, "penalty": 0.13 },
+      "phaseB_floor_standstill_deep_snow": { "maxSlip": 0.25, "maxBog": 0, "minBodyY": 0, "rollRange": 0.058, "travelMax": 0.085 },
+      "phaseE_reel": { "maxTension": 1, "maxReel": 3.18, "svStuck": [0.45, 0.05], "svBodyPitch": -0.06 },
+      "phaseF_reverse_tow_through_deep_snow": {
+        "bog": [0, 0.33, 0.53, 0.93, 0.98, 0.99],
+        "bodyY": [0, -0.056, -0.090, -0.157, -0.166, -0.169],
+        "slip": [0, 0.46, 0.6, 1.0, 1.0, 1.0],
+        "rollRange": [-0.027, 0.030],
+        "svWheelSpin": [-0.45, 61.02],
+        "svBodyPitch": -0.06
+      },
+      "video": "docs/videos/v9-p4-physics.mp4",
+      "videoBytes": 7236836,
+      "videoSec": 30.5,
+      "videoFrames": 916,
+      "videoRes": "780x1688@30",
+      "screenshots": 5
+    }
+  },
+  "bugsFixed": [
+    "search_light GLB branch keeps original PointLight glow"
+  ],
+  "deviations": [
+    "high speed through deep snow with good tires does not trigger wheelSlip/bog (slip guard only when requested accel clearly exceeds delivered accel and below top speed); bog evidence comes from low-speed heavy reverse tow in v9-p4-physics.mp4 (bog to 0.99)",
+    "v9-p4-phys-01-slip.png kept from first pass (tires lvl2, slip 0.30, forced deploy penalty 0.175); final pass uses legal tires lvl3 (penalty 0.13) and phase B peak slip 0.25 did not reach the 0.28 screenshot threshold",
+    "winch cable mostly hidden behind truck in chase camera during reverse tow; sag/whip quantitative evidence is in tests/anim-state.ts [7]",
+    "VehicleMotion field names differ from plan (slipWheel->wheelSlip, wheelTravel->per-wheel travel, stuckDepth stays world-side + bogDepth added)",
+    "snow spray is reuse of emitSpray particles at rear wheels (intensified when bog>0.35), not volumetric snow mist"
+  ]
+}

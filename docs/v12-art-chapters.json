@@ -1,0 +1,102 @@
+[
+  {
+    "slug": "ch1-pine-valley",
+    "started": "出勤· #1",
+    "chapter": 1,
+    "key": "pine_valley",
+    "weather": "day_clear",
+    "shadowMap": 2048,
+    "shadowFocus": [
+      2,
+      -14
+    ],
+    "normalMap": true,
+    "calls": 735,
+    "tris": 229766,
+    "particleTotal": 350,
+    "liveFps": 35.4,
+    "liveCalls": 629,
+    "liveTris": 208860,
+    "liveTex": 25
+  },
+  {
+    "slug": "ch2-frozen-pass",
+    "started": "出勤· #5",
+    "chapter": 2,
+    "key": "frozen_pass",
+    "weather": "day_clear",
+    "shadowMap": 2048,
+    "shadowFocus": [
+      2,
+      -14
+    ],
+    "normalMap": true,
+    "calls": 776,
+    "tris": 232798,
+    "particleTotal": 490,
+    "liveFps": 37.4,
+    "liveCalls": 538,
+    "liveTris": 187942,
+    "liveTex": 15
+  },
+  {
+    "slug": "ch3-deep-forest",
+    "started": "出勤· #9",
+    "chapter": 3,
+    "key": "deep_forest",
+    "weather": "flurries",
+    "shadowMap": 2048,
+    "shadowFocus": [
+      2,
+      -14
+    ],
+    "normalMap": true,
+    "calls": 710,
+    "tris": 229398,
+    "particleTotal": 420,
+    "liveFps": 44.1,
+    "liveCalls": 334,
+    "liveTris": 164476,
+    "liveTex": 25
+  },
+  {
+    "slug": "ch4-blizzard-ridge",
+    "started": "出勤· #14",
+    "chapter": 4,
+    "key": "blizzard_ridge",
+    "weather": "blizzard",
+    "shadowMap": 2048,
+    "shadowFocus": [
+      -12,
+      -38
+    ],
+    "normalMap": true,
+    "calls": 386,
+    "tris": 157112,
+    "particleTotal": 700,
+    "liveFps": 42.7,
+    "liveCalls": 359,
+    "liveTris": 155696,
+    "liveTex": 14
+  },
+  {
+    "slug": "ch5-alpine-summit",
+    "started": "出勤· #18",
+    "chapter": 5,
+    "key": "alpine_summit",
+    "weather": "blizzard",
+    "shadowMap": 2048,
+    "shadowFocus": [
+      22,
+      -32
+    ],
+    "normalMap": true,
+    "calls": 504,
+    "tris": 184180,
+    "particleTotal": 595,
+    "liveFps": 39.8,
+    "liveCalls": 362,
+    "liveTris": 163776,
+    "liveTex": 15
+  }
+]

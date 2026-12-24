@@ -1,43 +1,55 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Volume2, VolumeX, Music, Wind, Trash2 } from 'lucide-react';
-import { CameraMode, GameSettings, GraphicsQuality } from '../game/types';
+import { GameSettings, GraphicsQuality } from '../game/types';
+import { t } from '../i18n';
+import { Kicker, Rule, TextAction, UI, useLocale } from './scene';
 
 interface SettingsModalProps {
   settings: GameSettings;
+  coins: number;
   onChange: (next: GameSettings) => void;
+  onAddTestCoins: () => void;
   onResetSave: () => void;
   onBack: () => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({
-  settings,
-  onChange,
-  onResetSave,
-  onBack,
-}) => {
+/** Skeleton J — plain scrolling settings rows (no cards, no boxes). */
+export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, onChange, onAddTestCoins, onResetSave, onBack }) => {
   const [confirmReset, setConfirmReset] = useState(false);
-
+  const loc = useLocale();
   const patch = (p: Partial<GameSettings>) => onChange({ ...settings, ...p });
 
-  const renderSlider = (
-    label: string,
-    icon: React.ReactNode,
-    vol: number,
-    muted: boolean,
-    onVol: (v: number) => void,
-    onMute: () => void
-  ) => (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+  const Seg: React.FC<{ options: { v: string; label: string }[]; value: string; onPick: (v: string) => void }> = ({ options, value, onPick }) => (
+    <div className="flex items-center gap-4">
+      {options.map((o) => {
+        const on = o.v === value;
+        return (
+          <button
+            key={o.v}
+            onClick={() => onPick(o.v)}
+            className="min-h-[40px] text-[13px] font-bold relative active:opacity-60"
+            style={{ color: on ? UI.text : UI.faint }}
+          >
+            {o.label}
+            {on && <span className="absolute left-0 right-0 bottom-[6px] h-[2px]" style={{ background: UI.orange }} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const SliderRow: React.FC<{
+    label: string;
+    icon: React.ReactNode;
+    vol: number;
+    muted: boolean;
+    onVol: (v: number) => void;
+    onMute: () => void;
+  }> = ({ label, icon, vol, muted, onVol, onMute }) => (
+    <div className="py-3">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-xs font-bold text-white">
-          {icon} {label}
-        </span>
-        <button
-          onClick={onMute}
-          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-            muted ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'
-          }`}
-        >
+        <span className="flex items-center gap-2 text-[13px] font-bold">{icon}{label}</span>
+        <button onClick={onMute} className="min-h-[36px] px-1 text-[12px] font-bold sr-num active:opacity-60" style={{ color: muted ? UI.red : UI.dim }}>
           {muted ? '已静音' : `${Math.round(vol * 100)}%`}
         </button>
       </div>
@@ -48,154 +60,142 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         step={0.05}
         value={muted ? 0 : vol}
         onChange={(e) => onVol(parseFloat(e.target.value))}
-        className="w-full accent-amber-400"
+        className="w-full mt-1 accent-[#FF7A1A]"
       />
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-800 bg-slate-900">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold active:scale-95"
-        >
-          <ArrowLeft className="w-4 h-4" /> 返回
-        </button>
-        <h2 className="font-heading font-black text-base text-white">游戏设置</h2>
-        <div className="w-14" />
+    <div className="fixed inset-0 z-50 flex flex-col sr-root">
+      <div className="relative flex items-center justify-between px-4 pb-1 sr-safe-top shrink-0">
+        <TextAction onClick={onBack}><ArrowLeft className="w-4 h-4" /> {t('ui.back', undefined, loc)}</TextAction>
+        <div className="absolute left-1/2 -translate-x-1/2 text-[15px] font-extrabold tracking-wide">{t('settings.title', undefined, loc)}</div>
+        <span className="w-10" />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 max-w-xl w-full mx-auto space-y-3">
-        {renderSlider(
-          '游戏音效（引擎 / 铲雪 / 绞盘 / 碰撞）',
-          settings.sfxMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-amber-400" />,
-          settings.sfxVolume,
-          settings.sfxMuted,
-          (v) => patch({ sfxVolume: v, sfxMuted: v === 0 }),
-          () => patch({ sfxMuted: !settings.sfxMuted })
-        )}
-        {renderSlider(
-          '背景音乐（冬季旋律）',
-          <Music className="w-4 h-4 text-emerald-400" />,
-          settings.musicVolume,
-          settings.musicMuted,
-          (v) => patch({ musicVolume: v, musicMuted: v === 0 }),
-          () => patch({ musicMuted: !settings.musicMuted })
-        )}
-        {renderSlider(
-          '风雪环境声',
-          <Wind className="w-4 h-4 text-sky-400" />,
-          settings.ambientVolume,
-          settings.ambientMuted,
-          (v) => patch({ ambientVolume: v, ambientMuted: v === 0 }),
-          () => patch({ ambientMuted: !settings.ambientMuted })
-        )}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-6">
+        <div className="max-w-md mx-auto">
+          {/* Language & subtitles (v11 P2) */}
+          <Kicker className="pt-3">LANGUAGE · {t('settings.language', undefined, loc)}</Kicker>
+          <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+            <span className="text-[13px] font-bold">{t('settings.language', undefined, loc)}</span>
+            <Seg
+              value={settings.language}
+              onPick={(v) => patch({ language: v as GameSettings['language'] })}
+              options={[{ v: 'zh', label: '中文' }, { v: 'en', label: 'English' }]}
+            />
+          </div>
+          <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+            <span className="text-[13px] font-bold">{t('settings.subtitles', undefined, loc)}</span>
+            <Seg
+              value={settings.subtitles}
+              onPick={(v) => patch({ subtitles: v as GameSettings['subtitles'] })}
+              options={[
+                { v: 'off', label: t('settings.subOff', undefined, loc) },
+                { v: 'auto', label: t('settings.subAuto', undefined, loc) },
+                { v: 'on', label: t('settings.subOn', undefined, loc) },
+              ]}
+            />
+          </div>
+          <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+            <span className="text-[13px] font-bold">{t('briefing.skipNext', undefined, loc)}</span>
+            <Seg
+              value={settings.skipBriefing ? 'on' : 'off'}
+              onPick={(v) => patch({ skipBriefing: v === 'on' })}
+              options={[{ v: 'off', label: '关闭' }, { v: 'on', label: '开启' }]}
+            />
+          </div>
 
-        {/* Camera & Graphics */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-          <div>
-            <div className="text-xs font-bold text-white mb-2">默认视角</div>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['iso_high', '等距全景'],
-                  ['iso_close', '动态追尾'],
-                  ['top_down', '正俯视角'],
-                ] as [CameraMode, string][]
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  onClick={() => patch({ cameraMode: m })}
-                  className={`py-2 rounded-xl text-xs font-bold ${
-                    settings.cameraMode === m ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+          {/* Audio */}
+          <Kicker className="pt-5">AUDIO</Kicker>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
+            <SliderRow
+              label="游戏音效（引擎 / 铲雪 / 绞盘 / 碰撞）"
+              icon={settings.sfxMuted ? <VolumeX className="w-4 h-4" style={{ color: UI.red }} /> : <Volume2 className="w-4 h-4" style={{ color: UI.dim }} />}
+              vol={settings.sfxVolume}
+              muted={settings.sfxMuted}
+              onVol={(v) => patch({ sfxVolume: v, sfxMuted: v === 0 })}
+              onMute={() => patch({ sfxMuted: !settings.sfxMuted })}
+            />
+            <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
+            <SliderRow
+              label="背景音乐（冬季旋律）"
+              icon={<Music className="w-4 h-4" style={{ color: UI.dim }} />}
+              vol={settings.musicVolume}
+              muted={settings.musicMuted}
+              onVol={(v) => patch({ musicVolume: v, musicMuted: v === 0 })}
+              onMute={() => patch({ musicMuted: !settings.musicMuted })}
+            />
+            <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
+            <SliderRow
+              label="风雪环境声"
+              icon={<Wind className="w-4 h-4" style={{ color: UI.dim }} />}
+              vol={settings.ambientVolume}
+              muted={settings.ambientMuted}
+              onVol={(v) => patch({ ambientVolume: v, ambientMuted: v === 0 })}
+              onMute={() => patch({ ambientMuted: !settings.ambientMuted })}
+            />
+          </div>
+
+          {/* Graphics */}
+          <Kicker className="pt-5">DISPLAY · 画质与性能</Kicker>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
+            <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <span className="text-[13px] font-bold">画质（手机端推荐）</span>
+              <Seg
+                value={settings.graphicsQuality}
+                onPick={(v) => patch({ graphicsQuality: v as GraphicsQuality })}
+                options={[{ v: 'high', label: '高画质' }, { v: 'medium', label: '均衡' }, { v: 'battery', label: '省电流畅' }]}
+              />
+            </div>
+            <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <span className="text-[13px] font-bold">显示小地图雷达</span>
+              <Seg value={settings.showMinimap ? 'on' : 'off'} onPick={(v) => patch({ showMinimap: v === 'on' })} options={[{ v: 'on', label: '开启' }, { v: 'off', label: '关闭' }]} />
+            </div>
+            <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <span className="text-[13px] font-bold">加大手机触控按钮</span>
+              <Seg value={settings.largeControls ? 'on' : 'off'} onPick={(v) => patch({ largeControls: v === 'on' })} options={[{ v: 'on', label: '开启' }, { v: 'off', label: '标准' }]} />
             </div>
           </div>
 
-          <div>
-            <div className="text-xs font-bold text-white mb-2">画质与性能（手机端推荐）</div>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['high', '高画质'],
-                  ['medium', '均衡'],
-                  ['battery', '省电流畅'],
-                ] as [GraphicsQuality, string][]
-              ).map(([q, label]) => (
-                <button
-                  key={q}
-                  onClick={() => patch({ graphicsQuality: q })}
-                  className={`py-2 rounded-xl text-xs font-bold ${
-                    settings.graphicsQuality === q ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-            <span className="text-xs font-bold text-white">显示小地图雷达</span>
-            <button
-              onClick={() => patch({ showMinimap: !settings.showMinimap })}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
-                settings.showMinimap ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
-              }`}
-            >
-              {settings.showMinimap ? '开启' : '关闭'}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white">加大手机触控按钮</span>
-            <button
-              onClick={() => patch({ largeControls: !settings.largeControls })}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
-                settings.largeControls ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
-              }`}
-            >
-              {settings.largeControls ? '开启' : '标准'}
-            </button>
-          </div>
-        </div>
-
-        {/* Save Reset */}
-        <div className="bg-slate-900 border border-rose-900/50 rounded-2xl p-3.5">
-          {!confirmReset ? (
-            <button
-              onClick={() => setConfirmReset(true)}
-              className="w-full py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5"
-            >
-              <Trash2 className="w-4 h-4" /> 重置全部存档进度
-            </button>
-          ) : (
-            <div className="space-y-2">
-              <div className="text-xs text-rose-300 font-bold text-center">确定清空所有关卡星级、车辆升级与金币吗？</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setConfirmReset(false)}
-                  className="py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold"
-                >
-                  取消
-                </button>
-                <button
-                  onClick={() => {
-                    onResetSave();
-                    setConfirmReset(false);
-                  }}
-                  className="py-2 rounded-xl bg-rose-600 text-white text-xs font-bold"
-                >
-                  确认清空
-                </button>
+          {/* Test */}
+          <Kicker className="pt-5" color={UI.amber}>TEST</Kicker>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
+            <div className="flex items-center justify-between min-h-[56px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <div>
+                <div className="text-[13px] font-bold" style={{ color: UI.amber }}>解锁全部关卡（测试）</div>
+                <div className="text-[11px]" style={{ color: UI.faint }}>不改动金币与升级，仅开放 20 关入口</div>
               </div>
+              <Seg value={settings.unlockAllLevels ? 'on' : 'off'} onPick={(v) => patch({ unlockAllLevels: v === 'on' })} options={[{ v: 'on', label: '全部解锁' }, { v: 'off', label: '按进度' }]} />
             </div>
-          )}
+            <div className="flex items-center justify-between min-h-[56px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <div>
+                <div className="text-[13px] font-bold" style={{ color: UI.amber }}>测试金币</div>
+                <div className="text-[11px] sr-num" style={{ color: UI.faint }}>当前 {coins.toLocaleString()} 金币，供升级/购车/涂装测试</div>
+              </div>
+              <button onClick={onAddTestCoins} className="min-h-[40px] px-2 text-[13px] font-extrabold active:opacity-60" style={{ color: UI.green }}>
+                +10,000 金币
+              </button>
+            </div>
+          </div>
+
+          {/* Reset */}
+          <div className="pt-5">
+            {!confirmReset ? (
+              <button onClick={() => setConfirmReset(true)} className="w-full min-h-[48px] flex items-center justify-center gap-2 text-[13px] font-bold active:opacity-60" style={{ color: UI.red }}>
+                <Trash2 className="w-4 h-4" /> 重置全部存档进度
+              </button>
+            ) : (
+              <div>
+                <div className="text-[13px] font-bold text-center" style={{ color: '#ffb1b3' }}>确定清空所有关卡星级、车辆升级与金币吗？</div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <button onClick={() => setConfirmReset(false)} className="min-h-[46px] text-[13px] font-bold" style={{ border: '1px solid rgba(255,255,255,.2)' }}>取消</button>
+                  <button onClick={() => { onResetSave(); setConfirmReset(false); }} className="min-h-[46px] text-[13px] font-extrabold text-white" style={{ background: UI.red }}>确认清空</button>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="mt-4"><Rule /></div>
         </div>
       </div>
     </div>

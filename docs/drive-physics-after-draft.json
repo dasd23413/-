@@ -1,0 +1,293 @@
+{
+  "meta": {
+    "date": "2026-12-22T09:38:19.460Z",
+    "dt": 0.016666666666666666
+  },
+  "A": {
+    "lightTouch": {
+      "speed": 15.5,
+      "headingChangeRad": 0.109,
+      "maxYawRateRad": 0.157,
+      "lateralOffsetM": 7.098,
+      "maxRoll": 0.093
+    },
+    "straight": {
+      "headingDriftRad": 0,
+      "lateralDriftM": 0,
+      "distanceM": 80.796
+    },
+    "step": {
+      "steadyYawRate": 0.678,
+      "t10": 0.083,
+      "t63": 0.383,
+      "releaseTo12pct": -1,
+      "maxSteerRateRadPerSec": 1.297,
+      "steerAngleFinal": 0.215
+    },
+    "lowSpeedTurn": {
+      "headingChangeRad": 0.947,
+      "distanceM": 6.787,
+      "speed": 0,
+      "yawRate": 0.947
+    },
+    "highSpeedAdjust": {
+      "speed": 15.5,
+      "maxYawRateRad": 0.17,
+      "maxLatAccel": 2.629,
+      "headingChangeRad": 0.081
+    },
+    "reverseSteer": {
+      "reverseSpeed": -7.5,
+      "headingChangeRad": -0.683
+    },
+    "fullLockAtSpeed": {
+      "speed": 15.5,
+      "maxYawRateRad": 0.474,
+      "maxLateralSpeed": 0.751,
+      "maxRollRad": 0.258,
+      "flipped": true
+    }
+  },
+  "B": {
+    "snowplow": {
+      "topSpeed": 15.5,
+      "dist8s": 111.796,
+      "t0to3": 0.4,
+      "t0to8": 0.817,
+      "brakeDistFrom8": 4.822,
+      "brakeTimeFrom8": 1.067,
+      "turnYawRateAt5": 0.367,
+      "turnRadiusAt5": 14.62,
+      "rollAt5": 0.073,
+      "limitSpeed": 15.5,
+      "limitRoll": 0.258,
+      "limitLatAcc": 7.343,
+      "limitFlipped": true,
+      "limitTip": 0.614,
+      "deepSnowSpeed6s": 12.71,
+      "deepSnowDist6s": 61.903,
+      "climbSpeed6s": 15.5,
+      "climbDist6s": 38.61,
+      "iceMaxLatSlip": 2.576,
+      "iceSpeed3s": 15.5,
+      "crossSlope20Roll": 0.364,
+      "crossSlope20Flipped": false,
+      "crossSlope20Slide": -0.06
+    },
+    "tow_truck": {
+      "topSpeed": 14.5,
+      "dist8s": 104.412,
+      "t0to3": 0.417,
+      "t0to8": 0.883,
+      "brakeDistFrom8": 4.631,
+      "brakeTimeFrom8": 1.017,
+      "turnYawRateAt5": 0.306,
+      "turnRadiusAt5": 17.551,
+      "rollAt5": 0.066,
+      "limitSpeed": 14.5,
+      "limitRoll": 0.29,
+      "limitLatAcc": 7.705,
+      "limitFlipped": true,
+      "limitTip": 0.69,
+      "deepSnowSpeed6s": 12.203,
+      "deepSnowDist6s": 60.312,
+      "climbSpeed6s": 14.5,
+      "climbDist6s": 35.74,
+      "iceMaxLatSlip": 2.345,
+      "iceSpeed3s": 14.5,
+      "crossSlope20Roll": 0.364,
+      "crossSlope20Flipped": false,
+      "crossSlope20Slide": -0.046
+    },
+    "tracked_rover": {
+      "topSpeed": 13.8,
+      "dist8s": 101.611,
+      "t0to3": 0.35,
+      "t0to8": 0.733,
+      "brakeDistFrom8": 4.34,
+      "brakeTimeFrom8": 0.95,
+      "turnYawRateAt5": 0.44,
+      "turnRadiusAt5": 12.218,
+      "rollAt5": 0.059,
+      "limitSpeed": 13.8,
+      "limitRoll": 0.223,
+      "limitLatAcc": 8.388,
+      "limitFlipped": false,
+      "limitTip": 0.531,
+      "deepSnowSpeed6s": 13.403,
+      "deepSnowDist6s": 71.559,
+      "climbSpeed6s": 13.8,
+      "climbDist6s": 37.378,
+      "iceMaxLatSlip": 1.83,
+      "iceSpeed3s": 13.8,
+      "crossSlope20Roll": 0.364,
+      "crossSlope20Flipped": false,
+      "crossSlope20Slide": -0.025
+    },
+    "snowmobile": {
+      "topSpeed": 22.5,
+      "dist8s": 163.582,
+      "t0to3": 0.267,
+      "t0to8": 0.567,
+      "brakeDistFrom8": 4.499,
+      "brakeTimeFrom8": 0.983,
+      "turnYawRateAt5": 0.615,
+      "turnRadiusAt5": 8.721,
+      "rollAt5": 0.105,
+      "limitSpeed": 22.5,
+      "limitRoll": 0.262,
+      "limitLatAcc": 7.987,
+      "limitFlipped": true,
+      "limitTip": 0.624,
+      "deepSnowSpeed6s": 21.204,
+      "deepSnowDist6s": 110.33,
+      "climbSpeed6s": 22.5,
+      "climbDist6s": 59.43,
+      "iceMaxLatSlip": 2.581,
+      "iceSpeed3s": 22.5,
+      "crossSlope20Roll": 0.364,
+      "crossSlope20Flipped": false,
+      "crossSlope20Slide": -0.037
+    }
+  },
+  "C": {
+    "flatFullLock": {
+      "snowplow": {
+        "maxRoll": 0.258,
+        "flipped": true,
+        "hpAfter": 0,
+        "minHp": 0
+      },
+      "tow_truck": {
+        "maxRoll": 0.29,
+        "flipped": true,
+        "hpAfter": 0,
+        "minHp": 0
+      },
+      "tracked_rover": {
+        "maxRoll": 0.223,
+        "flipped": false,
+        "hpAfter": 140,
+        "minHp": 140
+      },
+      "snowmobile": {
+        "maxRoll": 0.262,
+        "flipped": true,
+        "hpAfter": 0,
+        "minHp": 0
+      }
+    },
+    "gentleCorner": {
+      "snowplow": {
+        "maxRoll": 0.201,
+        "flipped": false
+      },
+      "tow_truck": {
+        "maxRoll": 0.164,
+        "flipped": false
+      },
+      "tracked_rover": {
+        "maxRoll": 0.161,
+        "flipped": false
+      },
+      "snowmobile": {
+        "maxRoll": 0.259,
+        "flipped": false
+      }
+    },
+    "crossSlope25Turn": {
+      "snowplow": {
+        "maxRoll": 0.548,
+        "flipped": true
+      },
+      "tow_truck": {
+        "maxRoll": 0.565,
+        "flipped": true
+      },
+      "tracked_rover": {
+        "maxRoll": 0.623,
+        "flipped": true
+      },
+      "snowmobile": {
+        "maxRoll": 0.487,
+        "flipped": true
+      }
+    },
+    "singleSideBump": {
+      "snowplow": {
+        "roll": 0.117,
+        "flipped": false
+      },
+      "tow_truck": {
+        "roll": 0.102,
+        "flipped": false
+      },
+      "tracked_rover": {
+        "roll": 0.111,
+        "flipped": false
+      },
+      "snowmobile": {
+        "roll": 0.198,
+        "flipped": false
+      }
+    },
+    "flipToZeroHp": {
+      "flipped": true,
+      "hp": 0,
+      "summary": {
+        "success": false,
+        "failReason": "destroyed",
+        "failDetail": "车辆翻覆，耐久清零",
+        "stars": 0
+      }
+    },
+    "retryAfterFlip": {
+      "hp": 78,
+      "maxHealth": 78,
+      "moved": 17.332,
+      "flipped": false
+    }
+  },
+  "D": {
+    "stock": {
+      "t0to8": 0.9,
+      "brakeDistFrom8": 4.631,
+      "iceMaxLatSlip": 2.345,
+      "deepSnowSpeed6s": 12.203,
+      "climbSpeed6s": 14.5,
+      "limitRoll": 0.29
+    },
+    "engine5": {
+      "t0to8": 0.55,
+      "brakeDistFrom8": 4.631,
+      "iceMaxLatSlip": 2.864,
+      "deepSnowSpeed6s": 17.573,
+      "climbSpeed6s": 20.88,
+      "limitRoll": 0.286
+    },
+    "tires5": {
+      "t0to8": 0.9,
+      "brakeDistFrom8": 4.193,
+      "iceMaxLatSlip": 2.346,
+      "deepSnowSpeed6s": 14.082,
+      "climbSpeed6s": 14.5,
+      "limitRoll": 0.286
+    },
+    "antiSlip5": {
+      "t0to8": 0.9,
+      "brakeDistFrom8": 4.279,
+      "iceMaxLatSlip": 1.532,
+      "deepSnowSpeed6s": 12.203,
+      "climbSpeed6s": 14.5,
+      "limitRoll": 0.234
+    },
+    "maxed": {
+      "t0to8": 0.55,
+      "brakeDistFrom8": 3.845,
+      "iceMaxLatSlip": 1.583,
+      "deepSnowSpeed6s": 20.279,
+      "climbSpeed6s": 20.88,
+      "limitRoll": 0.232
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import {
-  BaseFacilityId,
+  BaseUpgrades,
   EquipmentId,
   GameSettings,
   LevelResultRecord,
@@ -7,7 +7,7 @@ import {
   VehicleId,
   VehicleUpgrades,
 } from './types';
-import { BASE_FACILITIES, EQUIPMENT_LIST, VEHICLE_LIST } from './vehicles';
+import { EQUIPMENT_LIST, VEHICLE_LIST } from './vehicles';
 
 const SAVE_KEY = 'snow_rescue_sim_save_v2';
 const BACKUP_KEY = 'snow_rescue_sim_save_backup';
@@ -17,7 +17,6 @@ const DEFAULT_UPGRADES: VehicleUpgrades = {
   tires: 1,
   blade: 1,
   winch: 1,
-  fuelTank: 1,
   antiSlip: 1,
   paintIndex: 0,
 };
@@ -29,15 +28,19 @@ const DEFAULT_SETTINGS: GameSettings = {
   sfxMuted: false,
   musicMuted: false,
   ambientMuted: false,
-  cameraMode: 'iso_high',
+  cameraMode: 'chase',
   showMinimap: true,
   graphicsQuality: 'high',
   largeControls: true,
+  unlockAllLevels: true,
+  language: 'zh',
+  subtitles: 'on',
+  skipBriefing: false,
 };
 
 export function createDefaultSave(): SaveDataV2 {
   return {
-    schemaVersion: 2,
+    schemaVersion: 4,
     coins: 220,
     xp: 0,
     unlockedVehicles: ['snowplow'],
@@ -50,12 +53,7 @@ export function createDefaultSave(): SaveDataV2 {
     },
     ownedEquipment: [],
     equippedEquipment: [],
-    baseUpgrades: {
-      garageBay: 1,
-      fuelDepot: 1,
-      repairShop: 1,
-      dispatchCenter: 1,
-    },
+    baseUpgrades: { garageBay: 1, medicalStation: 1, suppliesDepot: 1 },
     unlockedLevel: 1,
     levelResults: {},
     totalRescues: 0,
@@ -81,9 +79,8 @@ function sanitizeUpgrades(raw: unknown, fallbackPaint = 0): VehicleUpgrades {
     tires: clampInt(obj.tires, 1, 5, 1),
     blade: clampInt(obj.blade, 1, 5, 1),
     winch: clampInt(obj.winch, 1, 5, 1),
-    fuelTank: clampInt(obj.fuelTank, 1, 5, 1),
     antiSlip: clampInt(obj.antiSlip, 1, 5, 1),
-    paintIndex: clampInt(obj.paintIndex, 0, 5, fallbackPaint),
+    paintIndex: clampInt(obj.paintIndex, 0, 7, fallbackPaint),
   };
 }
 
@@ -115,30 +112,6 @@ function sanitizeSave(raw: unknown): SaveDataV2 {
     snowmobile: sanitizeUpgrades(vuRaw.snowmobile, 4),
   };
 
-  const validEquip = new Set<EquipmentId>(EQUIPMENT_LIST.map((e) => e.id));
-  const ownedEquipment = (Array.isArray(obj.ownedEquipment) ? obj.ownedEquipment : []).filter(
-    (e): e is EquipmentId => typeof e === 'string' && validEquip.has(e as EquipmentId)
-  );
-  const equippedEquipment = (Array.isArray(obj.equippedEquipment) ? obj.equippedEquipment : []).filter(
-    (e): e is EquipmentId =>
-      typeof e === 'string' &&
-      validEquip.has(e as EquipmentId) &&
-      ownedEquipment.includes(e as EquipmentId)
-  );
-
-  const buRaw = (obj.baseUpgrades && typeof obj.baseUpgrades === 'object'
-    ? obj.baseUpgrades
-    : {}) as Record<string, unknown>;
-  const baseUpgrades: Record<BaseFacilityId, number> = {
-    garageBay: 1,
-    fuelDepot: 1,
-    repairShop: 1,
-    dispatchCenter: 1,
-  };
-  BASE_FACILITIES.forEach((f) => {
-    baseUpgrades[f.id] = clampInt(buRaw[f.id], 1, f.maxLevel, 1);
-  });
-
   const lrRaw = (obj.levelResults && typeof obj.levelResults === 'object'
     ? obj.levelResults
     : {}) as Record<string, unknown>;
@@ -158,10 +131,8 @@ function sanitizeSave(raw: unknown): SaveDataV2 {
   const sRaw = (obj.settings && typeof obj.settings === 'object'
     ? obj.settings
     : {}) as Partial<GameSettings>;
-  const cam =
-    sRaw.cameraMode === 'iso_high' || sRaw.cameraMode === 'iso_close' || sRaw.cameraMode === 'top_down'
-      ? sRaw.cameraMode
-      : 'iso_high';
+  // v9: only the 3D chase camera remains 鈥?every legacy cameraMode value migrates to 'chase'
+  const cam = 'chase' as const;
   const qual =
     sRaw.graphicsQuality === 'high' || sRaw.graphicsQuality === 'medium' || sRaw.graphicsQuality === 'battery'
       ? sRaw.graphicsQuality
@@ -178,20 +149,49 @@ function sanitizeSave(raw: unknown): SaveDataV2 {
     showMinimap: sRaw.showMinimap !== false,
     graphicsQuality: qual,
     largeControls: sRaw.largeControls !== false,
+    unlockAllLevels: sRaw.unlockAllLevels !== false,
+    language: sRaw.language === 'en' ? 'en' : 'zh',
+    subtitles: sRaw.subtitles === 'off' || sRaw.subtitles === 'auto' ? sRaw.subtitles : 'on',
+      skipBriefing: sRaw.skipBriefing === true,
   };
 
+  const validEquip = new Set<string>(EQUIPMENT_LIST.map((e) => e.id));
+  const ownedRaw = Array.isArray(obj.ownedEquipment) ? obj.ownedEquipment : [];
+  const ownedEquipment = Array.from(
+    new Set(ownedRaw.filter((e): e is EquipmentId => typeof e === 'string' && validEquip.has(e)))
+  );
+  const buRaw = (obj.baseUpgrades && typeof obj.baseUpgrades === 'object' ? obj.baseUpgrades : {}) as Record<string, unknown>;
+  const baseUpgrades: BaseUpgrades = {
+    garageBay: clampInt(buRaw.garageBay, 1, 3, 1),
+    medicalStation: clampInt(buRaw.medicalStation, 1, 3, 1),
+    suppliesDepot: clampInt(buRaw.suppliesDepot, 1, 3, 1),
+  };
+  const eqRaw = Array.isArray(obj.equippedEquipment) ? obj.equippedEquipment : [];
+  const equippedEquipment = Array.from(
+    new Set(eqRaw.filter((e): e is EquipmentId => typeof e === 'string' && ownedEquipment.includes(e as EquipmentId)))
+  ).slice(0, baseUpgrades.garageBay);
+
+  const chRaw = (obj.challengesDone && typeof obj.challengesDone === 'object' ? obj.challengesDone : {}) as Record<string, unknown>;
+  const challengesDone: Record<number, string[]> = {};
+  for (const [k, v] of Object.entries(chRaw)) {
+    const id = parseInt(k, 10);
+    if (!Number.isFinite(id) || id < 1 || id > 20 || !Array.isArray(v)) continue;
+    const list = v.filter((x): x is string => typeof x === 'string');
+    if (list.length) challengesDone[id] = Array.from(new Set(list));
+  }
+
   return {
-    schemaVersion: 2,
-    coins: clampInt(obj.coins, 0, 9_999_999, base.coins),
+    schemaVersion: 4,    coins: clampInt(obj.coins, 0, 9_999_999, base.coins),
     xp: clampInt(obj.xp, 0, 9_999_999, 0),
     unlockedVehicles: Array.from(new Set(unlockedVehicles)),
     selectedVehicleId,
     vehicleUpgrades,
-    ownedEquipment: Array.from(new Set(ownedEquipment)),
-    equippedEquipment: Array.from(new Set(equippedEquipment)),
+    ownedEquipment,
+    equippedEquipment,
     baseUpgrades,
     unlockedLevel: clampInt(obj.unlockedLevel, 1, 20, 1),
     levelResults,
+    challengesDone,
     totalRescues: clampInt(obj.totalRescues, 0, 999999, 0),
     totalSnowCleared: clampInt(obj.totalSnowCleared, 0, 99_999_999, 0),
     settings,
@@ -203,6 +203,13 @@ class SaveManager {
 
   constructor() {
     this.data = this.load();
+    // Auto-save on first boot so a versioned save file exists. Never overwrite an existing (possibly
+    // corrupted-then-recovered) save here, so the backup slot stays intact for data protection.
+    try {
+      if (!localStorage.getItem(SAVE_KEY)) this.save();
+    } catch {
+      // storage unavailable — ignore
+    }
   }
 
   public getData(): SaveDataV2 {
@@ -240,7 +247,6 @@ class SaveManager {
               tires: parsed.tractionLevel,
               blade: parsed.bladeLevel,
               winch: 1,
-              fuelTank: 1,
               antiSlip: parsed.tractionLevel,
               paintIndex: parsed.paintIndex,
             });

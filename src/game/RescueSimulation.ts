@@ -13,10 +13,11 @@ import {
   VehicleId,
   VehicleUpgrades,
 } from './types';
-import { VEHICLE_MAP } from './vehicles';
-import { ActiveStrandedVehicle, RescueWorld, WORLD_LANDMARKS } from './RescueWorld';
+import { computeLoadoutStats, EffectiveVehicleStats, getFailureAdvice } from './progression';
+import { ActiveStrandedPerson, ActiveStrandedVehicle, RescueWorld, WORLD_LANDMARKS } from './RescueWorld';
 import { SnowParticleSystem } from './SnowParticleSystem';
 import { soundManager } from '../audio/SoundManager';
+import type { CharacterState, InteractSub } from './RescueAnimator';
 
 export interface DrivingInput {
   steer: number;            // -1 (right) .. +1 (left) in right-handed yaw frame
@@ -26,29 +27,8 @@ export interface DrivingInput {
   actionHeld: boolean;
   actionJustPressed: boolean;
   detachJustPressed: boolean;
-}
-
-interface EffectiveVehicleStats {
-  def: VehicleDefinition;
-  maxSpeed: number;
-  reverseSpeed: number;
-  accel: number;
-  turnRate: number;
-  gripAsphalt: number;
-  gripSnow: number;
-  gripIce: number;
-  deepSnowPenalty: number;
-  plowWidth: number;
-  plowPower: number;
-  winchForce: number;
-  winchMaxLen: number;
-  fuelCapacity: number;
-  fuelBurnRate: number;
-  maxHealth: number;
-  damageMultiplier: number;
-  rescueSpeedMult: number;
-  coinBonusMult: number;
-  xpBonusMult: number;
+  /** Toggle on-foot mode (get out of / back into the vehicle) */
+  exitJustPressed: boolean;
 }
 
 export class RescueSimulation {
@@ -62,12 +42,98 @@ export class RescueSimulation {
   public plowLoad = 0; // 0..1 accumulated snow on blade
   public isPlowing = false;
   public slipIntensity = 0;
+  // v9 P4 physical animation drivers (all derived from the real simulation state, read-only for visuals)
+  public wheelSlip = 0; // 0..1 longitudinal traction loss (tyres spin faster than the ground rolls)
+  public bogDepth = 0; // 0..1 how deep the truck is bogged in deep snow (sinks + rocks while struggling)
+  public winchReelSpeed = 0; // m/s actual drum line speed while reeling (0 when idle)
+  public winchSlack = 0; // 0..1 cable looseness (rest length slack vs distance to hook)
+  private slipSprayAccum = 0;
+
+  // On-foot rescue character
+  public onFoot = false;
+  public footX = 0;
+  public footZ = 0;
+  public footYaw = 0;
+  public footSpeed = 0;
+  public footMoving = false;
+  public footDistance = 0;
+  public repairProgress = 0;
+  public repairsLeft = 0;
+  private treatSoundT = -10;
+  // v9 P3 — character animation state + A-plan winch hooking (walk to the rear anchor, hold action 1.2 s)
+  public hookProgress = 0;
+  public hookKind: 'attach' | 'detach' | null = null;
+  /** After a hook/unhook completes the action key must be released before the opposite hold can start. */
+  private hookArmed = true;
+  // v9 P6 — cargo handling is a real on-foot action (stop → get out → walk to the crate / drop-off ring → hold action)
+  public cargoProgress = 0;
+  public cargoKind: 'load' | 'unload' | null = null;
+  private cargoArmed = true;
+  // v11 P1 — stranded-vehicle recovery flow (on foot near the stranded vehicle): inspect → shovel drive-wheel snow
+  public shovelProgress = 0;
+  public shovelKind: 'inspect' | 'shovel' | null = null;
+  private shovelArmed = true;
+  // v11 P1 — rollover self-rescue: flipped → hold action to reel-flip within 180 s; success refills 28 % health
+  public static readonly FLIP_RECOVER_SEC = 180;
+  public static readonly FLIP_REFILL_PCT = 0.28;
+  public static readonly FLIP_HOLD_SEC = 2.4;
+  public rolloverRecoverTimer = 0;
+  public flipProgress = 0;
+  public flipAbandoned = false;
+  // v9 P6 — multi-target rescue pacing: quick follow-up completions build a flow chain and pay a rhythm bonus
+  public flowChain = 0;
+  public flowChainMax = 0;
+  public flowChainTimer = 0;
+  private lastFlowAt = -1;
+  private static readonly FLOW_WINDOW = 45; // seconds allowed between milestones to keep the chain alive
+  public treatActive = false;
+  public alightTimer = 0;
+  /** id of the severe casualty currently carried on the stretcher (null = none) */
+  public carriedPersonId: string | null = null;
+  private saveRef: SaveDataV2;
+  private vehicleId: VehicleId;
+  private worldRef: RescueWorld | null = null;
+
+  // Smoothed motion derivatives (for body pitch/roll animation)
+  public longAccel = 0;
+  public yawRate = 0;
+  // === v10 real chassis dynamics (all produced by the physics step, read-only for the renderer) ===
+  /** Body roll relative to the ground plane (rad), + = lean left = shell.rotation.z */
+  public roll = 0;
+  public rollRate = 0;
+  /** Body pitch relative to the ground plane (rad), + = nose down = shell.rotation.x */
+  public pitch = 0;
+  public pitchRate = 0;
+  /** Terrain cross-slope lean under the chassis (rad, + = right side higher → lean left) */
+  public groundRoll = 0;
+  /** Terrain slope pitch under the chassis (rad, + = nose down) */
+  public groundPitch = 0;
+  /** Lateral acceleration demanded by the corner (m/s²), grip-capped */
+  public lateralAccel = 0;
+  /** Per-wheel suspension compression (m, 0..travel): [FL, FR, RL, RR] */
+  public wheelTravel: [number, number, number, number] = [0, 0, 0, 0];
+  /** Per-wheel ground contact: [FL, FR, RL, RR] */
+  public wheelContact: [boolean, boolean, boolean, boolean] = [true, true, true, true];
+  /** True once the chassis has tipped past its flip angle — health is zeroed immediately */
+  public rollover = false;
+  /** Overturning load (fraction of static tipping load, + = toward the left side) */
+  public tip = 0;
+  public tipRate = 0;
+  /** Alias used by the HUD/tests: true once the vehicle has rolled over (health already zeroed) */
+  public get flipped(): boolean { return this.rollover; }
+  private rolloverTimer = 0;
+  private rolloverDir = 1;
+  private surfaceGrip = 0.84;
+  private throttleOut = 0;
+  private brakeBuild = 0;
+  private pivotYaw = 0;
+  private steerIntent = 0;
 
   // Vehicle vitals
-  public fuel = 100;
   public health = 100;
   public maxHealth = 100;
-  public fuelCapacity = 100;
+  /** v11 P5: engine output multiplier — drops to 0.85 once health falls below the 25 % critical tier */
+  public damagePowerFactor = 1;
 
   // Mission state
   public level: LevelDefinition;
@@ -86,12 +152,18 @@ export class RescueSimulation {
   public winchRestLength = 7;
   public winchTension = 0;
   public winchReeling = false;
+  /** Seconds the line has been pinned at max load while the target refuses to move (overload protection) */
+  private winchOverloadTimer = 0;
+
+  /** Minimum drum length (m) — bumper-to-bumper gap when fully reeled in */
+  private static readonly WINCH_MIN_REST = 4.0;
+  /** Matches the pow(0.08, dt) damping below: lambda = -ln(0.08) ≈ 2.526 /s */
+  private static readonly WINCH_DAMP_LAMBDA = 2.526;
 
   // Internal timers
   private trackAccum = 0;
   private snowQueryAccum = 0;
   private surfaceTickAccum = 0;
-  private serviceTickAccum = 0;
   private plowBoostCooldown = 0;
 
   public onHitFeedback: ((shake: number) => void) | null = null;
@@ -104,53 +176,46 @@ export class RescueSimulation {
     vehicleId: VehicleId = save.selectedVehicleId
   ) {
     this.level = level;
-    this.stats = this.computeEffectiveStats(vehicleId, save);
-    this.fuelCapacity = this.stats.fuelCapacity;
+    this.saveRef = save;
+    this.vehicleId = vehicleId;
+    this.stats = computeLoadoutStats(vehicleId, save);
     this.maxHealth = this.stats.maxHealth;
-    this.fuel = this.fuelCapacity;
     this.health = this.maxHealth;
+    this.repairsLeft = this.stats.repairCharges;
     this.position.set(level.spawn.x, 0, level.spawn.z);
     this.yaw = level.spawn.yaw;
   }
 
-  private computeEffectiveStats(vehicleId: VehicleId, save: SaveDataV2): EffectiveVehicleStats {
-    const def = VEHICLE_MAP[vehicleId];
-    const up: VehicleUpgrades = save.vehicleUpgrades[vehicleId];
-    const eq = new Set<EquipmentId>(save.equippedEquipment);
+  /** Real gameplay state consumed by RescueAnimator (never faked). */
+  public get characterState(): CharacterState {
+    if (!this.onFoot) return 'driving';
+    if (this.alightTimer > 0) return 'alighting';
+    if (this.hookProgress > 0) return 'interacting';
+    if (this.treatActive) return 'treating';
+    if (this.shovelProgress > 0) return 'shoveling';
+    if (this.cargoProgress > 0) return 'interacting';
+    if (this.repairProgress > 0) return 'interacting';
+    if (this.carriedPersonId) return 'carrying';
+    return this.footMoving ? 'walking' : 'exited';
+  }
 
-    const hasHeavyWinch = eq.has('heavy_winch');
-    const hasChains = eq.has('snow_chains');
-    const hasThermal = eq.has('thermal_kit');
-    const hasRepairKit = eq.has('repair_kit');
-    const hasExtraFuel = eq.has('extra_fuel');
+  public get interactSub(): InteractSub {
+    if (this.hookProgress > 0) return this.hookKind === 'detach' ? 'crouch' : 'attach';
+    if (this.repairProgress > 0) return 'repair';
+    if (this.cargoProgress > 0) return 'cargo';
+    return 'none';
+  }
 
-    const garageLv = save.baseUpgrades.garageBay;
-    const fuelLv = save.baseUpgrades.fuelDepot;
-    const repairLv = save.baseUpgrades.repairShop;
-    const dispatchLv = save.baseUpgrades.dispatchCenter;
-
+  /** Rear winch anchor in world XZ (winchAnchorZ is negative → behind the vehicle). */
+  public getHookAnchor(): { x: number; z: number } {
     return {
-      def,
-      maxSpeed: def.maxSpeed * (1 + (up.engine - 1) * 0.11),
-      reverseSpeed: def.reverseSpeed * (1 + (up.engine - 1) * 0.08),
-      accel: def.accel * (1 + (up.engine - 1) * 0.14),
-      turnRate: def.turnRate * (1 + (up.antiSlip - 1) * 0.06),
-      gripAsphalt: Math.min(0.99, def.gripAsphalt + (up.tires - 1) * 0.015),
-      gripSnow: Math.min(0.99, def.gripSnow + (up.tires - 1) * 0.03),
-      gripIce: Math.min(0.94, def.gripIce + (up.antiSlip - 1) * 0.055 + (hasChains ? 0.18 : 0)),
-      deepSnowPenalty: Math.max(0, def.deepSnowPenalty - (up.tires - 1) * 0.045),
-      plowWidth: def.plowWidth + (up.blade - 1) * 0.42,
-      plowPower: def.plowPower * (1 + (up.blade - 1) * 0.22),
-      winchForce: def.winchForce * (1 + (up.winch - 1) * 0.22) * (hasHeavyWinch ? 1.3 : 1.0),
-      winchMaxLen: def.winchMaxLen + (up.winch - 1) * 1.4 + (hasHeavyWinch ? 3.0 : 0),
-      fuelCapacity: def.fuelCapacity * (1 + (up.fuelTank - 1) * 0.18) * (hasExtraFuel ? 1.35 : 1.0),
-      fuelBurnRate: def.fuelBurnRate * Math.max(0.55, 1 - (up.fuelTank - 1) * 0.05 - (fuelLv - 1) * 0.06),
-      maxHealth: def.maxHealth + (repairLv - 1) * 10 + (hasRepairKit ? 20 : 0),
-      damageMultiplier: hasRepairKit ? 0.7 : 1.0,
-      rescueSpeedMult: hasThermal ? 1.45 : 1.0,
-      coinBonusMult: 1 + (garageLv - 1) * 0.06 + (hasThermal ? 0.15 : 0),
-      xpBonusMult: 1 + (dispatchLv - 1) * 0.1,
+      x: this.position.x + Math.sin(this.yaw) * this.stats.def.winchAnchorZ,
+      z: this.position.z + Math.cos(this.yaw) * this.stats.def.winchAnchorZ,
     };
+  }
+
+  public getDamageAdvice(): string[] {
+    return getFailureAdvice(this.level, this.saveRef, this.vehicleId);
   }
 
   public showBanner(msg: string, duration = 2.6) {
@@ -158,23 +223,137 @@ export class RescueSimulation {
     this.bannerTimer = duration;
   }
 
+  /** v11 P1 — rollover self-rescue window: 180 s countdown, hold action to reel the truck back upright. */
+  private updateRolloverRecovery(dt: number, input: DrivingInput) {
+    if (!this.rollover) return;
+    if (this.flipAbandoned) { this.health = 0; return; }
+    this.rolloverRecoverTimer += dt;
+    if (this.rolloverRecoverTimer >= RescueSimulation.FLIP_RECOVER_SEC) {
+      this.flipAbandoned = true;
+      this.health = 0;
+      this.flipProgress = 0;
+      this.showBanner('未能翻正 —— 车辆翻覆，耐久清零', 2.8);
+      return;
+    }
+    // Releasing the action (detach key) gives up the rescue → immediate rollover settlement
+    if (input.detachJustPressed) { this.abandonFlip(); return; }
+    if (input.actionHeld && !this.onFoot) {
+      this.flipProgress = Math.min(1, this.flipProgress + dt / RescueSimulation.FLIP_HOLD_SEC);
+      if (this.flipProgress >= 1) this.completeFlipRecovery();
+    } else if (this.flipProgress > 0) {
+      this.flipProgress = Math.max(0, this.flipProgress - dt * 1.5);
+    }
+  }
+
+  /** Give up the self-rescue: the rollover is settled as 「车辆翻覆，耐久清零」. */
+  public abandonFlip() {
+    if (!this.rollover || this.ended) return;
+    this.flipAbandoned = true;
+    this.health = 0;
+    this.flipProgress = 0;
+    this.showBanner('已放弃翻正 —— 车辆翻覆，耐久清零', 2.8);
+    soundManager.playFail();
+  }
+
+  /** Reel-flip succeeded: back on the wheels with 28 % health (heavy-damage tier) and keep driving. */
+  public completeFlipRecovery() {
+    if (!this.rollover) return;
+    this.rollover = false;
+    this.rolloverTimer = 0;
+    this.rolloverRecoverTimer = 0;
+    this.flipProgress = 0;
+    this.flipAbandoned = false;
+    this.tip = 0; this.tipRate = 0;
+    this.roll = 0; this.rollRate = 0;
+    this.forwardSpeed = 0;
+    this.lateralSpeed = 0;
+    this.health = Math.round(this.maxHealth * RescueSimulation.FLIP_REFILL_PCT);
+    this.showBanner('车辆已翻正！回填 28% 耐久，继续出发', 3.0);
+    soundManager.playRescueChime();
+  }
+
   public resetToSpawn(world: RescueWorld) {
     this.detachWinch();
     this.position.set(this.level.spawn.x, world.groundHeightAt(this.level.spawn.x, this.level.spawn.z), this.level.spawn.z);
+    this.depenetrateFromStatic(world);
+    this.position.y = world.groundHeightAt(this.position.x, this.position.z);
     this.yaw = this.level.spawn.yaw;
     this.forwardSpeed = 0;
     this.lateralSpeed = 0;
     this.steerAngle = 0;
+    this.roll = 0; this.rollRate = 0; this.pitch = 0; this.pitchRate = 0;
+    this.groundRoll = 0; this.groundPitch = 0; this.lateralAccel = 0;
+    this.wheelTravel = [0, 0, 0, 0]; this.wheelContact = [true, true, true, true];
+    this.rollover = false; this.rolloverTimer = 0; this.rolloverDir = 1; this.tip = 0; this.tipRate = 0;
+    this.rolloverRecoverTimer = 0; this.flipProgress = 0; this.flipAbandoned = false;
+    this.shovelProgress = 0; this.shovelKind = null;
+    this.throttleOut = 0; this.brakeBuild = 0; this.pivotYaw = 0; this.steerIntent = 0;
+    this.wheelSlip = 0;
+    this.bogDepth = 0;
+    this.winchReelSpeed = 0;
+    this.winchSlack = 0;
+    this.onFoot = false;
+    this.footSpeed = 0;
+    this.footMoving = false;
+    this.repairsLeft = this.stats.repairCharges;
     this.showBanner('车辆已复位至任务起点', 1.8);
   }
 
   public detachWinch() {
     if (this.attachedVehicle) {
+      // Release stored velocity too: an un-attached vehicle is no longer simulated, so leftover
+      // velocity would otherwise stay frozen and "kick" the van on the next re-attach.
+      this.attachedVehicle.vx = 0;
+      this.attachedVehicle.vz = 0;
+      this.attachedVehicle.pullTension = 0;
+      this.attachedVehicle.steerTow = 0;
       this.attachedVehicle = null;
       this.winchTension = 0;
       this.winchReeling = false;
+      this.winchReelSpeed = 0;
+      this.winchSlack = 0;
+      this.winchOverloadTimer = 0;
       soundManager.playWinchDetach();
       this.showBanner('已断开绞盘钢缆', 1.6);
+    }
+  }
+
+  /**
+   * Safety net: pushes the vehicle out of any static collider it overlaps.
+   * Runs during the first frames after spawn / reset so a bad spawn point can never pin the vehicle.
+   */
+  private depenetrateFromStatic(world: RescueWorld) {
+    const vr = this.stats.def.halfWidth * 1.08 + 0.15;
+    for (let iter = 0; iter < 4; iter++) {
+      let moved = false;
+      for (const o of world.staticObstacles) {
+        if (o.isBox && o.halfW && o.halfD) {
+          const dx = this.position.x - o.x;
+          const dz = this.position.z - o.z;
+          const wx = o.halfW + vr;
+          const wz = o.halfD + vr;
+          if (Math.abs(dx) < wx && Math.abs(dz) < wz) {
+            const ox = wx - Math.abs(dx);
+            const oz = wz - Math.abs(dz);
+            if (ox < oz) this.position.x = o.x + (dx >= 0 ? 1 : -1) * wx;
+            else this.position.z = o.z + (dz >= 0 ? 1 : -1) * wz;
+            moved = true;
+          }
+        } else {
+          const dx = this.position.x - o.x;
+          const dz = this.position.z - o.z;
+          const d = Math.hypot(dx, dz);
+          const minD = o.radius + vr;
+          if (d < minD) {
+            const nx = d > 0.001 ? dx / d : 1;
+            const nz = d > 0.001 ? dz / d : 0;
+            this.position.x = o.x + nx * minD;
+            this.position.z = o.z + nz * minD;
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
     }
   }
 
@@ -191,9 +370,42 @@ export class RescueSimulation {
       if (this.bannerTimer <= 0) this.statusBanner = null;
     }
     if (this.plowBoostCooldown > 0) this.plowBoostCooldown -= dt;
+    if (this.alightTimer > 0) this.alightTimer = Math.max(0, this.alightTimer - dt);
+    // v9 P6 flow chain: letting the rhythm window run out resets the chain
+    if (this.flowChainTimer > 0) {
+      this.flowChainTimer -= dt;
+      if (this.flowChainTimer <= 0) { this.flowChainTimer = 0; this.flowChain = 0; }
+    }
 
     if (!this.ended) {
+      this.worldRef = world;
+
+      // On-foot rescue mode: walk in the snow, treat people, get back in
+      if (this.onFoot) {
+        this.elapsedSec += dt;
+        // parked truck: wheels stop slipping and the suspension settles while the mechanic is outside
+        this.wheelSlip = THREE.MathUtils.damp(this.wheelSlip, 0, 9, dt);
+        this.bogDepth = THREE.MathUtils.damp(this.bogDepth, 0, 2.2, dt);
+        this.winchReelSpeed = 0;
+        this.surfaceTickAccum += dt;
+        if (this.surfaceTickAccum >= 0.12) {
+          this.currentSurface = world.getSurfaceAt(this.footX, this.footZ);
+          this.surfaceTickAccum = 0;
+        }
+        const footCtx = this.stepOnFoot(dt, input, world, particles);
+        this.checkMissionCompletion(world);
+        return this.buildHudSnapshot(world, footCtx);
+      }
+
+      // Step out of the cab when nearly stopped (allowed while hooked so the cable can be released on foot)
+      if (input.exitJustPressed && Math.abs(this.forwardSpeed) < 1.6) {
+        this.exitVehicle(world);
+        return this.buildHudSnapshot(world, this.computeContextAction(world));
+      }
+
+      if (this.elapsedSec < 0.08) this.depenetrateFromStatic(world);
       this.elapsedSec += dt;
+      this.updateRolloverRecovery(dt, input);
 
       // 1. Sample ground surface
       this.surfaceTickAccum += dt;
@@ -202,24 +414,29 @@ export class RescueSimulation {
         this.surfaceTickAccum = 0;
       }
 
-      // 2. Fuel check & driving physics
-      const hasFuel = this.fuel > 0.2;
-      const throttleCmd = hasFuel ? input.throttle - input.brake : 0;
+      // 2. Driving physics
+      const throttleCmd = input.throttle - input.brake;
+      const prevFwdSpeed = this.forwardSpeed;
 
       // Terrain resistance multiplier
       let terrainDrag = 1.0;
       let maxSpd = this.stats.maxSpeed;
       let grip = this.stats.gripSnow;
+      // Traction multiplier: deep snow bogs the wheels down (tyre upgrades / snow chains reduce the penalty),
+      // ice spins the wheels, packed snow / asphalt give full drive.
+      let accelMult = 1.0;
       if (this.currentSurface === 'asphalt') {
         grip = this.stats.gripAsphalt;
         terrainDrag = 0.85;
       } else if (this.currentSurface === 'ice') {
         grip = this.stats.gripIce;
         terrainDrag = 0.55;
+        accelMult = 0.85;
       } else if (this.currentSurface === 'deep_snow') {
         grip = this.stats.gripSnow * 0.92;
         terrainDrag = 1.35 + this.stats.deepSnowPenalty * 2.1;
         maxSpd = this.stats.maxSpeed * (1 - this.stats.deepSnowPenalty * 0.72);
+        accelMult = Math.max(0.35, 1 - this.stats.deepSnowPenalty * 1.9);
       }
 
       // Towing drag slows top speed slightly when pulling heavy vehicle
@@ -233,21 +450,35 @@ export class RescueSimulation {
       const slopeFwd = (world.groundHeightAt(gx, gz) - world.groundHeightAt(this.position.x, this.position.z)) / 1.4;
       const slopeAccel = -slopeFwd * 9.8 * 1.35;
 
-      // Acceleration / braking / reversing
-      const brakePower = 24.0;
-      if (input.throttle > 0.05 && hasFuel) {
+      // v11 P5: critical damage (<25%) saps engine power by 15% — the player feels the truck dying
+      this.damagePowerFactor = this.health > 0 && this.health < this.maxHealth * 0.25 ? 0.85 : 1;
+
+      // Acceleration / braking / reversing — v10: engine response, low-speed torque, grip-limited brakes
+      this.surfaceGrip = grip;
+      const vAbs0 = Math.abs(this.forwardSpeed);
+      const driveIn = Math.max(0, throttleCmd);
+      this.throttleOut = THREE.MathUtils.damp(this.throttleOut, driveIn, this.stats.throttleResponse, dt);
+      if (driveIn < 0.02) this.throttleOut = 0;
+      // low-end torque (towing / climbing out of deep snow) fades out as speed builds
+      const torqueBlend = 1 - THREE.MathUtils.smoothstep(vAbs0, 2.0, 7.0);
+      const torqueFactor = 1 + (this.stats.lowSpeedTorque - 1) * torqueBlend;
+      // brake pedal builds pressure over a short time (antiSlip = faster bite); deceleration is grip-limited
+      const pedalBrake = input.brake > 0.05 ? input.brake : 0;
+      this.brakeBuild = THREE.MathUtils.damp(this.brakeBuild, pedalBrake, 7 + this.stats.antiSlipLevel * 2.2, dt);
+      if (pedalBrake < 0.02) this.brakeBuild = 0;
+      const brakePower = Math.min(this.stats.brakePower, grip * 9.81 * 0.95) * accelMult;
+      if (input.throttle > 0.05) {
         if (this.forwardSpeed < -0.5) {
-          this.forwardSpeed += brakePower * dt;
+          this.forwardSpeed += brakePower * input.throttle * dt;
         } else {
-          this.forwardSpeed += (this.stats.accel * input.throttle + slopeAccel) * dt;
+          this.forwardSpeed += (this.stats.accel * accelMult * torqueFactor * this.throttleOut * this.damagePowerFactor + slopeAccel) * dt;
         }
       } else if (input.brake > 0.05) {
         if (this.forwardSpeed > 0.6) {
-          this.forwardSpeed -= brakePower * input.brake * dt;
-        } else if (hasFuel) {
-          this.forwardSpeed -= this.stats.accel * 0.72 * input.brake * dt;
+          this.forwardSpeed -= brakePower * this.brakeBuild * dt;
+          if (this.forwardSpeed < 0.6) this.forwardSpeed = 0;
         } else {
-          this.forwardSpeed *= Math.max(0, 1 - 4 * dt);
+          this.forwardSpeed -= this.stats.accel * accelMult * 0.72 * torqueFactor * input.brake * this.damagePowerFactor * dt;
         }
       } else {
         this.forwardSpeed += slopeAccel * dt;
@@ -262,33 +493,72 @@ export class RescueSimulation {
 
       this.forwardSpeed = THREE.MathUtils.clamp(this.forwardSpeed, -this.stats.reverseSpeed, maxSpd);
 
-      // Fuel burn
-      if (hasFuel && (Math.abs(throttleCmd) > 0.05 || Math.abs(this.forwardSpeed) > 0.8)) {
-        const deepMult = this.currentSurface === 'deep_snow' ? 1.45 : 1.0;
-        this.fuel = Math.max(0, this.fuel - dt * (0.45 + Math.abs(throttleCmd) * 1.15) * this.stats.fuelBurnRate * deepMult);
-      }
-
-      // Steering
-      const speedRatio = Math.abs(this.forwardSpeed) / Math.max(1, this.stats.maxSpeed);
-      const steerLimit = 0.56 - speedRatio * 0.14;
-      const targetSteer = input.steer * steerLimit;
-      this.steerAngle = THREE.MathUtils.damp(this.steerAngle, targetSteer, 13, dt);
+      // === v10 Steering: progressive, speed-sensitive, bicycle-model yaw with a tyre-grip ceiling ===
+      const vAbs = Math.abs(this.forwardSpeed);
+      const steerRatio = Math.min(1, vAbs / Math.max(1, this.stats.maxSpeed));
+      // lock shrinks with speed: full lock when slow, only a fraction at top speed (no high-speed twitch)
+      const steerLimit = this.stats.maxSteerAngle * (1 - this.stats.highSpeedSteerFalloff * Math.pow(steerRatio, 1.35));
+      const steerIn = THREE.MathUtils.clamp(input.steer, -1, 1);
+      this.steerIntent = Math.abs(steerIn);
+      const targetSteer = steerIn * steerLimit;
+      const releasing = Math.abs(steerIn) < 0.06;
+      const steerLambda = releasing ? this.stats.steerReturnRate : this.stats.steerRate * (1 - 0.32 * steerRatio);
+      const prevSteerAngle = this.steerAngle;
+      let nextSteer = THREE.MathUtils.damp(this.steerAngle, targetSteer, steerLambda, dt);
+      // hard cap on steering-wheel angular velocity — no instantaneous snaps
+      const maxSteerStep = this.stats.steerMaxRate * dt;
+      nextSteer = THREE.MathUtils.clamp(nextSteer, prevSteerAngle - maxSteerStep, prevSteerAngle + maxSteerStep);
+      this.steerAngle = nextSteer;
 
       const moveSign = this.forwardSpeed >= -0.05 ? 1 : -1;
-      const turnFactor = Math.min(1, Math.abs(this.forwardSpeed) / 2.2);
-      const effectiveTurn = (this.forwardSpeed * 0.34) * this.steerAngle * this.stats.turnRate * (input.handbrake ? 1.45 : 1.0);
-      this.yaw += effectiveTurn * dt * (turnFactor > 0.08 ? 1 : 0.0);
-      // Allow slight slow pivoting when pressing brake/throttle gently
-      if (Math.abs(this.forwardSpeed) < 1.2 && Math.abs(input.throttle - input.brake) > 0.1 && Math.abs(input.steer) > 0.1) {
-        this.yaw += input.steer * moveSign * 0.35 * dt;
-      }
+      // tyre lateral-grip ceiling: |v * yawRate| <= grip * g * 0.9 — ice / deep snow turn wider (understeer)
+      const aLatMax = Math.max(1.2, grip * 9.81 * 0.9);
+      const gripSteerFactor = 0.70 + 0.30 * grip;
+      let rawYawRate = (this.forwardSpeed / this.stats.wheelbase) * Math.tan(this.steerAngle) * gripSteerFactor * (input.handbrake ? 1.45 : 1.0);
+      const yawCap = Math.min(2.15, Math.max(0.35, aLatMax / Math.max(vAbs, 1.2)));
+      rawYawRate = THREE.MathUtils.clamp(rawYawRate, -yawCap, yawCap);
+      // low-speed pivot assist (tracked vehicles can spin almost on the spot); fades out smoothly, no hard threshold
+      const pivotBlend = 1 - THREE.MathUtils.smoothstep(vAbs, 0.25, 1.9);
+      const driveIntent = THREE.MathUtils.clamp(Math.abs(input.throttle - input.brake), 0, 1);
+      this.pivotYaw = driveIntent > 0.08 ? steerIn * moveSign * this.stats.pivotRate * pivotBlend * Math.min(1, driveIntent * 1.4) : 0;
+      this.yawRate = THREE.MathUtils.damp(this.yawRate, rawYawRate + this.pivotYaw, 9.5, dt);
+      this.yaw += this.yawRate * dt;
+      this.longAccel = THREE.MathUtils.damp(this.longAccel, dt > 0.0001 ? (this.forwardSpeed - prevFwdSpeed) / dt : 0, 7, dt);
 
       // Lateral slip (stronger on ice or handbrake)
-      const centrifugal = this.forwardSpeed * effectiveTurn * (this.currentSurface === 'ice' ? 4.8 : 2.6);
+      const centrifugal = this.forwardSpeed * this.yawRate * (this.currentSurface === 'ice' ? 4.8 : 2.6);
       this.lateralSpeed += centrifugal * dt;
       const latGrip = input.handbrake ? grip * 0.38 : grip;
       this.lateralSpeed *= Math.pow(Math.max(0.02, 1 - latGrip), dt * 11.5);
       this.slipIntensity = THREE.MathUtils.clamp(Math.abs(this.lateralSpeed) / 6.5, 0, 1);
+
+      // v9 P4: longitudinal wheel slip from real physics — requested drive (accel × traction) vs delivered Δv
+      const driveMag = Math.abs(throttleCmd);
+      let slipTarget = 0;
+      if (driveMag > 0.08 && Math.abs(this.forwardSpeed) < maxSpd * 0.97) {
+        // engine demand vs what the tyres actually delivered: on deep snow / ice accelMult < 1 (and hills cut Δv)
+        const reqAccel = Math.max(0.5, this.stats.accel * driveMag);
+        const delivered = Math.max(0, ((this.forwardSpeed - prevFwdSpeed) / Math.max(dt, 1e-4)) * Math.sign(throttleCmd));
+        const loss = THREE.MathUtils.clamp(1 - delivered / reqAccel, 0, 1);
+        const surfaceSpin =
+          this.currentSurface === 'ice' ? 0.4 : this.currentSurface === 'deep_snow' ? 0.22 + this.stats.deepSnowPenalty * 1.4 : 0;
+        slipTarget = THREE.MathUtils.clamp(loss * (0.5 + surfaceSpin * 1.25) + (delivered < 0.4 ? surfaceSpin : 0), 0, 1);
+      }
+      // once bogged the tyres keep spinning until the truck climbs out
+      if (this.bogDepth > 0.2 && driveMag > 0.08) slipTarget = Math.max(slipTarget, Math.min(1, this.bogDepth * 1.25));
+      this.wheelSlip = THREE.MathUtils.damp(this.wheelSlip, slipTarget, 10, dt);
+      // deep-snow bog: sinks while the wheels spin with little ground speed, floats out as the truck keeps moving
+      const softSnow = this.currentSurface === 'deep_snow';
+      const bogTarget = softSnow
+        ? THREE.MathUtils.clamp(
+            (this.wheelSlip - 0.08) * 1.6 +
+              (this.wheelSlip > 0.18 && Math.abs(this.forwardSpeed) < 4 ? 0.22 : 0) -
+              Math.abs(this.forwardSpeed) * 0.025,
+            0,
+            1
+          )
+        : 0;
+      this.bogDepth = THREE.MathUtils.damp(this.bogDepth, bogTarget, softSnow ? 2.2 : 2.4, dt);
 
       // Integrate position
       const fwdX = Math.sin(this.yaw);
@@ -312,8 +582,11 @@ export class RescueSimulation {
         this.forwardSpeed *= 0.25;
       }
 
+      // === v10 chassis attitude: 4-wheel ground sampling → suspension travel → body roll/pitch → rollover ===
+      this.updateChassisDynamics(dt, world);
+
       // 3. Static Obstacle Collisions
-      this.resolveStaticCollisions(world);
+      this.resolveStaticCollisions(world, particles);
 
       // 4. Tire Tracks
       this.trackAccum += stepDist;
@@ -340,6 +613,31 @@ export class RescueSimulation {
             Math.abs(this.forwardSpeed) * 0.5
           );
         }
+      }
+
+      // v9 P4: spinning tyres throw a snow rooster tail even while the truck barely moves (slip / bog)
+      const throwFactor = Math.max(this.wheelSlip - 0.15, this.bogDepth * 0.9);
+      if (throwFactor > 0.05 && this.currentSurface !== 'asphalt' && Math.abs(this.forwardSpeed) < 7) {
+        this.slipSprayAccum += dt;
+        if (this.slipSprayAccum >= 0.055) {
+          this.slipSprayAccum = 0;
+          const rX = this.position.x - fwdX * 1.55;
+          const rZ = this.position.z - fwdZ * 1.55;
+          const hw = this.stats.def.halfWidth * 0.72;
+          for (const side of [-1, 1]) {
+            particles.emitSpray(
+              rX + latX * hw * side,
+              this.position.y + 0.2,
+              rZ + latZ * hw * side,
+              -fwdX * 0.5 + latX * side * 0.45,
+              -fwdZ * 0.5 + latZ * side * 0.45,
+              this.bogDepth > 0.35 ? 3 : 2,
+              2.2 + throwFactor * 4.5
+            );
+          }
+        }
+      } else {
+        this.slipSprayAccum = 0;
       }
 
       // 5. Snow Plowing & Blade Snow Accumulation
@@ -399,7 +697,7 @@ export class RescueSimulation {
             soundManager.playMoundPop();
             soundManager.playCoin();
             this.onFloatingReward?.(Math.round(25 * this.stats.coinBonusMult));
-            this.showBanner('雪堆已推散！', 1.6);
+            this.showBanner(this.registerFlowStep('雪堆已推散！'), 1.8);
           } else {
             m.radius = Math.max(0.55, m.initialRadius * (0.38 + m.health * 0.62));
             m.mesh.scale.set(m.radius * 1.2, m.radius * 0.65 * Math.max(0.35, m.health), m.radius * 1.2);
@@ -420,6 +718,16 @@ export class RescueSimulation {
           const nz = odz / d;
           this.position.x = ob.x + nx * minD;
           this.position.z = ob.z + nz * minD;
+          if (Math.abs(this.forwardSpeed) > 3.5) {
+            particles.emitSparks(
+              ob.x + nx * ob.radius * 0.72,
+              world.groundHeightAt(this.position.x, this.position.z) + 0.8,
+              ob.z + nz * ob.radius * 0.72,
+              Math.min(16, Math.round(5 + Math.abs(this.forwardSpeed) * 0.8)),
+              -nx,
+              -nz
+            );
+          }
           this.applyCollisionImpact(Math.abs(this.forwardSpeed) * 0.65);
           this.forwardSpeed *= -0.25;
         }
@@ -431,9 +739,6 @@ export class RescueSimulation {
       // 9. Context-sensitive Tool Action handling
       const contextAction = this.computeContextAction(world);
       this.handleActionInput(dt, input, world, particles, contextAction);
-
-      // 10. Gas & Repair Stations auto-service
-      this.handleServiceStations(dt);
 
       // Sync Y position to terrain heightfield
       this.position.y = world.groundHeightAt(this.position.x, this.position.z);
@@ -458,7 +763,124 @@ export class RescueSimulation {
     return this.buildHudSnapshot(world, { kind: 'none', label: '任务结束' });
   }
 
-  private resolveStaticCollisions(world: RescueWorld) {
+  /**
+   * v10: real chassis attitude.
+   *  - samples the ground height at the four wheel corners (FL, FR, RL, RR)
+   *  - derives terrain roll/pitch, per-wheel suspension compression and ground contact
+   *  - integrates body roll/pitch as spring-damper DOFs excited by lateral/longitudinal load transfer,
+   *    winch side-pull and the terrain slope
+   *  - tips the vehicle over (rollover → health zeroed → mission fails) once the total roll passes the flip angle
+   */
+  private updateChassisDynamics(dt: number, world: RescueWorld) {
+    const str = this.stats;
+    const g = 9.81;
+    const sinY = Math.sin(this.yaw), cosY = Math.cos(this.yaw);
+    const halfWb = str.wheelbase * 0.5;
+    const halfTr = str.wheelTrack * 0.5;
+    const px = this.position.x, pz = this.position.z;
+    const hFL = world.groundHeightAt(px + sinY * halfWb - cosY * halfTr, pz + cosY * halfWb + sinY * halfTr);
+    const hFR = world.groundHeightAt(px + sinY * halfWb + cosY * halfTr, pz + cosY * halfWb - sinY * halfTr);
+    const hRL = world.groundHeightAt(px - sinY * halfWb - cosY * halfTr, pz - cosY * halfWb + sinY * halfTr);
+    const hRR = world.groundHeightAt(px - sinY * halfWb + cosY * halfTr, pz - cosY * halfWb - sinY * halfTr);
+    const hFront = (hFL + hFR) * 0.5, hRear = (hRL + hRR) * 0.5;
+    const hRight = (hFR + hRR) * 0.5, hLeft = (hFL + hRL) * 0.5;
+    // small-angle terrain attitude: + pitch = nose down, + roll = lean left (right side higher)
+    this.groundPitch = THREE.MathUtils.clamp((hRear - hFront) / str.wheelbase, -0.6, 0.6);
+    this.groundRoll = THREE.MathUtils.clamp((hRight - hLeft) / str.wheelTrack, -0.6, 0.6);
+
+    // lateral acceleration demanded by the corner (m/s²) — already capped by tyre grip in the yaw model
+    const aLat = this.forwardSpeed * this.yawRate;
+    this.lateralAccel = aLat;
+
+    // cross-slope: gravity pulls the car down the lateral gradient (tyres resist)
+    this.lateralSpeed -= g * Math.sin(this.groundRoll) * 0.6 * Math.max(0.1, 1 - this.surfaceGrip * 0.75) * dt;
+
+    if (this.rollover) {
+      // already tipped: keep rolling over onto the side (same roll DOF, no fake keyframes)
+      this.rolloverTimer += dt;
+      this.roll = THREE.MathUtils.damp(this.roll, this.rolloverDir * 1.25, 5.5, dt);
+      this.rollRate = 0;
+      this.tipRate = 0;
+      this.forwardSpeed = 0;
+      this.lateralSpeed *= 0.8;
+      return;
+    }
+
+    // v10 tip-load model: the chassis is loaded by lateral acceleration + cross-slope gravity.
+    // tip = overturning load as a fraction of the static tipping load (1.0 = centre of mass above the wheel edge).
+    // Sign: + = tipping toward the left side (matches shell.rotation.z, + = lean left).
+    const slopeTip = this.groundRoll * (str.comHeight / halfTr);
+    // v10.1: a quick input at SPEED unloads the inside wheels much harder than the same lateral g at low speed
+    // (high yaw-rate = large lateral jerk). Low-speed tight turns / pivot must never trip the chassis.
+    // Only a hard steering input at high speed loads the chassis past the grip-limited steady roll (v10.1).
+    const speedTrip = THREE.MathUtils.smoothstep(Math.abs(this.forwardSpeed), 13, 17) * 0.9 * this.steerIntent * this.steerIntent;
+    let tipEq = (-(aLat / g) * (str.comHeight / halfTr) * str.rollStabilityAssist * (1 + speedTrip) + slopeTip) / str.rollStiffness;
+    // winch cable side-pull at the rear anchor tips the body toward the pull
+    if (this.attachedVehicle && this.winchTension > 0.01) {
+      const sv = this.attachedVehicle;
+      const ax = px + sinY * str.def.winchAnchorZ, az = pz + cosY * str.def.winchAnchorZ;
+      const ddx = sv.x - ax, ddz = sv.z - az;
+      const dd = Math.hypot(ddx, ddz) || 1;
+      const latPull = (ddx * cosY - ddz * sinY) / dd; // + = cable pulls toward the right side
+      tipEq -= latPull * Math.min(1.2, this.winchTension) * 0.25;
+    }
+    tipEq = THREE.MathUtils.clamp(tipEq, -1.6, 1.6);
+    const om = str.rollOmega, ze = str.rollZeta;
+    const tipAcc = om * om * (tipEq - this.tip) - 2 * ze * om * this.tipRate;
+    this.tipRate += tipAcc * dt;
+    this.tip += this.tipRate * dt;
+    // body roll shown to the renderer = suspension part of the tip load (terrain lean is added via groundRoll)
+    this.roll = (this.tip - slopeTip / str.rollStiffness) * 0.42;
+    this.rollRate = this.tipRate * 0.42;
+
+    // pitch: acceleration squat / braking dive + winch pull (pulling from behind squats the rear → nose up)
+    let pitchEq = THREE.MathUtils.clamp(-this.longAccel * 0.0085 * (str.comHeight / 1.1), -0.07, 0.10);
+    if (this.attachedVehicle && this.winchTension > 0.01) pitchEq -= Math.min(1.2, this.winchTension) * 0.05;
+    const omP = 6.5, zeP = 0.55;
+    const pitchAcc = omP * omP * (pitchEq - this.pitch) - 2 * zeP * omP * this.pitchRate;
+    this.pitchRate += pitchAcc * dt;
+    this.pitch += this.pitchRate * dt;
+
+    // ---- per-wheel suspension travel ----
+    const hCenter = (hFL + hFR + hRL + hRR) * 0.25;
+    const plane = (x: number, z: number) => hCenter + this.groundRoll * x - this.groundPitch * z;
+    const travelMax = str.suspensionTravel;
+    const soft = 1 / Math.max(0.4, str.suspensionStiffness);
+    const roughAmp = this.currentSurface === 'deep_snow' ? 0.05 : this.currentSurface === 'snow' ? 0.026 : this.currentSurface === 'ice' ? 0.008 : 0;
+    const corners: Array<[number, number, number]> = [[-halfTr, halfWb, hFL], [halfTr, halfWb, hFR], [-halfTr, -halfWb, hRL], [halfTr, -halfWb, hRR]];
+    for (let i = 0; i < 4; i++) {
+      const lx = corners[i][0], lz = corners[i][1], h = corners[i][2];
+      const dev = h - plane(lx, lz); // ground pushes this wheel up (+) or the wheel droops (−)
+      // deterministic micro-relief of snow surfaces — drives the suspension, not the vehicle position
+      const micro = roughAmp * (Math.sin((px + lx) * 2.3 + (pz + lz) * 1.7 + i * 1.3) * 0.6 + Math.sin((px + lx) * 5.1 - (pz + lz) * 3.7 + i) * 0.4);
+      // dynamic load transfer: leaning side compresses
+      const transfer = -this.roll * (lx / halfTr) * travelMax + this.pitch * (lz / halfWb) * travelMax;
+      const comp = travelMax * 0.36 + (dev + micro) * soft + transfer;
+      this.wheelTravel[i] = THREE.MathUtils.clamp(comp, 0, travelMax);
+      this.wheelContact[i] = dev + micro > -travelMax * 0.62;
+    }
+
+    // ---- rollover: the chassis tips once the tip load passes the vehicle's limit ----
+    if (Math.abs(this.tip) > str.flipLimit) {
+      this.rollover = true;
+      this.rolloverDir = this.tip >= 0 ? 1 : -1;
+      this.rolloverTimer = 0;
+      // v11 P1 (user rule): a rollover no longer ends the run by itself — the player gets 180 s to reel-flip
+      // the truck. Success refills 28 % health (heavy-damage tier) and the run continues; abandoning or
+      // letting the 180 s run out zeroes the health → 「车辆翻覆，耐久清零」.
+      this.rolloverRecoverTimer = 0;
+      this.flipProgress = 0;
+      this.flipAbandoned = false;
+      this.forwardSpeed = 0;
+      this.lateralSpeed = 0;
+      this.winchReeling = false;
+      this.showBanner('车辆翻覆！按住动作键收缆翻正（3:00 内），或放弃救援', 3.4);
+      soundManager.playFail();
+      this.onHitFeedback?.(0.9);
+    }
+  }
+
+  private resolveStaticCollisions(world: RescueWorld, particles: SnowParticleSystem) {
     const vr = this.stats.def.halfWidth * 1.08;
     for (const o of world.staticObstacles) {
       if (o.isBox && o.halfW && o.halfD) {
@@ -475,7 +897,20 @@ export class RescueSimulation {
           } else {
             this.position.z = o.z + Math.sign(dz || 1) * wz;
           }
-          if (impact > 2.2) this.applyCollisionImpact(impact);
+          if (impact > 2.2) {
+            // v11 P5: collision sparks at the contact point (stronger hit → more sparks)
+            const cx = THREE.MathUtils.clamp(this.position.x, o.x - o.halfW, o.x + o.halfW);
+            const cz = THREE.MathUtils.clamp(this.position.z, o.z - o.halfD, o.z + o.halfD);
+            particles.emitSparks(
+              cx,
+              world.groundHeightAt(this.position.x, this.position.z) + 0.75,
+              cz,
+              Math.min(18, Math.round(4 + impact * 1.1)),
+              Math.sign(dx || 1),
+              Math.sign(dz || 1)
+            );
+            this.applyCollisionImpact(impact);
+          }
           this.forwardSpeed *= -0.32;
           this.lateralSpeed *= 0.4;
         }
@@ -488,7 +923,17 @@ export class RescueSimulation {
           this.position.x = o.x + (dx / d) * minD;
           this.position.z = o.z + (dz / d) * minD;
           const impact = Math.abs(this.forwardSpeed);
-          if (impact > 2.2) this.applyCollisionImpact(impact);
+          if (impact > 2.2) {
+            particles.emitSparks(
+              o.x + (dx / d) * (o.radius + 0.3),
+              world.groundHeightAt(this.position.x, this.position.z) + 0.75,
+              o.z + (dz / d) * (o.radius + 0.3),
+              Math.min(18, Math.round(4 + impact * 1.1)),
+              dx / d,
+              dz / d
+            );
+            this.applyCollisionImpact(impact);
+          }
           this.forwardSpeed *= -0.3;
         }
       }
@@ -504,6 +949,79 @@ export class RescueSimulation {
     }
   }
 
+  /**
+   * Push the towed vehicle out of static colliders (same colliders the player truck respects)
+   * so a dragged car can never clip through a building, and kill its inward velocity.
+   */
+  private resolveVanStaticCollisions(sv: ActiveStrandedVehicle, world: RescueWorld) {
+    const vr = 1.65; // footprint radius of a stranded vehicle
+    for (const o of world.staticObstacles || []) {
+      let px = 0;
+      let pz = 0;
+      if (o.isBox && o.halfW && o.halfD) {
+        const dx = sv.x - o.x;
+        const dz = sv.z - o.z;
+        const wx = o.halfW + vr;
+        const wz = o.halfD + vr;
+        if (Math.abs(dx) < wx && Math.abs(dz) < wz) {
+          const ox = wx - Math.abs(dx);
+          const oz = wz - Math.abs(dz);
+          if (ox < oz) px = Math.sign(dx || 1) * ox;
+          else pz = Math.sign(dz || 1) * oz;
+        }
+      } else {
+        const dx = sv.x - o.x;
+        const dz = sv.z - o.z;
+        const d = Math.hypot(dx, dz);
+        const minD = (o.radius || 0) + vr;
+        if (d < minD && d > 0.001) {
+          px = (dx / d) * (minD - d);
+          pz = (dz / d) * (minD - d);
+        }
+      }
+      if (px !== 0 || pz !== 0) {
+        sv.x += px;
+        sv.z += pz;
+        const pl = Math.hypot(px, pz) || 1;
+        const ux = px / pl;
+        const uz = pz / pl;
+        const vn = sv.vx * ux + sv.vz * uz;
+        if (vn < 0) {
+          sv.vx -= vn * ux;
+          sv.vz -= vn * uz;
+        }
+      }
+    }
+    // Soft valley boundary (same 72 m limit as the player)
+    const r = Math.hypot(sv.x, sv.z);
+    if (r > 70) {
+      const s = 70 / r;
+      sv.x *= s;
+      sv.z *= s;
+      sv.vx *= 0.3;
+      sv.vz *= 0.3;
+    }
+  }
+
+  /** Release the winch under overload (cable strain / stalled load) with a clear reason on the HUD */
+  private overloadDetach(sv: ActiveStrandedVehicle, world: RescueWorld) {
+    sv.vx = 0;
+    sv.vz = 0;
+    sv.pullTension = 0;
+    sv.steerTow = 0;
+    this.attachedVehicle = null;
+    this.winchTension = 0;
+    this.winchReeling = false;
+    this.winchReelSpeed = 0;
+    this.winchSlack = 0;
+    this.winchOverloadTimer = 0;
+    sv.safeRing.visible = false;
+    world.winchLine.visible = false;
+    soundManager.playWinchDetach();
+    soundManager.playFail();
+    this.showBanner('绞盘过载！钢缆已自动脱开——避开障碍或调整车位后再连接', 3.4);
+  }
+
   private updateWinchPhysics(
     dt: number,
     world: RescueWorld,
@@ -512,10 +1030,13 @@ export class RescueSimulation {
   ) {
     const sv = this.attachedVehicle;
     this.winchReeling = false;
+    this.winchReelSpeed = 0;
 
     if (!sv || sv.rescued) {
       world.winchLine.visible = false;
       this.winchTension = 0;
+      this.winchSlack = 0;
+      this.winchOverloadTimer = 0;
       return;
     }
 
@@ -527,6 +1048,7 @@ export class RescueSimulation {
 
     // Highlight destination safe ring
     sv.safeRing.visible = true;
+    const strapBoost = this.stats.equipped.includes('tow_strap') && sv.weight <= 1.2 ? 1.35 : 1.0;
 
     const anchorX = this.position.x + Math.sin(this.yaw) * this.stats.def.winchAnchorZ;
     const anchorZ = this.position.z + Math.cos(this.yaw) * this.stats.def.winchAnchorZ;
@@ -542,42 +1064,83 @@ export class RescueSimulation {
     const nx = dx / dist;
     const nz = dz / dist;
 
-    // Reel in when holding action
+    // --- Line load model -------------------------------------------------------------
+    // winchForce is rated in tonnes. needForce = minimum rating that can legally hook this vehicle
+    // (attach is gated on it), so powerRatio >= 1. The pull is capped by what the winch + the load
+    // can actually sustain, instead of a runaway spring force.
+    const needForce = sv.weight * 1.55;
+    const powerRatio = this.stats.winchForce / Math.max(0.01, needForce);
+    const maxLineForce = 5.0 * needForce * Math.min(1.35, powerRatio);
+    // Breakaway resistance: deep snowdrift (stuckDepth) + vehicle weight
+    const snowHold = 6.0 * sv.weight * (0.35 + sv.stuckDepth * 0.95);
+    const breakaway = snowHold * 0.45;
+
+    // Reel in when holding action: realistic drum speed scales with winch rating
     if (input.actionHeld) {
       this.winchReeling = true;
-      this.winchRestLength = Math.max(4.0, this.winchRestLength - 3.6 * this.stats.winchForce * dt);
+      const reelSpeed = 1.1 + 0.55 * this.stats.winchForce;
+      this.winchRestLength = Math.max(RescueSimulation.WINCH_MIN_REST, this.winchRestLength - reelSpeed * dt);
+      this.winchReelSpeed = reelSpeed;
     }
+    // v9 P4: cable looseness = how much rest-length slack hangs between the drum and the hook (0 taut … 1 fully slack)
+    this.winchSlack = THREE.MathUtils.clamp((this.winchRestLength - dist) / Math.max(0.6, this.winchRestLength), 0, 1);
 
-    // Safety auto-stretch limit
-    const maxLen = this.stats.winchMaxLen + 2.5;
-    if (dist > maxLen) {
-      this.winchRestLength = Math.min(this.stats.winchMaxLen, dist);
-    }
-
-    // Pull force (spring tension when stretched past rest length OR actively reeling)
+    // Pull force: spring tension when stretched past rest length OR actively reeling, capped by line capacity
     const stretch = Math.max(0, dist - this.winchRestLength);
     let pullForce = 0;
     if (stretch > 0 || this.winchReeling) {
-      const k = 14.5 * this.stats.winchForce;
-      pullForce = Math.min(34 * this.stats.winchForce, stretch * k + (this.winchReeling ? 13 * this.stats.winchForce : 0));
+      const k = 14.5 * this.stats.winchForce * strapBoost;
+      pullForce = Math.min(maxLineForce, stretch * k + (this.winchReeling ? 13 * this.stats.winchForce : 0));
     }
 
-    this.winchTension = THREE.MathUtils.clamp(pullForce / 28, 0, 1);
+    this.winchTension = THREE.MathUtils.clamp(pullForce / Math.max(0.01, maxLineForce), 0, 1);
 
-    // Resistance from snowdrift stuckDepth and vehicle weight
-    const snowHold = 6.0 * sv.weight * (0.4 + sv.stuckDepth * 0.9);
-    if (pullForce > snowHold * 0.45) {
-      const netPull = Math.max(0, pullForce - snowHold * 0.45);
+    const vanSpeed = Math.hypot(sv.vx, sv.vz);
+    const sepX = this.position.x - sv.x;
+    const sepZ = this.position.z - sv.z;
+    const sep = Math.hypot(sepX, sepZ);
+    const bodyR = this.stats.def.halfLength + 2.1;
+    // Target reeled all the way up to our own bumper: the winch is at full pull simply because the
+    // load has nowhere left to go. That is NOT an overload — never auto-release there.
+    const atBumper = sep <= bodyR + 0.25;
+
+    // Overload protection: max line load held while the target refuses to close distance
+    // (snagged on an obstacle / too heavy — it may slide sideways but makes no progress toward
+    // the winch), or the drum runs out of cable → auto-release with feedback.
+    const closingSpeed = sv.vx * nx + sv.vz * nz; // > 0 while the gap to the truck is shrinking (n points hook → anchor)
+    const stalled = !atBumper && pullForce >= maxLineForce * 0.98 && closingSpeed < 0.15;
+    if (stalled) this.winchOverloadTimer += dt;
+    else this.winchOverloadTimer = Math.max(0, this.winchOverloadTimer - dt * 2.5);
+    if (this.winchOverloadTimer > 2.4 || dist > this.stats.winchMaxLen + 1.5) {
+      this.overloadDetach(sv, world);
+      return;
+    }
+
+    // While the line is taut the truck cannot outrun what the winch / towed vehicle can follow:
+    // starting a heavy tow feels heavy and the truck never slingshots the van.
+    const taut = stretch > 0.02 || this.winchReeling;
+    if (taut) {
+      const vanTerminal = Math.max(0.4, (maxLineForce - breakaway) / sv.weight / RescueSimulation.WINCH_DAMP_LAMBDA);
+      const towLimit = Math.min(vanTerminal, vanSpeed + 0.55) + 0.05;
+      // The cable snapping taut brakes the truck hard (≤ 30 m/s²) down to what the load can follow —
+      // never an instant teleport, but the throttle can no longer out-muscle the winch line.
+      const brakeStep = 30 * dt;
+      if (this.forwardSpeed > towLimit) this.forwardSpeed = Math.max(towLimit, this.forwardSpeed - brakeStep);
+      else if (this.forwardSpeed < -towLimit) this.forwardSpeed = Math.min(-towLimit, this.forwardSpeed + brakeStep);
+    }
+
+    if (pullForce > breakaway) {
+      const netPull = pullForce - breakaway;
       const accel = netPull / sv.weight;
       sv.vx += nx * accel * dt;
       sv.vz += nz * accel * dt;
       // Gradually pull free from snowdrift
-      sv.stuckDepth = Math.max(0.05, sv.stuckDepth - dt * 0.35 * (pullForce / Math.max(1, snowHold)));
+      sv.stuckDepth = Math.max(0.05, sv.stuckDepth - dt * 0.22 * strapBoost * (pullForce / Math.max(1, snowHold)));
 
       // Light reaction drag on towing truck
       this.forwardSpeed *= Math.max(0.86, 1 - 0.14 * this.winchTension * dt);
 
-      if (Math.hypot(sv.vx, sv.vz) > 0.8 && Math.random() < 0.35) {
+      if (vanSpeed > 0.8 && Math.random() < 0.35) {
         particles.emitSpray(sv.x, svY - 0.3, sv.z, -nx, -nz, 1, 3.0);
       }
     }
@@ -588,31 +1151,43 @@ export class RescueSimulation {
     sv.x += sv.vx * dt;
     sv.z += sv.vz * dt;
 
-    // Gradually align yaw toward pull direction
-    const svSpd = Math.hypot(sv.vx, sv.vz);
-    if (svSpd > 0.45) {
-      const targetYaw = Math.atan2(nx, nz);
-      let diff = targetYaw - sv.yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      sv.yaw += diff * Math.min(1, dt * 2.2);
+    // The towed vehicle collides with buildings/trees and the valley boundary just like the truck
+    this.resolveVanStaticCollisions(sv, world);
+
+    // Keep the towed vehicle from clipping through the truck body (bumper contact)
+    if (sep < bodyR && sep > 0.01) {
+      const push = bodyR - sep;
+      const ux = sepX / sep;
+      const uz = sepZ / sep;
+      sv.x -= ux * push;
+      sv.z -= uz * push;
+      const approaching = sv.vx * ux + sv.vz * uz;
+      if (approaching > 0) {
+        sv.vx -= approaching * ux;
+        sv.vz -= approaching * uz;
+      }
     }
 
-    // Keep vehicle from clipping straight through player
-    const sep = Math.hypot(this.position.x - sv.x, this.position.z - sv.z);
-    if (sep < 3.6 && sep > 0.01) {
-      const push = 3.6 - sep;
-      sv.x -= ((this.position.x - sv.x) / sep) * push;
-      sv.z -= ((this.position.z - sv.z) / sep) * push;
+    // Gradually align yaw toward pull direction
+    let pullYawDiff = Math.atan2(nx, nz) - sv.yaw;
+    while (pullYawDiff > Math.PI) pullYawDiff -= Math.PI * 2;
+    while (pullYawDiff < -Math.PI) pullYawDiff += Math.PI * 2;
+    if (vanSpeed > 0.45) {
+      sv.yaw += pullYawDiff * Math.min(1, dt * 2.2);
     }
+    // v9 P4: front wheels steer toward the pull direction + chassis load for the visual rig
+    sv.steerTow = THREE.MathUtils.clamp(pullYawDiff, -0.5, 0.5);
+    sv.pullTension = this.winchTension;
 
     // Update 3D mesh
     sv.group.position.set(sv.x, world.groundHeightAt(sv.x, sv.z), sv.z);
     sv.group.rotation.y = sv.yaw;
     sv.group.rotation.z = 0.1 * sv.stuckDepth;
 
-    // Update sagging steel winch cable
-    world.updateWinchVisual(true, anchorX, anchorY, anchorZ, svFrontX, svY, svFrontZ, this.winchTension);
+    // Update sagging steel winch cable (recompute hook point after collision resolution)
+    const hookX = sv.x + Math.sin(sv.yaw) * 1.6;
+    const hookZ = sv.z + Math.cos(sv.yaw) * 1.6;
+    world.updateWinchVisual(true, anchorX, anchorY, anchorZ, hookX, svY, hookZ, this.winchTension);
 
     // Check if dragged into safe zone
     const safeDist = Math.hypot(sv.x - sv.safeX, sv.z - sv.safeZ);
@@ -620,20 +1195,571 @@ export class RescueSimulation {
       sv.rescued = true;
       sv.safeRing.visible = false;
       sv.group.rotation.z = 0;
+      sv.pullTension = 0;
+      sv.steerTow = 0;
       this.attachedVehicle = null;
       this.winchTension = 0;
+      this.winchReeling = false;
+      this.winchReelSpeed = 0;
+      this.winchSlack = 0;
+      this.winchOverloadTimer = 0;
       world.winchLine.visible = false;
       const bonus = Math.round(90 * this.stats.coinBonusMult);
       this.coinsEarnedInRun += bonus;
       this.onFloatingReward?.(bonus);
       particles.emitBurst(sv.x, world.groundHeightAt(sv.x, sv.z), sv.z, 30);
       soundManager.playRescueChime();
-      this.showBanner(`成功拖救「${sv.label}」！`, 2.6);
+      this.showBanner(this.registerFlowStep(`成功拖救「${sv.label}」！`), 2.8);
     }
   }
 
+  // ------------------------------------------------------------------ on-foot rescue
+  private exitVehicle(world: RescueWorld) {
+    this.onFoot = true;
+    this.alightTimer = 0.62;
+    this.hookProgress = 0;
+    this.hookKind = null;
+    this.cargoProgress = 0;
+    this.cargoKind = null;
+    this.treatActive = false;
+    this.forwardSpeed = 0;
+    this.lateralSpeed = 0;
+    this.footX = this.position.x + Math.cos(this.yaw) * 2.1;
+    this.footZ = this.position.z - Math.sin(this.yaw) * 2.1;
+    this.footYaw = this.yaw;
+    this.footSpeed = 0;
+    this.footMoving = false;
+    this.pushFootOutOfStatics(world);
+    this.currentSurface = world.getSurfaceAt(this.footX, this.footZ);
+    soundManager.playClick();
+    this.showBanner('已下车：可步行救助人员 / 搬运物资 / 车尾挂缆', 2.6);
+  }
+
+  private pushFootOutOfStatics(world: RescueWorld) {
+    const R = 0.42;
+    for (const ob of world.staticObstacles) {
+      let nx = 0;
+      let nz = 0;
+      let minD = 0;
+      if (ob.isBox && ob.halfW && ob.halfD) {
+        const dx = this.footX - ob.x;
+        const dz = this.footZ - ob.z;
+        const cx = THREE.MathUtils.clamp(dx, -ob.halfW, ob.halfW);
+        const cz = THREE.MathUtils.clamp(dz, -ob.halfD, ob.halfD);
+        const ex = dx - cx;
+        const ez = dz - cz;
+        const d = Math.hypot(ex, ez);
+        if (d >= R) continue;
+        if (d > 0.001) {
+          nx = ex / d;
+          nz = ez / d;
+          minD = R - d;
+        } else {
+          const px = ob.halfW - Math.abs(dx);
+          const pz = ob.halfD - Math.abs(dz);
+          if (px < pz) {
+            nx = Math.sign(dx) || 1;
+            minD = px + R;
+          } else {
+            nz = Math.sign(dz) || 1;
+            minD = pz + R;
+          }
+        }
+      } else {
+        const dx = this.footX - ob.x;
+        const dz = this.footZ - ob.z;
+        const d = Math.hypot(dx, dz);
+        const rr = (ob.radius || 0) + R;
+        if (d >= rr) continue;
+        nx = d > 0.001 ? dx / d : 1;
+        nz = d > 0.001 ? dz / d : 0;
+        minD = rr - d;
+      }
+      this.footX += nx * minD;
+      this.footZ += nz * minD;
+    }
+  }
+
+  private enterVehicle(world: RescueWorld) {
+    this.onFoot = false;
+    this.alightTimer = 0;
+    this.treatActive = false;
+    this.cargoProgress = 0;
+    this.cargoKind = null;
+    this.footMoving = false;
+    this.footSpeed = 0;
+    let boarded = 0;
+    for (const sp of world.strandedPeople) {
+      if (sp.state === 'following' && this.passengers < this.stats.def.passengerCapacity) {
+        const d = Math.hypot(sp.x - this.position.x, sp.z - this.position.z);
+        if (d <= 18) {
+          sp.state = 'aboard';
+          sp.group.visible = false;
+          // A carried casualty boarded straight from the stretcher: drop the carry state cleanly
+          if (sp.carried) {
+            sp.carried = false;
+            const rot = sp.group.rotation as { set?: (x: number, y: number, z: number) => void; x?: number; y?: number; z?: number };
+            if (typeof rot.set === 'function') rot.set(0, 0, 0);
+            else { rot.x = 0; rot.y = 0; rot.z = 0; }
+          }
+          this.passengers++;
+          boarded++;
+        }
+      } else if (sp.state === 'following') {
+        // Not enough seats: wait next to the vehicle
+        this.showBanner(`载员已满（${this.stats.def.passengerCapacity} 人），需要先送达一批`, 2.6);
+      }
+    }
+    // Back in the cab the mechanic is never carrying a stretcher anymore
+    this.carriedPersonId = null;
+    if (boarded > 0) soundManager.playRescueChime();
+    else soundManager.playClick();
+    this.showBanner(boarded > 0 ? `已带上 ${boarded} 名获救人员，开车送往绿色安全区！` : '已上车，继续驾驶', 2.2);
+  }
+
+  private stepOnFoot(
+    dt: number,
+    input: DrivingInput,
+    world: RescueWorld,
+    particles: SnowParticleSystem
+  ): ContextAction {
+    // Pressing the exit button again gets back in when close enough
+    if (input.exitJustPressed) {
+      const dVeh = Math.hypot(this.footX - this.position.x, this.footZ - this.position.z);
+      if (dVeh <= 3.4) {
+        this.enterVehicle(world);
+        return this.computeContextAction(world);
+      }
+    }
+
+    this.treatActive = false;
+    const surface = world.getSurfaceAt(this.footX, this.footZ);
+    let walkMax = 3.7;
+    if (surface === 'deep_snow') walkMax *= 0.42;
+    else if (surface === 'snow') walkMax *= 0.84;
+    else if (surface === 'ice') walkMax *= 0.72;
+
+    this.footYaw += input.steer * 3.1 * dt;
+    const moveCmd = input.throttle - input.brake;
+    const targetSpeed = moveCmd > 0.05 ? walkMax * input.throttle : moveCmd < -0.05 ? -walkMax * 0.55 * input.brake : 0;
+    this.footSpeed = THREE.MathUtils.damp(this.footSpeed, targetSpeed, 9, dt);
+
+    const fx = Math.sin(this.footYaw);
+    const fz = Math.cos(this.footYaw);
+    const nx = this.footX + fx * this.footSpeed * dt;
+    const nz = this.footZ + fz * this.footSpeed * dt;
+    const moved = Math.hypot(nx - this.footX, nz - this.footZ);
+    this.footX = nx;
+    this.footZ = nz;
+
+    // Crowd separation against the parked vehicle
+    const dvx = this.footX - this.position.x;
+    const dvz = this.footZ - this.position.z;
+    const dv = Math.hypot(dvx, dvz);
+    if (dv < 2.0 && dv > 0.001) {
+      this.footX = this.position.x + (dvx / dv) * 2.0;
+      this.footZ = this.position.z + (dvz / dv) * 2.0;
+    }
+
+    const r = Math.hypot(this.footX, this.footZ);
+    if (r > 72) {
+      this.footX *= 72 / r;
+      this.footZ *= 72 / r;
+    }
+    this.pushFootOutOfStatics(world);
+    this.footDistance += moved;
+    this.footMoving = moved > 0.003;
+
+    // Footprints in the snow
+    if (this.footMoving) {
+      this.trackAccum += moved;
+      if (this.trackAccum >= 0.6) {
+        this.trackAccum = 0;
+        world.markTireTracks(this.footX, this.footZ, this.footYaw, 0.2, 0.14, surface === 'ice');
+      }
+    }
+
+    // Rescued people follow the mechanic through the snow
+    const rear = this.getHookAnchor();
+    for (const sp of world.strandedPeople) {
+      if (sp.state !== 'following') continue;
+      if (sp.carried) {
+        // Severe casualty rides on the stretcher right behind the mechanic
+        sp.x = this.footX - Math.sin(this.footYaw) * 0.95;
+        sp.z = this.footZ - Math.cos(this.footYaw) * 0.95;
+        sp.group.position.set(sp.x, world.groundHeightAt(sp.x, sp.z) + 0.42, sp.z);
+        const rot = sp.group.rotation as { x: number; y: number; z: number; order?: string; set?: (x: number, y: number, z: number, o: string) => void };
+        if (typeof rot.set === 'function') rot.set(-Math.PI / 2 * 0.88, this.footYaw, 0, 'YXZ');
+        else { rot.x = -Math.PI / 2 * 0.88; rot.y = this.footYaw; }
+        // At the vehicle tail the stretcher is loaded automatically
+        if (Math.hypot(this.footX - rear.x, this.footZ - rear.z) <= 3.3) {
+          if (this.passengers < this.stats.def.passengerCapacity) {
+            sp.state = 'aboard';
+            sp.carried = false;
+            sp.group.visible = false;
+            this.passengers++;
+            this.carriedPersonId = null;
+            soundManager.playRescueChime();
+            this.showBanner(`伤员「${sp.label}」已抬上车，开车送往安全区！`, 2.6);
+          } else if (input.actionJustPressed) {
+            this.showBanner(`载员已满（${this.stats.def.passengerCapacity} 人），需要先送达一批`, 2.4);
+          }
+        }
+        continue;
+      }
+      const dx = this.footX - sp.x;
+      const dz = this.footZ - sp.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1.7) {
+        const step = Math.min(d - 1.5, 4.6 * dt);
+        sp.x += (dx / d) * step;
+        sp.z += (dz / d) * step;
+      }
+      sp.group.position.set(sp.x, world.groundHeightAt(sp.x, sp.z), sp.z);
+      const rot = sp.group.rotation as { x?: number; y: number; z?: number; set?: (x: number, y: number, z: number) => void };
+      if (typeof rot.set === 'function') rot.set(0, Math.atan2(dx, dz), 0);
+      else rot.y = Math.atan2(dx, dz);
+    }
+
+    const action = this.computeContextAction(world);
+
+    // --- v9 P3 A-plan: hook / unhook the winch on foot at the vehicle tail (hold 1.2 s → AttachHook clip)
+    if ((action.kind === 'attach_winch' || action.kind === 'detach_winch') && action.targetId) {
+      if (!input.actionHeld) this.hookArmed = true;
+      if (action.kind === 'attach_winch' && action.active === false) {
+        this.hookProgress = 0;
+        this.hookKind = null;
+        if (input.actionJustPressed) {
+          const sv = world.strandedVehicles.find((v) => v.id === action.targetId);
+          const need = sv ? sv.weight * 1.55 : 0;
+          this.showBanner('牵引力不足：需要 ' + need.toFixed(2) + 't，当前 ' + this.stats.winchForce.toFixed(2) + 't —— 升级液压绞盘或装备重型绞盘', 3.2);
+          soundManager.playFail();
+        }
+      } else if (input.actionHeld && this.hookArmed) {
+        const kind = action.kind === 'detach_winch' ? 'detach' : 'attach';
+        if (this.hookKind !== kind) { this.hookKind = kind; this.hookProgress = 0; }
+        this.hookProgress = Math.min(1, this.hookProgress + dt / 1.2);
+        if (Math.random() < dt * 4) particles.emitSpray(rear.x, world.groundHeightAt(rear.x, rear.z) + 0.5, rear.z, 0, 0, 1, 1.2);
+        if (this.hookProgress >= 1) {
+          if (kind === 'attach') this.completeWinchAttach(action.targetId, world);
+          else this.detachWinch();
+          this.hookProgress = 0;
+          this.hookKind = null;
+          this.hookArmed = false;
+        }
+      } else if (this.hookProgress > 0) {
+        this.hookProgress = Math.max(0, this.hookProgress - dt * 2.2);
+        if (this.hookProgress === 0) this.hookKind = null;
+      }
+    } else if (this.hookProgress > 0) {
+      this.hookProgress = Math.max(0, this.hookProgress - dt * 2.2);
+      if (this.hookProgress === 0) this.hookKind = null;
+    }
+
+    // --- v9 P6: load / unload cargo ON FOOT at the crate or inside the drop-off ring (hold the action key)
+    if ((action.kind === 'pickup_cargo' || action.kind === 'dropoff_cargo') && action.targetId) {
+      if (!input.actionHeld) this.cargoArmed = true;
+      if (action.active === false) {
+        this.cargoProgress = 0;
+        this.cargoKind = null;
+        if (input.actionJustPressed) {
+          soundManager.playFail();
+          this.showBanner(action.subLabel || '先把车开到货点旁再搬运', 2.8);
+        }
+      } else if (input.actionHeld && this.cargoArmed) {
+        const kind: 'load' | 'unload' = action.kind === 'pickup_cargo' ? 'load' : 'unload';
+        if (this.cargoKind !== kind) { this.cargoKind = kind; this.cargoProgress = 0; }
+        this.cargoProgress = Math.min(1, this.cargoProgress + dt / (kind === 'load' ? 1.1 : 1.0));
+        if (Math.random() < dt * 4) {
+          particles.emitSpray(this.footX, world.groundHeightAt(this.footX, this.footZ) + 0.4, this.footZ, 0, 0.4, 1, 1.4);
+        }
+        if (this.cargoProgress >= 1) {
+          if (kind === 'load') this.completeCargoLoad(action.targetId, world, particles);
+          else this.completeCargoUnload(action.targetId, world, particles);
+          this.cargoProgress = 0;
+          this.cargoKind = null;
+          this.cargoArmed = false;
+        }
+      } else if (this.cargoProgress > 0) {
+        this.cargoProgress = Math.max(0, this.cargoProgress - dt * 2.2);
+        if (this.cargoProgress === 0) this.cargoKind = null;
+      }
+    } else if (this.cargoProgress > 0) {
+      this.cargoProgress = Math.max(0, this.cargoProgress - dt * 2.2);
+      if (this.cargoProgress === 0) this.cargoKind = null;
+    }
+
+    // --- v11 P1: stranded-vehicle recovery prep on foot — inspect (tap) then shovel drive-wheel snow (hold 1.5 s)
+    if ((action.kind === 'inspect_vehicle' || action.kind === 'shovel_snow') && action.targetId) {
+      const sv = world.strandedVehicles.find((v) => v.id === action.targetId);
+      if (action.kind === 'inspect_vehicle') {
+        this.shovelProgress = 0;
+        this.shovelKind = null;
+        if (input.actionJustPressed && sv) {
+          sv.diagnosed = true;
+          soundManager.playObjectivePing?.();
+          this.showBanner(`检查结果：${sv.label} 陷雪 ${Math.round(sv.stuckDepth * 100)}% · 先清理驱动轮积雪再挂缆`, 2.8);
+        }
+      } else if (sv) {
+        if (!input.actionHeld) this.shovelArmed = true;
+        if (input.actionHeld && this.shovelArmed) {
+          if (this.shovelKind !== 'shovel') { this.shovelKind = 'shovel'; this.shovelProgress = 0; }
+          this.shovelProgress = Math.min(1, this.shovelProgress + dt / 1.5);
+          if (Math.random() < dt * 5) {
+            particles.emitSpray(sv.x, world.groundHeightAt(sv.x, sv.z) + 0.4, sv.z, 0, 0.8, 2, 1.6);
+          }
+          if (this.shovelProgress >= 1) {
+            sv.prepared = true;
+            sv.stuckDepth = Math.max(0.05, sv.stuckDepth * 0.75);
+            this.shovelProgress = 0;
+            this.shovelKind = null;
+            this.shovelArmed = false;
+            particles.emitBurst(sv.x, world.groundHeightAt(sv.x, sv.z) + 0.3, sv.z, 14);
+            soundManager.playMoundPop();
+            this.showBanner(`已清理「${sv.label}」驱动轮积雪：脱困阻力 −25%，去车尾挂缆`, 2.8);
+          }
+        } else if (this.shovelProgress > 0) {
+          this.shovelProgress = Math.max(0, this.shovelProgress - dt * 2.2);
+          if (this.shovelProgress === 0) this.shovelKind = null;
+        }
+      }
+    } else if (this.shovelProgress > 0) {
+      this.shovelProgress = Math.max(0, this.shovelProgress - dt * 2.2);
+      if (this.shovelProgress === 0) this.shovelKind = null;
+    }
+
+    if (action.kind === 'treat_person' && action.targetId) {
+      if (action.active === false) {
+        if (input.actionJustPressed) {
+          soundManager.playFail();
+          this.showBanner('重伤员需要装备「急救医疗包」才能救治', 2.6);
+        }
+      } else if (input.actionHeld) {
+        const sp = world.strandedPeople.find((p) => p.id === action.targetId);
+        if (sp && sp.state === 'waiting') {
+          this.treatActive = true;
+          const baseTime = sp.severity === 'severe' ? 4.2 : 2.2;
+          sp.treatment = Math.min(1, sp.treatment + (dt / baseTime) * this.stats.rescueSpeedMult);
+          // v11 P1 — stage 1 of the hold: condition assessment (first 20 %) → reveals the right rescue method
+          if (!sp.assessed && sp.treatment >= 0.2) {
+            sp.assessed = true;
+            soundManager.playObjectivePing?.();
+            this.showBanner(
+              sp.severity === 'severe'
+                ? `检查结果：${sp.label} 重伤失温 —— 继续急救稳定，再用担架转运`
+                : `检查结果：${sp.label} 轻度失温/扭伤 —— 可搀扶随行，带到车尾上车`,
+              2.8
+            );
+          }
+          if (Math.random() < dt * 6) {
+            particles.emitSpray(sp.x, world.groundHeightAt(sp.x, sp.z) + 0.8, sp.z, 0, 0.6, 2, 1.8);
+          }
+          if (this.elapsedSec - this.treatSoundT > 0.85) {
+            this.treatSoundT = this.elapsedSec;
+            soundManager.playClick();
+          }
+          if (sp.treatment >= 1) {
+            sp.state = 'following';
+            sp.beaconRing.visible = false;
+            sp.safeRing.visible = true;
+            soundManager.playRescueChime();
+            if (sp.severity === 'severe') {
+              // Severe casualties cannot walk: they are carried on the stretcher to the vehicle tail
+              sp.carried = true;
+              this.carriedPersonId = sp.id;
+              this.showBanner(this.registerFlowStep(`「${sp.label}」已完成急救：用担架抬到车尾自动装车！`), 3.0);
+            } else {
+              this.showBanner(this.registerFlowStep(`「${sp.label}」已获救，带回车上！`), 2.8);
+            }
+          }
+        }
+      }
+    }
+
+    soundManager.updateContinuous({
+      vehicleId: this.stats.def.id,
+      speedRatio: 0,
+      throttle: 0,
+      isPlowing: false,
+      slipIntensity: 0,
+      winchReeling: false,
+      winchTension: 0,
+    });
+
+    return this.computeContextAction(world);
+  }
+
   private computeContextAction(world: RescueWorld): ContextAction {
+    if (this.onFoot) {
+      // A-plan: winch hook / unhook only on foot within 2.8 m of the vehicle tail anchor (hold 1.2 s)
+      const rear = this.getHookAnchor();
+      const dRear = Math.hypot(this.footX - rear.x, this.footZ - rear.z);
+      if (dRear <= 2.8) {
+        if (this.attachedVehicle) {
+          return {
+            kind: 'detach_winch',
+            label: '解开绞盘',
+            subLabel: `按住动作键 1.2 秒解缆 (${Math.round(this.hookProgress * 100)}%)`,
+            progress: this.hookProgress,
+            active: true,
+            targetId: this.attachedVehicle.id,
+          };
+        }
+        let best: ActiveStrandedVehicle | null = null;
+        let bestCable = Infinity;
+        let bestCenter = 0;
+        for (const sv of world.strandedVehicles) {
+          if (sv.rescued) continue;
+          const center = Math.hypot(this.footX - sv.x, this.footZ - sv.z);
+          const hookX = sv.x + Math.sin(sv.yaw) * 1.6;
+          const hookZ = sv.z + Math.cos(sv.yaw) * 1.6;
+          const cable = Math.hypot(rear.x - hookX, rear.z - hookZ);
+          if (cable <= this.stats.winchMaxLen + 0.4 && cable < bestCable) {
+            best = sv; bestCable = cable; bestCenter = center;
+          }
+        }
+        if (best) {
+          const needForce = best.weight * 1.55;
+          if (this.stats.winchForce + 0.01 < needForce) {
+            return {
+              kind: 'attach_winch',
+              label: '牵引力不足',
+              subLabel: `${best.label} 需 ${needForce.toFixed(2)}t / 当前 ${this.stats.winchForce.toFixed(2)}t`,
+              active: false,
+              targetId: best.id,
+            };
+          }
+          return {
+            kind: 'attach_winch',
+            label: '挂上绞盘',
+            subLabel: `${best.label} · 按住动作键 1.2 秒挂缆 (${Math.round(this.hookProgress * 100)}%)`,
+            progress: this.hookProgress,
+            active: true,
+            targetId: best.id,
+          };
+        }
+      }
+      // v9 P6 — cargo handling on foot: drop off inside the green ring / load at the crate (hold action key)
+      {
+        for (const c of world.cargos) {
+          if (c.state !== 'loaded') continue;
+          const dZone = Math.hypot(this.footX - c.dropoffX, this.footZ - c.dropoffZ);
+          if (dZone <= Math.max(2.8, c.radius)) {
+            const dTruck = Math.hypot(this.position.x - c.dropoffX, this.position.z - c.dropoffZ);
+            if (dTruck > c.radius + 3.5) {
+              return { kind: 'dropoff_cargo', label: '搬运物资', subLabel: '把车开进卸货绿圈，再下车卸货', active: false, targetId: c.id };
+            }
+            return {
+              kind: 'dropoff_cargo',
+              label: '卸下物资',
+              subLabel: `${c.label} · 按住动作键卸货 (${Math.round(this.cargoProgress * 100)}%)`,
+              progress: this.cargoProgress,
+              active: true,
+              targetId: c.id,
+            };
+          }
+        }
+        for (const c of world.cargos) {
+          if (c.state !== 'waiting') continue;
+          const dCrate = Math.hypot(this.footX - c.pickupX, this.footZ - c.pickupZ);
+          if (dCrate <= 3.2) {
+            if (this.cargoLoaded >= this.stats.def.cargoCapacity) {
+              return { kind: 'pickup_cargo', label: '货厢已满', subLabel: '先送达一批物资再回来装', active: false, targetId: c.id };
+            }
+            const dTruck = Math.hypot(this.position.x - c.pickupX, this.position.z - c.pickupZ);
+            if (dTruck > c.radius + 3.5) {
+              return { kind: 'pickup_cargo', label: '搬运物资', subLabel: '把车开到货箱旁，再搬上车', active: false, targetId: c.id };
+            }
+            return {
+              kind: 'pickup_cargo',
+              label: '搬运物资',
+              subLabel: `${c.label} · 按住动作键装车 (${Math.round(this.cargoProgress * 100)}%)`,
+              progress: this.cargoProgress,
+              active: true,
+              targetId: c.id,
+            };
+          }
+        }
+      }
+      // v9 P6: a waiting casualty right next to the truck takes priority over the 上车 prompt —
+      // otherwise a person stranded beside the park spot (e.g. L16 researcher 2 m from the drop-off ring)
+      // could never be treated while the mechanic is closer than 3.2 m to the cab. After treatment the
+      // person switches to 'following' and the prompt falls through to 上车 (board).
+      let near: ActiveStrandedPerson | null = null;
+      let nd = 2.7;
+      for (const sp of world.strandedPeople) {
+        if (sp.state !== 'waiting') continue;
+        const d = Math.hypot(this.footX - sp.x, this.footZ - sp.z);
+        if (d <= nd) { nd = d; near = sp; }
+      }
+      if (near) {
+        const needsMed = near.severity === 'severe' && !this.stats.equipped.includes('medical_kit');
+        const pct = Math.round(near.treatment * 100);
+        if (needsMed) {
+          return { kind: 'treat_person', label: '需要急救包', subLabel: '重伤员需要装备「急救医疗包」', progress: near.treatment, active: false, targetId: near.id };
+        }
+        // v11 P1 — step 1 of the person flow: 检查伤情 (first 20 % of the hold). Step 2 depends on the
+        // assessed condition: mild → 搀扶随行, severe → 急救稳定后担架转运.
+        if (!near.assessed) {
+          return {
+            kind: 'treat_person',
+            label: '检查伤情',
+            subLabel: `${near.label} · 按住动作键检查状态 (${pct}%)`,
+            progress: near.treatment,
+            active: true,
+            targetId: near.id,
+          };
+        }
+        return {
+          kind: 'treat_person',
+          label: near.severity === 'severe' ? '急救重伤员' : '救助受困人员',
+          subLabel: `${near.label} · 按住动作键${near.severity === 'severe' ? '急救稳定（后担架转运）' : '搀扶随行'} (${pct}%)`,
+          progress: near.treatment,
+          active: true,
+          targetId: near.id,
+        };
+      }
+      // v11 P1 — stranded-vehicle recovery flow, on foot near the vehicle: 检查（轻点）→ 清理驱动轮积雪（按住）
+      if (!this.attachedVehicle) {
+        for (const sv of world.strandedVehicles) {
+          if (sv.rescued) continue;
+          const dS = Math.hypot(this.footX - sv.x, this.footZ - sv.z);
+          if (dS <= 4.2) {
+            if (!sv.diagnosed) {
+              return { kind: 'inspect_vehicle', label: '检查被困车辆', subLabel: `${sv.label} · 轻点动作键查看陷雪情况`, active: true, targetId: sv.id };
+            }
+            if (!sv.prepared) {
+              return {
+                kind: 'shovel_snow',
+                label: '清理车轮积雪',
+                subLabel: `${sv.label} · 按住动作键铲开驱动轮积雪 (${Math.round(this.shovelProgress * 100)}%)`,
+                progress: this.shovelProgress,
+                active: true,
+                targetId: sv.id,
+              };
+            }
+          }
+        }
+      }
+      const dVeh = Math.hypot(this.footX - this.position.x, this.footZ - this.position.z);
+      if (dVeh <= 3.2) {
+        return { kind: 'enter_vehicle', label: '上车', subLabel: '回到驾驶座' };
+      }
+      return { kind: 'none', label: '步行搜救中', subLabel: '靠近受困人员后按住动作键' };
+    }
     // 1. Currently towing?
+    if (this.rollover) {
+      const left = Math.max(0, RescueSimulation.FLIP_RECOVER_SEC - this.rolloverRecoverTimer);
+      const mm = Math.floor(left / 60);
+      const ss = String(Math.floor(left % 60)).padStart(2, '0');
+      return {
+        kind: 'reel_winch',
+        label: '绞盘翻正',
+        subLabel: `按住动作键收缆翻正 · 剩余 ${mm}:${ss} (${Math.round(this.flipProgress * 100)}%)`,
+        progress: this.flipProgress,
+        active: true,
+      };
+    }
     if (this.attachedVehicle) {
       return {
         kind: 'reel_winch',
@@ -645,17 +1771,22 @@ export class RescueSimulation {
       };
     }
 
-    // 2. Near stranded vehicle to attach winch?
-    for (const sv of world.strandedVehicles) {
-      if (sv.rescued) continue;
-      const d = Math.hypot(this.position.x - sv.x, this.position.z - sv.z);
-      if (d <= this.stats.winchMaxLen) {
-        return {
-          kind: 'attach_winch',
-          label: '连接绞盘',
-          subLabel: `${sv.label} (${Math.round(d)}m)`,
-          targetId: sv.id,
-        };
+    // 2. (v9 P3 A-plan) Winch hooking now happens ON FOOT at the tail — in the cab you only drive or reel.
+    //    Hint when a stranded vehicle is within cable reach from the rear anchor.
+    {
+      const anchor = this.getHookAnchor();
+      for (const sv of world.strandedVehicles) {
+        if (sv.rescued) continue;
+        const hookX = sv.x + Math.sin(sv.yaw) * 1.6;
+        const hookZ = sv.z + Math.cos(sv.yaw) * 1.6;
+        if (Math.hypot(anchor.x - hookX, anchor.z - hookZ) <= this.stats.winchMaxLen + 0.4) {
+          return {
+            kind: 'none',
+            label: '可挂缆',
+            subLabel: `停车后点「下车」，走到车尾按住动作键挂缆（${sv.label}）`,
+            targetId: sv.id,
+          };
+        }
       }
     }
 
@@ -675,23 +1806,8 @@ export class RescueSimulation {
       }
     }
 
-    // 4. Pick up stranded person?
-    if (this.passengers < this.stats.def.passengerCapacity) {
-      for (const sp of world.strandedPeople) {
-        if (sp.state !== 'waiting') continue;
-        const d = Math.hypot(this.position.x - sp.x, this.position.z - sp.z);
-        if (d <= 6.2) {
-          return {
-            kind: 'rescue_person',
-            label: '救援上车',
-            subLabel: sp.label,
-            targetId: sp.id,
-          };
-        }
-      }
-    }
-
-    // 5. Drop off cargo?
+    // 4. (v9 P6) Cargo drop-off hint comes BEFORE the person-nearby hint: when the loaded truck is parked
+    //    inside the drop-off ring right next to a casualty (L16), the cab should explain what to do with the cargo first.
     if (this.cargoLoaded > 0) {
       for (const c of world.cargos) {
         if (c.state !== 'loaded') continue;
@@ -699,15 +1815,33 @@ export class RescueSimulation {
         if (d <= c.radius + 1.5) {
           return {
             kind: 'dropoff_cargo',
-            label: '卸载物资',
-            subLabel: c.label,
+            label: '卸货区',
+            subLabel: '停车 → 下车走到绿圈内按住动作键卸货',
+            active: false,
             targetId: c.id,
           };
         }
       }
     }
 
-    // 6. Pick up cargo?
+    // 4b. Stranded person nearby? Stop, get out and rescue on foot
+    for (const sp of world.strandedPeople) {
+      if (sp.state !== 'waiting') continue;
+      const d = Math.hypot(this.position.x - sp.x, this.position.z - sp.z);
+      if (d <= 8.0) {
+        return {
+          kind: 'none',
+          label: '发现受困人员',
+          subLabel: '停车后点「下车」，步行靠近按住动作键救助',
+          targetId: sp.id,
+        };
+      }
+    }
+
+    // 5. Cargo pick-up is an ON-FOOT job since v9 P6 (never an instant in-cab transfer).
+    //    In the cab we only show a hint; stop, press 「下车」, walk up and hold the action key.
+
+    // 6. Pick up cargo? (hint only — on foot at the crate)
     if (this.cargoLoaded < this.stats.def.cargoCapacity) {
       for (const c of world.cargos) {
         if (c.state !== 'waiting') continue;
@@ -715,12 +1849,24 @@ export class RescueSimulation {
         if (d <= c.radius + 1.5) {
           return {
             kind: 'pickup_cargo',
-            label: '装载物资',
-            subLabel: c.label,
+            label: '物资装车点',
+            subLabel: '停车 → 下车走到货箱旁按住动作键装车',
+            active: false,
             targetId: c.id,
           };
         }
       }
+    }
+
+    // 6.5 Field repair (requires repair kit, stationary)
+    if (this.repairsLeft > 0 && this.health < this.maxHealth * 0.94 && Math.abs(this.forwardSpeed) < 0.9 && !this.attachedVehicle) {
+      return {
+        kind: 'use_repair',
+        label: '抢修车辆',
+        subLabel: `按住维修 · 剩余 ${this.repairsLeft} 次 (${Math.round(this.repairProgress * 100)}%)`,
+        progress: this.repairProgress,
+        active: true,
+      };
     }
 
     // 7. Clear road obstacle?
@@ -731,7 +1877,7 @@ export class RescueSimulation {
         return {
           kind: 'clear_obstacle',
           label: '清理障碍',
-          subLabel: `${ob.label} (${Math.round(ob.progress * 100)}%)`,
+          subLabel: `${ob.label} · ${ob.kind === 'snow_wall' ? '铲雪车高效' : ob.kind === 'fallen_tree' ? '拖车/履带车高效' : '按住清理'} (${Math.round(ob.progress * 100)}%)`,
           progress: ob.progress,
           targetId: ob.id,
         };
@@ -751,6 +1897,77 @@ export class RescueSimulation {
     return { kind: 'none', label: '工具待命', subLabel: '靠近目标触发' };
   }
 
+  /**
+   * v9 P6 — multi-target rescue pacing.
+   * Every rescue milestone (cargo load/unload, treat, person delivered, vehicle towed, obstacle, mound)
+   * registers here. Completing the next milestone within FLOW_WINDOW seconds extends the chain and pays
+   * a rhythm bonus (+10 + 10×chain coins). Returns the banner text (with the chain suffix when chained).
+   */
+  private registerFlowStep(label: string): string {
+    const quick = this.lastFlowAt >= 0 && this.elapsedSec - this.lastFlowAt <= RescueSimulation.FLOW_WINDOW;
+    this.flowChain = quick ? this.flowChain + 1 : 1;
+    this.lastFlowAt = this.elapsedSec;
+    this.flowChainTimer = RescueSimulation.FLOW_WINDOW;
+    if (this.flowChain > this.flowChainMax) this.flowChainMax = this.flowChain;
+    if (this.flowChain >= 2) {
+      const bonus = Math.round((10 + 10 * this.flowChain) * this.stats.coinBonusMult);
+      this.coinsEarnedInRun += bonus;
+      this.onFloatingReward?.(bonus);
+      return `${label} 连续救援×${this.flowChain} 节奏加成+${bonus}`;
+    }
+    return label;
+  }
+
+  /** v9 P6 on-foot cargo load completed after the hold timer. */
+  private completeCargoLoad(targetId: string, world: RescueWorld, particles: SnowParticleSystem) {
+    const c = world.cargos.find((x) => x.id === targetId);
+    if (!c || c.state !== 'waiting') return;
+    if (this.cargoLoaded >= this.stats.def.cargoCapacity) {
+      soundManager.playFail();
+      this.showBanner(`货厢已满（${this.stats.def.cargoCapacity} 批），先送达一批再回来装`, 2.4);
+      return;
+    }
+    c.state = 'loaded';
+    c.pickupGroup.visible = false;
+    c.dropoffRing.visible = true;
+    this.cargoLoaded++;
+    particles.emitSpray(c.pickupX, world.groundHeightAt(c.pickupX, c.pickupZ) + 1.0, c.pickupZ, 0, 0.8, 1.5, 2.2);
+    soundManager.playCargoThud();
+    this.showBanner(this.registerFlowStep(`已把「${c.label}」搬上车，前往绿色卸货点！`), 2.8);
+  }
+
+  /** v9 P6 on-foot cargo unload completed after the hold timer. */
+  private completeCargoUnload(targetId: string, world: RescueWorld, particles: SnowParticleSystem) {
+    const c = world.cargos.find((x) => x.id === targetId);
+    if (!c || c.state !== 'loaded') return;
+    c.state = 'delivered';
+    c.dropoffRing.visible = false;
+    this.cargoLoaded = Math.max(0, this.cargoLoaded - 1);
+    const bonus = Math.round(65 * this.stats.coinBonusMult);
+    this.coinsEarnedInRun += bonus;
+    this.onFloatingReward?.(bonus);
+    particles.emitBurst(c.dropoffX, world.groundHeightAt(c.dropoffX, c.dropoffZ), c.dropoffZ, 24);
+    soundManager.playCargoThud();
+    soundManager.playCoin();
+    this.showBanner(this.registerFlowStep(`已送达「${c.label}」！`), 2.6);
+  }
+
+  /** A-plan winch hook completed (1.2 s hold at the tail): bind cable from the REAL anchor→hook span. */
+  private completeWinchAttach(targetId: string, world: RescueWorld) {
+    const sv = world.strandedVehicles.find((v) => v.id === targetId);
+    if (!sv) return;
+    this.attachedVehicle = sv;
+    const anchor = this.getHookAnchor();
+    const hookX = sv.x + Math.sin(sv.yaw) * 1.6;
+    const hookZ = sv.z + Math.cos(sv.yaw) * 1.6;
+    const cableDist = Math.hypot(anchor.x - hookX, anchor.z - hookZ);
+    this.winchRestLength = Math.max(RescueSimulation.WINCH_MIN_REST, Math.min(this.stats.winchMaxLen, cableDist));
+    this.winchOverloadTimer = 0;
+    sv.safeRing.visible = true;
+    soundManager.playWinchAttach();
+    this.showBanner(`已挂钩「${sv.label}」！回到车上按住收紧绞盘并拖至绿圈`, 3.0);
+  }
+
   private handleActionInput(
     dt: number,
     input: DrivingInput,
@@ -758,15 +1975,14 @@ export class RescueSimulation {
     particles: SnowParticleSystem,
     action: ContextAction
   ) {
-    if (action.kind === 'attach_winch' && input.actionJustPressed && action.targetId) {
-      const sv = world.strandedVehicles.find((v) => v.id === action.targetId);
-      if (sv) {
-        this.attachedVehicle = sv;
-        const d = Math.hypot(this.position.x - sv.x, this.position.z - sv.z);
-        this.winchRestLength = Math.max(4.5, Math.min(this.stats.winchMaxLen, d));
-        sv.safeRing.visible = true;
-        soundManager.playWinchAttach();
-        this.showBanner(`已连接「${sv.label}」，按住收紧绞盘并拖动至绿圈！`, 2.8);
+    if (action.kind !== 'use_repair') this.repairProgress = 0;
+
+    if (action.kind === 'attach_winch' && action.active === false) {
+      if (input.actionJustPressed) {
+        const sv = world.strandedVehicles.find((v) => v.id === action.targetId);
+        const need = sv ? sv.weight * 1.55 : 0;
+        this.showBanner('牵引力不足：需要 ' + need.toFixed(2) + 't，当前 ' + this.stats.winchForce.toFixed(2) + 't —— 升级液压绞盘或装备重型绞盘', 3.4);
+        soundManager.playFail();
       }
       return;
     }
@@ -795,37 +2011,16 @@ export class RescueSimulation {
         this.onFloatingReward?.(bonus);
         particles.emitBurst(this.position.x, this.position.y, this.position.z, 24);
         soundManager.playRescueChime();
-        this.showBanner(`已安全送达「${sp.label}」！`, 2.4);
+        this.showBanner(this.registerFlowStep(`已安全送达「${sp.label}」！`), 2.6);
       }
       return;
     }
 
-    if (action.kind === 'pickup_cargo' && (input.actionJustPressed || input.actionHeld) && action.targetId) {
-      const c = world.cargos.find((x) => x.id === action.targetId);
-      if (c && c.state === 'waiting') {
-        c.state = 'loaded';
-        c.pickupGroup.visible = false;
-        c.dropoffRing.visible = true;
-        this.cargoLoaded++;
-        soundManager.playCargoThud();
-        this.showBanner(`已装载「${c.label}」，前往绿色卸货点！`, 2.6);
-      }
-      return;
-    }
-
-    if (action.kind === 'dropoff_cargo' && (input.actionJustPressed || input.actionHeld) && action.targetId) {
-      const c = world.cargos.find((x) => x.id === action.targetId);
-      if (c && c.state === 'loaded') {
-        c.state = 'delivered';
-        c.dropoffRing.visible = false;
-        this.cargoLoaded = Math.max(0, this.cargoLoaded - 1);
-        const bonus = Math.round(65 * this.stats.coinBonusMult);
-        this.coinsEarnedInRun += bonus;
-        this.onFloatingReward?.(bonus);
-        particles.emitBurst(c.dropoffX, world.groundHeightAt(c.dropoffX, c.dropoffZ), c.dropoffZ, 24);
-        soundManager.playCargoThud();
-        soundManager.playCoin();
-        this.showBanner(`已送达「${c.label}」！`, 2.4);
+    if (action.kind === 'pickup_cargo' || action.kind === 'dropoff_cargo') {
+      // v9 P6: cargo is never transferred from the cab — explain the on-foot flow instead
+      if (input.actionJustPressed || input.actionHeld) {
+        this.showBanner(action.subLabel || '停车 → 下车走到物资点按住动作键搬运', 2.8);
+        if (input.actionJustPressed) soundManager.playClick();
       }
       return;
     }
@@ -833,7 +2028,14 @@ export class RescueSimulation {
     if (action.kind === 'clear_obstacle' && input.actionHeld && action.targetId) {
       const ob = world.obstacles.find((x) => x.id === action.targetId);
       if (ob && !ob.cleared) {
-        const rate = (1 / Math.max(0.6, ob.requiredClearTime)) * this.stats.rescueSpeedMult * (this.stats.def.id === 'snowplow' ? 1.25 : 1.0);
+        const vid = this.stats.def.id;
+        const toolMult =
+          ob.kind === 'snow_wall'
+            ? vid === 'snowplow' ? 1.7 : vid === 'tracked_rover' ? 1.0 : 0.7
+            : ob.kind === 'fallen_tree'
+            ? vid === 'tow_truck' || vid === 'tracked_rover' ? 1.5 : 1.0
+            : 1.2;
+        const rate = (1 / Math.max(0.6, ob.requiredClearTime)) * this.stats.rescueSpeedMult * toolMult;
         ob.progress = Math.min(1, ob.progress + rate * dt);
         if (Math.random() < 0.35) {
           particles.emitSpray(ob.x, world.groundHeightAt(ob.x, ob.z) + 0.7, ob.z, 0, 0, 2, 3.5);
@@ -847,8 +2049,21 @@ export class RescueSimulation {
           this.onFloatingReward?.(bonus);
           particles.emitBurst(ob.x, world.groundHeightAt(ob.x, ob.z), ob.z, 26);
           soundManager.playObstacleClear();
-          this.showBanner(`障碍「${ob.label}」已清除！`, 2.0);
+          this.showBanner(this.registerFlowStep(`障碍「${ob.label}」已清除！`), 2.2);
         }
+      }
+      return;
+    }
+
+    if (action.kind === 'use_repair' && input.actionHeld) {
+      this.repairProgress = Math.min(1, this.repairProgress + dt / 2.4);
+      if (Math.random() < dt * 5) particles.emitSpray(this.position.x, this.position.y + 0.9, this.position.z, 0, 0.6, 2, 1.5);
+      if (this.repairProgress >= 1) {
+        this.repairProgress = 0;
+        this.repairsLeft = Math.max(0, this.repairsLeft - 1);
+        this.health = Math.min(this.maxHealth, this.health + this.maxHealth * 0.4);
+        soundManager.playRescueChime();
+        this.showBanner(`车辆已抢修！剩余维修次数：${this.repairsLeft}`, 2.2);
       }
       return;
     }
@@ -863,27 +2078,6 @@ export class RescueSimulation {
       particles.emitBurst(fx, this.position.y + 0.4, fz, 26);
       soundManager.playMoundPop();
       this.onHitFeedback?.(0.25);
-    }
-  }
-
-  private handleServiceStations(dt: number) {
-    this.serviceTickAccum += dt;
-    const dGas = Math.hypot(this.position.x - WORLD_LANDMARKS.gas.x, this.position.z - WORLD_LANDMARKS.gas.z);
-    if (dGas < WORLD_LANDMARKS.gas.radius && this.fuel < this.fuelCapacity - 0.5) {
-      this.fuel = Math.min(this.fuelCapacity, this.fuel + 38 * dt);
-      if (this.serviceTickAccum >= 0.45) {
-        soundManager.playServiceTick();
-        this.serviceTickAccum = 0;
-      }
-    }
-
-    const dRep = Math.hypot(this.position.x - WORLD_LANDMARKS.repair.x, this.position.z - WORLD_LANDMARKS.repair.z);
-    if (dRep < WORLD_LANDMARKS.repair.radius && this.health < this.maxHealth - 0.5) {
-      this.health = Math.min(this.maxHealth, this.health + 32 * dt);
-      if (this.serviceTickAccum >= 0.45) {
-        soundManager.playServiceTick();
-        this.serviceTickAccum = 0;
-      }
     }
   }
 
@@ -977,36 +2171,41 @@ export class RescueSimulation {
 
     // Fail conditions
     if (this.health <= 0) {
-      this.finish(false, 'destroyed', damagePct);
+      this.finish(false, 'destroyed', damagePct, world);
       return;
     }
     if (this.level.timeLimitSec && this.elapsedSec >= this.level.timeLimitSec) {
-      this.finish(false, 'time_up', damagePct);
-      return;
-    }
-
-    // Out of fuel far from gas station
-    const dGas = Math.hypot(this.position.x - WORLD_LANDMARKS.gas.x, this.position.z - WORLD_LANDMARKS.gas.z);
-    if (this.fuel <= 0.1 && Math.abs(this.forwardSpeed) < 0.2 && dGas > WORLD_LANDMARKS.gas.radius + 1) {
-      this.finish(false, 'out_of_fuel', damagePct);
+      this.finish(false, 'time_up', damagePct, world);
       return;
     }
 
     // Victory condition: all objectives completed
     const objs = this.computeObjectives(world);
     if (objs.length > 0 && objs.every((o) => o.done)) {
-      this.finish(true, undefined, damagePct);
+      this.finish(true, undefined, damagePct, world);
     }
   }
 
-  private finish(success: boolean, failReason: MissionEndSummary['failReason'], damagePct: number) {
+  private finish(success: boolean, failReason: MissionEndSummary['failReason'], damagePct: number, world?: RescueWorld) {
     this.ended = true;
+    this.onFoot = false;
+    let failDetail: string | undefined;
+    let failAdvice: string[] | undefined;
+    if (!success) {
+      const objs = world ? this.computeObjectives(world) : [];
+      const pending = objs.filter((o) => !o.done).map((o) => o.label + ' ' + Math.round(o.current) + '/' + o.target + (o.unit || ''));
+      if (failReason === 'destroyed') failDetail = (this.rollover ? (this.rolloverRecoverTimer >= RescueSimulation.FLIP_RECOVER_SEC ? '车辆翻覆，耐久清零（180 秒内未翻正）' : '车辆翻覆，耐久清零（放弃翻正）') : '车辆耐久耗尽') + (pending.length ? '；未完成：' + pending.join('、') : '');
+      else if (failReason === 'time_up') failDetail = pending.length ? '超时未完成：' + pending.join('、') : '救援超时';
+      else failDetail = pending.length ? '未完成：' + pending.join('、') : '任务失败';
+      failAdvice = getFailureAdvice(this.level, this.saveRef, this.vehicleId);
+    }
     const timeOk = success && this.elapsedSec <= this.level.twoStarTimeSec;
     const damageOk = success && damagePct <= this.level.threeStarMaxDamage;
     const stars = success ? 1 + (timeOk ? 1 : 0) + (damageOk ? 1 : 0) : 0;
 
     const baseCoins = success ? this.level.coinReward + (stars - 1) * 45 : 30;
-    const coinsEarned = Math.round((baseCoins + this.coinsEarnedInRun) * this.stats.coinBonusMult);
+    // in-run bonuses (coinsEarnedInRun) are already scaled by coinBonusMult when granted — don't scale them twice
+    const coinsEarned = Math.round(baseCoins * this.stats.coinBonusMult) + this.coinsEarnedInRun;
     const xpEarned = Math.round((success ? this.level.xpReward + stars * 25 : 20) * this.stats.xpBonusMult);
 
     if (success) soundManager.playVictory();
@@ -1017,6 +2216,8 @@ export class RescueSimulation {
       levelName: this.level.name,
       success,
       failReason,
+      failDetail,
+      failAdvice,
       elapsedSec: Math.round(this.elapsedSec),
       damagePct,
       stars,
@@ -1028,6 +2229,9 @@ export class RescueSimulation {
       coinsEarned,
       xpEarned,
       isFirstClear: false,
+      flowChainMax: this.flowChainMax,
+      stepsDone: world ? this.computeObjectives(world).filter((o) => o.done).length : 0,
+      stepsTotal: world ? this.computeObjectives(world).length : 0,
     });
   }
 
@@ -1067,10 +2271,9 @@ export class RescueSimulation {
   private buildHudSnapshot(world: RescueWorld, contextAction: ContextAction): HudSnapshot {
     const blips: MinimapBlip[] = [
       { x: WORLD_LANDMARKS.base.x, z: WORLD_LANDMARKS.base.z, color: '#38bdf8', kind: 'base' },
-      { x: WORLD_LANDMARKS.gas.x, z: WORLD_LANDMARKS.gas.z, color: '#f59e0b', kind: 'gas' },
-      { x: WORLD_LANDMARKS.repair.x, z: WORLD_LANDMARKS.repair.z, color: '#10b981', kind: 'repair' },
       { x: this.position.x, z: this.position.z, color: '#ffffff', kind: 'player' },
     ];
+    if (this.onFoot) blips.push({ x: this.footX, z: this.footZ, color: '#fde047', kind: 'player' });
 
     world.strandedVehicles.forEach((sv) => {
       if (!sv.rescued) {
@@ -1099,24 +2302,19 @@ export class RescueSimulation {
     let headingDeg: number | null = null;
     let distM: number | null = null;
     if (target) {
-      const dx = target.x - this.position.x;
-      const dz = target.z - this.position.z;
+      const refX = this.onFoot ? this.footX : this.position.x;
+      const refZ = this.onFoot ? this.footZ : this.position.z;
+      const dx = target.x - refX;
+      const dz = target.z - refZ;
       distM = Math.round(Math.hypot(dx, dz));
       headingDeg = (Math.atan2(dx, dz) * 180) / Math.PI;
     }
 
-    // Service proximity hint
-    let serviceHint: HudSnapshot['serviceHint'] = 'none';
-    if (Math.hypot(this.position.x - WORLD_LANDMARKS.gas.x, this.position.z - WORLD_LANDMARKS.gas.z) < WORLD_LANDMARKS.gas.radius) {
-      serviceHint = 'gas';
-    } else if (Math.hypot(this.position.x - WORLD_LANDMARKS.repair.x, this.position.z - WORLD_LANDMARKS.repair.z) < WORLD_LANDMARKS.repair.radius) {
-      serviceHint = 'repair';
-    } else if (Math.hypot(this.position.x - WORLD_LANDMARKS.base.x, this.position.z - WORLD_LANDMARKS.base.z) < WORLD_LANDMARKS.base.radius) {
-      serviceHint = 'base';
-    }
-
     const damagePct = Math.round((1 - this.health / Math.max(1, this.maxHealth)) * 100);
     const speedKmh = Math.round(Math.abs(this.forwardSpeed) * 3.6);
+    const objectives = this.computeObjectives(world);
+    const stepsTotal = objectives.length;
+    const stepsDone = objectives.filter((o) => o.done).length;
     let gear: HudSnapshot['gear'] = 'P';
     if (this.forwardSpeed < -0.5) gear = 'R';
     else if (this.slipIntensity > 0.45 && speedKmh > 12) gear = 'DRIFT';
@@ -1126,7 +2324,6 @@ export class RescueSimulation {
       speedKmh,
       gear,
       surface: this.currentSurface,
-      fuelPct: Math.round((this.fuel / Math.max(1, this.fuelCapacity)) * 100),
       healthPct: Math.round((this.health / Math.max(1, this.maxHealth)) * 100),
       damagePct,
       elapsedSec: Math.round(this.elapsedSec),
@@ -1144,18 +2341,31 @@ export class RescueSimulation {
         : 0,
       winchReeling: this.winchReeling,
       plowLoad: this.plowLoad,
-      objectives: this.computeObjectives(world),
+      objectives,
       contextAction,
       statusBanner: this.statusBanner,
-      serviceHint,
       playerX: this.position.x,
       playerZ: this.position.z,
       playerYaw: this.yaw,
+      onFoot: this.onFoot,
+      footX: this.footX,
+      footZ: this.footZ,
+      repairsLeft: this.repairsLeft,
+      equipped: this.stats.equipped,
       blips,
       headingToTargetDeg: headingDeg,
       distanceToTargetM: distM,
       activeTargetLabel: target?.label || null,
       coinsEarnedInRun: this.coinsEarnedInRun,
+      flowChain: this.flowChain,
+      flowChainMax: this.flowChainMax,
+      flowChainPct: Math.max(0, Math.min(1, this.flowChainTimer / RescueSimulation.FLOW_WINDOW)),
+      stepsDone,
+      stepsTotal,
+      rollover: this.rollover,
+      rolloverTimeLeftSec: this.rollover ? Math.max(0, Math.ceil(RescueSimulation.FLIP_RECOVER_SEC - this.rolloverRecoverTimer)) : 0,
+      flipProgress: this.flipProgress,
+      flipAbandoned: this.flipAbandoned,
     };
   }
 }

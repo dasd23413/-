@@ -18,3 +18,29 @@
     font-family: 'Outfit', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   }
 }
+
+/* Hide horizontal scrollbars on chapter tab strips */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* v11 P4 — Cinematic Snow Rescue UI tokens (single design language across all screens) */
+:root {
+  --sr-bg: #0b1420;
+  --sr-text: #eaf2fa;
+  --sr-dim: rgba(234, 242, 250, 0.62);
+  --sr-faint: rgba(234, 242, 250, 0.38);
+  --sr-line: rgba(255, 255, 255, 0.12);
+  --sr-orange: #ff7a1a;
+  --sr-red: #e5484d;
+  --sr-green: #3dd68c;
+  --sr-amber: #f5b544;
+  --sr-img-radius: 14px;
+}
+.sr-root { color: var(--sr-text); background: var(--sr-bg); }
+.sr-num { font-variant-numeric: tabular-nums; }
+.sr-safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
+.sr-safe-bot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.sr-img { border-radius: var(--sr-img-radius); overflow: hidden; }
+.sr-fade-b { background: linear-gradient(180deg, rgba(11,20,32,0) 0%, rgba(11,20,32,0.72) 58%, rgba(11,20,32,0.96) 100%); }
+.sr-fade-t { background: linear-gradient(180deg, rgba(11,20,32,0.88) 0%, rgba(11,20,32,0) 100%); }
+.sr-fade-all { background: radial-gradient(120% 90% at 50% 40%, rgba(11,20,32,0.15) 0%, rgba(11,20,32,0.86) 100%); }

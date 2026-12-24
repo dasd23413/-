@@ -1,0 +1,56 @@
+{
+  "phase": "v9-p3",
+  "date": "2026-12-22",
+  "staticChecks": {
+    "tsc": "0 errors",
+    "smoke": "ALL TESTS PASSED",
+    "animState": "ALL ANIM-STATE CHECKS PASSED",
+    "rigs": "ALL RIG CHECKS PASSED",
+    "rescueCheck": "RESCUE CHECK PASSED",
+    "mapCheck": "deterministic PASS",
+    "l14Physics": "attached=true, L14 SUMMARY 3 stars",
+    "build": "vite build ok (~1.1 MB)"
+  },
+  "assets": {
+    "characters": ["public/models/characters/rescue_worker.glb", "public/models/characters/stranded_person.glb"],
+    "characterFacts": { "bones": 17, "clips": 13, "trisApprox": 2800 },
+    "equipment": [
+      "equip_heavy_winch", "equip_snow_chains", "equip_tow_strap", "equip_search_light",
+      "equip_repair_kit", "equip_medical_kit", "equip_stretcher"
+    ],
+    "modelLibraryKeys": 17
+  },
+  "e2e": {
+    "L11_rescue": {
+      "result": "救援成功！",
+      "elapsedSec": 56,
+      "stars": 3,
+      "hpPct": 170,
+      "keyFlow": ["clear fallen tree", "alight", "walk to severe casualty", "hold Treat", "CarryWalk with stretcher", "auto-load at tailgate (pax=1, carried=null)", "re-enter", "Treat light casualty", "follow Walk", "re-enter (pax=2)", "4 waypoints to safe zone", "tap action x2 dropoff"],
+      "screenshots": 16,
+      "video": "docs/videos/v9-p3-rescue.mp4",
+      "videoBytes": 25118910,
+      "videoSec": 63.1
+    },
+    "L5_winch_hook": {
+      "attachTrace": { "t0_6s": { "charState": "interacting", "sub": "attach", "clip": "AttachHook", "hook": 0.5, "attached": false }, "t1_2s": { "attached": true } },
+      "reelTrace": { "sedanDistM": [11.7, 4.8], "sedanStuck": [0.65, 0.05], "winchTension": 1 },
+      "note": "autopilot clipped own truck to hp 7%; accepted as mechanism evidence",
+      "screenshots": 7,
+      "video": "docs/videos/v9-p3-winch-hook.mp4",
+      "videoBytes": 9856763,
+      "videoSec": 36.4
+    }
+  },
+  "bugsFixed": [
+    "hookArmed edge lock so holding action cannot slide from attach into detach",
+    "enterVehicle clears carried flag and carriedPersonId for boarded casualty (stale carrying state / ghost stretcher)",
+    "search_light GLB branch keeps original PointLight glow"
+  ],
+  "deviations": [
+    "no hand-held equipment attach point on worker rig (installed state + stretcher carry only)",
+    "no dedicated garage screenshot collage for equipment GLBs",
+    "v9-p3-08-carrywalk.png replaced by clean frame at 25.8s of the real recorded run",
+    "pink beacon beam size (safeRing/beacon) deferred to P5"
+  ]
+}

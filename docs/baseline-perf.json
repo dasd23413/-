@@ -1,0 +1,77 @@
+{
+  "when": "2026-12-22T03:48:11.890Z",
+  "viewport": "390x844@2x",
+  "levels": [
+    {
+      "frames": 680,
+      "fpsAvg": 56.7,
+      "frameP50": 17.7,
+      "frameP95": 18.2,
+      "frameMax": 18.9,
+      "callsAvg": 315,
+      "callsMax": 315,
+      "trisAvg": 76158,
+      "trisMax": 76158,
+      "renderer": "WebKit WebGL",
+      "chapter": "Pine Valley",
+      "level": 1
+    },
+    {
+      "frames": 681,
+      "fpsAvg": 56.7,
+      "frameP50": 17.7,
+      "frameP95": 18.2,
+      "frameMax": 18.7,
+      "callsAvg": 344,
+      "callsMax": 344,
+      "trisAvg": 81788,
+      "trisMax": 81788,
+      "renderer": "WebKit WebGL",
+      "chapter": "Frozen Pass",
+      "level": 5
+    },
+    {
+      "frames": 681,
+      "fpsAvg": 56.7,
+      "frameP50": 17.7,
+      "frameP95": 18.2,
+      "frameMax": 19.4,
+      "callsAvg": 420,
+      "callsMax": 461,
+      "trisAvg": 96165,
+      "trisMax": 105296,
+      "renderer": "WebKit WebGL",
+      "chapter": "Deep Forest",
+      "level": 9
+    },
+    {
+      "frames": 681,
+      "fpsAvg": 56.7,
+      "frameP50": 17.6,
+      "frameP95": 18.3,
+      "frameMax": 19,
+      "callsAvg": 419,
+      "callsMax": 460,
+      "trisAvg": 96156,
+      "trisMax": 105294,
+      "renderer": "WebKit WebGL",
+      "chapter": "Blizzard Ridge",
+      "level": 13
+    },
+    {
+      "frames": 682,
+      "fpsAvg": 56.8,
+      "frameP50": 17.6,
+      "frameP95": 18.2,
+      "frameMax": 19.2,
+      "callsAvg": 419,
+      "callsMax": 460,
+      "trisAvg": 96172,
+      "trisMax": 105294,
+      "renderer": "WebKit WebGL",
+      "chapter": "Alpine Summit",
+      "level": 17
+    }
+  ],
+  "errors": []
+}

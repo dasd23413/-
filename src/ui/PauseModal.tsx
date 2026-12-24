@@ -1,6 +1,8 @@
 import React from 'react';
 import { Play, RotateCcw, Settings, Home, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../game/types';
+import { t } from '../i18n';
+import { Kicker, Rule, UI, useLocale } from './scene';
 
 interface PauseModalProps {
   level: LevelDefinition;
@@ -11,57 +13,41 @@ interface PauseModalProps {
   onExit: () => void;
 }
 
-export const PauseModal: React.FC<PauseModalProps> = ({
-  level,
-  onResume,
-  onRestart,
-  onOpenGarage,
-  onOpenSettings,
-  onExit,
-}) => {
+/** Skeleton H — left-aligned bare text menu over the paused frame. */
+export const PauseModal: React.FC<PauseModalProps> = ({ level, onResume, onRestart, onOpenGarage, onOpenSettings, onExit }) => {
+  useLocale();
+  const rows: { label: string; icon: React.ReactNode; onClick: () => void; hot?: boolean }[] = [
+    { label: t('pause.resume'), icon: <Play className="w-4 h-4 fill-current" />, onClick: onResume, hot: true },
+    { label: t('pause.restart'), icon: <RotateCcw className="w-4 h-4" />, onClick: onRestart },
+    { label: t('pause.garage'), icon: <Wrench className="w-4 h-4" />, onClick: onOpenGarage },
+    { label: t('pause.settings'), icon: <Settings className="w-4 h-4" />, onClick: onOpenSettings },
+    { label: t('pause.exit'), icon: <Home className="w-4 h-4" />, onClick: onExit },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/86 flex items-center justify-center p-4">
-      <div className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-5 text-center shadow-2xl">
-        <h2 className="font-heading font-black text-xl text-white mb-0.5">已暂停</h2>
-        <p className="text-xs text-slate-400 mb-5">
-          第 {level.id} 关 · {level.name}
-        </p>
-
-        <div className="flex flex-col gap-2.5">
-          <button
-            onClick={onResume}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 active:scale-95"
-          >
-            <Play className="w-4 h-4 fill-current" /> 继续救援
-          </button>
-
-          <button
-            onClick={onRestart}
-            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
-          >
-            <RotateCcw className="w-4 h-4 text-sky-400" /> 重新开始本关
-          </button>
-
-          <button
-            onClick={onOpenGarage}
-            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
-          >
-            <Wrench className="w-4 h-4 text-amber-400" /> 车辆车库
-          </button>
-
-          <button
-            onClick={onOpenSettings}
-            className="w-full py-3 rounded-xl bg-slate-800 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
-          >
-            <Settings className="w-4 h-4 text-slate-300" /> 游戏设置
-          </button>
-
-          <button
-            onClick={onExit}
-            className="w-full py-2.5 rounded-xl border border-slate-700 text-slate-400 hover:text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-95"
-          >
-            <Home className="w-4 h-4" /> 返回主菜单
-          </button>
+    <div className="fixed inset-0 z-50 flex" style={{ background: 'rgba(5,10,18,.82)' }}>
+      <div className="absolute inset-0 sr-fade-all" />
+      <div className="relative w-full h-full flex flex-col justify-center px-6 sr-safe-top sr-safe-bot">
+        <Kicker color={UI.orange}>#{level.id} · {level.name}</Kicker>
+        <h2 className="text-[34px] leading-none font-black tracking-wide mt-1.5">{t('pause.title')}</h2>
+        <div className="mt-6 mb-2"><Rule /></div>
+        <div className="flex flex-col">
+          {rows.map((r, i) => (
+            <button
+              key={i}
+              onClick={r.onClick}
+              className="min-h-[56px] flex items-center gap-3 text-left active:opacity-55 transition-opacity"
+              style={{
+                color: r.hot ? UI.orange : UI.text,
+                borderBottom: '1px solid rgba(255,255,255,.12)',
+                fontSize: r.hot ? 19 : 16,
+                fontWeight: r.hot ? 900 : 700,
+              }}
+            >
+              {r.icon}
+              <span className="tracking-wide">{r.label}</span>
+            </button>
+          ))}
         </div>
       </div>
     </div>
