@@ -48,6 +48,22 @@ export default function App() {
 
   const [save, setSave] = useState<SaveDataV2>(() => {
     const d = saveManager.getData();
+
+    // v15 P13 — one-time locale migration: make the first launch after this update English,
+    // including existing saves that previously persisted Chinese. Keep the user's later
+    // language choice persistent; do not force English again on subsequent launches.
+    try {
+      const migrationKey = 'snow_rescue_default_english_v1';
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(migrationKey) !== '1') {
+        d.settings.language = 'en';
+        saveManager.save(d);
+        localStorage.setItem(migrationKey, '1');
+      }
+    } catch {
+      // Storage may be unavailable; the default locale below still starts in English.
+      d.settings.language = 'en';
+    }
+
     setLocale(d.settings.language);
     return { ...d };
   });
