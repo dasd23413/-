@@ -1,0 +1,37 @@
+name: sync-v15-en
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-v15.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch snapshot
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/QujUCxnYjw"
+          ls -lh /tmp/snap.zip
+          mkdir -p /tmp/snap
+          unzip -q /tmp/snap.zip -d /tmp/snap
+          test -f /tmp/snap/README.md && grep -q "Snow Rescue Simulator" /tmp/snap/README.md
+          ls /tmp/snap | head -30
+      - name: Replace tree and push
+        run: |
+          set -euo pipefail
+          shopt -s dotglob
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a /tmp/snap/. .
+          rm -f .github/workflows/sync-v15.yml || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(v15): default-English v15 snapshot (P7-P12: TapTap art fixes, code review P10-P11, lazy-load, i18n, engineering; README)"
+          git push
