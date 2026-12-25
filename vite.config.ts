@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages project site is served from /-/.
+    base: '/-/',
     plugins: [
       react(),
       tailwindcss(),
