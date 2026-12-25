@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Volume2, VolumeX, Music, Wind, Trash2 } from 'lucide-react';
 import { GameSettings, GraphicsQuality } from '../game/types';
-import { t } from '../i18n';
+import { setLocale, t } from '../i18n';
 import { Kicker, Rule, TextAction, UI, useLocale } from './scene';
 
 interface SettingsModalProps {
@@ -80,8 +80,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
           <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
             <span className="text-[13px] font-bold">{t('settings.language', undefined, loc)}</span>
             <Seg
-              value={settings.language}
-              onPick={(v) => patch({ language: v as GameSettings['language'] })}
+              value={loc}
+              onPick={(v) => {
+                const language = v as GameSettings['language'];
+                // Apply the locale immediately at the control, then persist it through App.
+                // This keeps the selector and every subscribed screen in sync.
+                setLocale(language);
+                patch({ language });
+              }}
               options={[{ v: 'en', label: 'English' }, { v: 'zh', label: '中文' }]} /* i18n-exempt: language names shown in their own language */
             />
           </div>
