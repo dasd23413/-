@@ -16,16 +16,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch snapshot
         run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/QujUCxnYjw"
+          set -euxo pipefail
+          curl -fsSL --retry 3 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/YvHzlD7THV"
           ls -lh /tmp/snap.zip
-          mkdir -p /tmp/snap
-          unzip -q /tmp/snap.zip -d /tmp/snap
-          test -f /tmp/snap/README.md && grep -q "Snow Rescue Simulator" /tmp/snap/README.md
+          rm -rf /tmp/snap && mkdir -p /tmp/snap
+          python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/snap.zip'); z.extractall('/tmp/snap'); print('extracted', len(z.namelist()))"
+          test -f /tmp/snap/README.md
+          grep -q "Snow Rescue Simulator" /tmp/snap/README.md
           ls /tmp/snap | head -30
       - name: Replace tree and push
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           shopt -s dotglob
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -a /tmp/snap/. .
