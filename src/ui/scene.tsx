@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { getLocale, Locale, subscribeLocale } from '../i18n';
 
 /** v11 P4 — shared UI kit: locale hook, chapter palettes, SVG scene backdrops, stars & rules. */
@@ -16,9 +16,13 @@ export const UI = {
 };
 
 export function useLocale(): Locale {
-  const [loc, setLoc] = useState<Locale>(getLocale());
-  useEffect(() => subscribeLocale(setLoc), []);
-  return loc;
+  // useSyncExternalStore keeps every screen on the same authoritative locale
+  // snapshot and avoids a render/effect subscription gap.
+  return useSyncExternalStore(
+    (notify) => subscribeLocale(() => notify()),
+    getLocale,
+    getLocale,
+  );
 }
 
 export interface ChapterPalette {
