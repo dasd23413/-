@@ -441,7 +441,9 @@ export function getLocale(): Locale {
 }
 
 export function setLocale(l: Locale): void {
-  if (l === currentLocale) return;
+  // Always synchronize storage and notify subscribers, even when the singleton
+  // already has this value. This repairs stale React snapshots after remounts,
+  // fast toggles, or an earlier missed subscription notification.
   currentLocale = l;
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(LOCALE_STORAGE_KEY, l);
