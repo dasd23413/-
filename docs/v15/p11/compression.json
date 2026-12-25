@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2026-12-25T01:56:02.659Z",
+  "distDir": "C:\\Users\\14369\\Doubao\\chats\\2026-12-21\\new-chat-1\\alpine-plow\\dist",
+  "totals": {
+    "count": 81,
+    "raw": 13356038,
+    "gzip": 6946184,
+    "brotli": 5416197,
+    "rawMB": 12.74,
+    "gzipMB": 6.62,
+    "brotliMB": 5.17,
+    "gzipSavingPct": 48,
+    "brotliSavingPct": 59.4
+  },
+  "byExt": [
+    {
+      "ext": ".glb",
+      "count": 56,
+      "raw": 9453444,
+      "gzip": 4081688,
+      "brotli": 2621494,
+      "rawMB": 9.02,
+      "gzipMB": 3.89,
+      "brotliMB": 2.5,
+      "gzipSavingPct": 56.8,
+      "brotliSavingPct": 72.3
+    },
+    {
+      "ext": ".webp",
+      "count": 15,
+      "raw": 2365098,
+      "gzip": 2362222,
+      "brotli": 2365163,
+      "rawMB": 2.26,
+      "gzipMB": 2.25,
+      "brotliMB": 2.26,
+      "gzipSavingPct": 0.1,
+      "brotliSavingPct": 0
+    },
+    {
+      "ext": ".js",
+      "count": 4,
+      "raw": 1403738,
+      "gzip": 396072,
+      "brotli": 325139,
+      "rawMB": 1.34,
+      "gzipMB": 0.38,
+      "brotliMB": 0.31,
+      "gzipSavingPct": 71.8,
+      "brotliSavingPct": 76.8
+    },
+    {
+      "ext": ".woff2",
+      "count": 4,
+      "raw": 96176,
+      "gzip": 96106,
+      "brotli": 95996,
+      "rawMB": 0.09,
+      "gzipMB": 0.09,
+      "brotliMB": 0.09,
+      "gzipSavingPct": 0.1,
+      "brotliSavingPct": 0.2
+    },
+    {
+      "ext": ".css",
+      "count": 1,
+      "raw": 30449,
+      "gzip": 6930,
+      "brotli": 5984,
+      "rawMB": 0.03,
+      "gzipMB": 0.01,
+      "brotliMB": 0.01,
+      "gzipSavingPct": 77.2,
+      "brotliSavingPct": 80.3
+    },
+    {
+      "ext": ".html",
+      "count": 1,
+      "raw": 7133,
+      "gzip": 3166,
+      "brotli": 2421,
+      "rawMB": 0.01,
+      "gzipMB": 0,
+      "brotliMB": 0,
+      "gzipSavingPct": 55.6,
+      "brotliSavingPct": 66.1
+    }
+  ],
+  "topFiles": [
+    {
+      "file": "models/terrain/tex/snow_c5_normal.webp",
+      "ext": ".webp",
+      "raw": 426398,
+      "gzip": 426144,
+      "brotli": 426403,
+      "rawMB": 0.41,
+      "gzipMB": 0.41,
+      "brotliMB": 0.41
+    },
+    {
+      "file": "models/terrain/tex/snow_c4_normal.webp",
+      "ext": ".webp",
+      "raw": 425532,
+      "gzip": 424710,
+      "brotli": 425537,
+      "rawMB": 0.41,
+      "gzipMB": 0.41,
+      "brotliMB": 0.41
+    },
+    {
+      "file": "models/terrain/tex/snow_c2_normal.webp",
+      "ext": ".webp",
+      "raw": 412580,
+      "gzip": 411296,
+      "brotli": 412585,
+      "rawMB": 0.39,
+      "gzipMB": 0.39,
+      "brotliMB": 0.39
+    },
+    {
+      "file": "models/terrain/tex/snow_c3_normal.webp",
+      "ext": ".webp",
+      "raw": 407008,
+      "gzip": 406742,
+      "brotli": 407013,
+      "rawMB": 0.39,
+      "gzipMB": 0.39,
+      "brotliMB": 0.39
+    },
+    {
+      "file": "models/terrain/tex/snow_c1_normal.webp",
+      "ext": ".webp",
+      "raw": 402122,
+      "gzip": 401567,
+      "brotli": 402127,
+      "rawMB": 0.38,
+      "gzipMB": 0.38,
+      "brotliMB": 0.38
+    },
+    {
+      "file": "assets/three-CfbhnFUD.js",
+      "ext": ".js",
+      "raw": 705292,
+      "gzip": 175267,
+      "brotli": 143658,
+      "rawMB": 0.67,
+      "gzipMB": 0.17,
+      "brotliMB": 0.14
+    },
+    {
+      "file": "models/terrain/ridge_pass.glb",
+      "ext": ".glb",
+      "raw": 337520,
+      "gzip": 214450,
+      "brotli": 139424,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    },
+    {
+      "file": "models/terrain/summit_gondola.glb",
+      "ext": ".glb",
+      "raw": 337524,
+      "gzip": 214314,
+      "brotli": 139371,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    },
+    {
+      "file": "models/terrain/summit_plateau.glb",
+      "ext": ".glb",
+      "raw": 337524,
+      "gzip": 214520,
+      "brotli": 139178,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    },
+    {
+      "file": "models/terrain/ridge_gondola.glb",
+      "ext": ".glb",
+      "raw": 337524,
+      "gzip": 214240,
+      "brotli": 139081,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    },
+    {
+      "file": "models/terrain/ridge_crest.glb",
+      "ext": ".glb",
+      "raw": 337524,
+      "gzip": 214445,
+      "brotli": 138876,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    },
+    {
+      "file": "models/terrain/forest_narrow.glb",
+      "ext": ".glb",
+      "raw": 337524,
+      "gzip": 213666,
+      "brotli": 138657,
+      "rawMB": 0.32,
+      "gzipMB": 0.2,
+      "brotliMB": 0.13
+    }
+  ]
+}

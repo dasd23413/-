@@ -25,6 +25,10 @@ function fakeCtx(): any {
 (globalThis as any).localStorage = undefined;
 
 const { RescueWorld } = await import('../src/game/RescueWorld');
+const { setLocale } = await import('../src/i18n');
+// This suite asserts Chinese HUD/fail copy; default locale is EN since v15 P12.
+setLocale('zh');
+
 const { RescueSimulation } = await import('../src/game/RescueSimulation');
 const { SnowParticleSystem } = await import('../src/game/SnowParticleSystem');
 const { getLevelById, LEVELS } = await import('../src/game/levels');

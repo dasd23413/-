@@ -255,13 +255,15 @@ export class SnowParticleSystem {
     if (weather === 'blizzard' || weather === 'night_blizzard') {
       this.windX = 8.5;
       this.windZ = 0;
-      this.ambientMat.size = 0.7;
-      this.ambientMat.opacity = 0.92;
-      this.nearMat.size = 1.45;
-      this.nearMat.opacity = 0.5;
+      // v15 P9: thinner near veil + smaller flakes — the blizzard no longer white-outs the frame,
+      // so terrain, obstacles and the route stay readable while the storm still feels violent.
+      this.ambientMat.size = 0.62;
+      this.ambientMat.opacity = 0.86;
+      this.nearMat.size = 1.1;
+      this.nearMat.opacity = 0.3;
       this.nearMat.color.setHex(0xf2f7ff);
-      this.farMat.size = 0.56;
-      this.farMat.opacity = 0.74;
+      this.farMat.size = 0.5;
+      this.farMat.opacity = 0.62;
     } else if (weather === 'flurries') {
       this.windX = 2.4;
       this.windZ = 0;

@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+/* v14 P7 — self-hosted variable fonts (no external font CDN; works offline / behind firewalls) */
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src: url('/fonts/outfit-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src: url('/fonts/outfit-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/jakarta-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/jakarta-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer base {
   html, body, #root {
     width: 100%;
@@ -35,11 +69,33 @@
   --sr-green: #3dd68c;
   --sr-amber: #f5b544;
   --sr-img-radius: 14px;
+  /* v14 P7 — unified design tokens (type scale, weights, spacing grid, radius, stroke, panel) */
+  --sr-fs-10: 10px;
+  --sr-fs-11: 11px;
+  --sr-fs-13: 13px;
+  --sr-fs-15: 15px;
+  --sr-fs-20: 20px;
+  --sr-fs-28: 28px;
+  --sr-fw-bold: 700;
+  --sr-fw-black: 800;
+  --sr-fw-heavy: 900;
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-r-14: 14px;
+  --sr-r-12: 12px;
+  --sr-stroke: 1px solid rgba(255, 255, 255, 0.26);
+  --sr-panel: rgba(11, 20, 32, 0.72);
+  --sr-safe-inset-top: 12px;
+  --sr-safe-inset-bot: 20px;
 }
 .sr-root { color: var(--sr-text); background: var(--sr-bg); }
 .sr-num { font-variant-numeric: tabular-nums; }
-.sr-safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
-.sr-safe-bot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.sr-safe-top { padding-top: max(var(--sr-safe-inset-top), env(safe-area-inset-top)); }
+.sr-safe-bot { padding-bottom: max(var(--sr-safe-inset-bot), env(safe-area-inset-bottom)); }
+.sr-panel { background: var(--sr-panel); border: var(--sr-stroke); border-radius: var(--sr-r-12); }
+.sr-stroke { border: var(--sr-stroke); }
 .sr-img { border-radius: var(--sr-img-radius); overflow: hidden; }
 .sr-fade-b { background: linear-gradient(180deg, rgba(11,20,32,0) 0%, rgba(11,20,32,0.72) 58%, rgba(11,20,32,0.96) 100%); }
 .sr-fade-t { background: linear-gradient(180deg, rgba(11,20,32,0.88) 0%, rgba(11,20,32,0) 100%); }

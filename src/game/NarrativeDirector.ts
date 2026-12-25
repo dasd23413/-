@@ -30,7 +30,7 @@ export class NarrativeDirector {
   public feedback: string | null = null;
   private fired = new Set<MissionEvent>();
 
-  constructor(script: MissionScript, locale: Locale = 'zh') {
+  constructor(script: MissionScript, locale: Locale = 'en') {
     this.script = script;
     this.locale = locale;
   }

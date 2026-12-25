@@ -1,0 +1,436 @@
+{
+  "when": "2026-12-25T02:03:22.074Z",
+  "levels": [
+    {
+      "level": 1,
+      "chapter": 1,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#1",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 743,
+      "pause": true,
+      "totalMs": 3891,
+      "newErrors": 0
+    },
+    {
+      "level": 2,
+      "chapter": 1,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#2",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 1054,
+      "pause": true,
+      "totalMs": 4166,
+      "newErrors": 0
+    },
+    {
+      "level": 3,
+      "chapter": 1,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#3",
+        "0/2",
+        "375",
+        "护送受困人员",
+        "0/1"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 437,
+      "pause": true,
+      "totalMs": 3254,
+      "newErrors": 0
+    },
+    {
+      "level": 4,
+      "chapter": 1,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#4",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 339,
+      "pause": true,
+      "totalMs": 3149,
+      "newErrors": 0
+    },
+    {
+      "chapterSummary": 1,
+      "overlaySeenForChapter": false
+    },
+    {
+      "level": 5,
+      "chapter": 2,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#5",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": true,
+      "enterMs": 392,
+      "pause": true,
+      "totalMs": 3212,
+      "newErrors": 0
+    },
+    {
+      "level": 6,
+      "chapter": 2,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#6",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 342,
+      "pause": true,
+      "totalMs": 3271,
+      "newErrors": 0
+    },
+    {
+      "level": 7,
+      "chapter": 2,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#7",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 381,
+      "pause": true,
+      "totalMs": 3352,
+      "newErrors": 0
+    },
+    {
+      "level": 8,
+      "chapter": 2,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#8",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 268,
+      "pause": true,
+      "totalMs": 3456,
+      "newErrors": 0
+    },
+    {
+      "chapterSummary": 2,
+      "overlaySeenForChapter": true
+    },
+    {
+      "level": 9,
+      "chapter": 3,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#9",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": true,
+      "enterMs": 865,
+      "pause": true,
+      "totalMs": 6765,
+      "newErrors": 0
+    },
+    {
+      "level": 10,
+      "chapter": 3,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#10",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 411,
+      "pause": true,
+      "totalMs": 3618,
+      "newErrors": 0
+    },
+    {
+      "level": 11,
+      "chapter": 3,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#11",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 538,
+      "pause": true,
+      "totalMs": 3732,
+      "newErrors": 0
+    },
+    {
+      "level": 12,
+      "chapter": 3,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#12",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 388,
+      "pause": true,
+      "totalMs": 3663,
+      "newErrors": 0
+    },
+    {
+      "chapterSummary": 3,
+      "overlaySeenForChapter": true
+    },
+    {
+      "level": 13,
+      "chapter": 4,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#13",
+        "0/1",
+        "685",
+        "护送受困人员",
+        "0/2"
+      ],
+      "overlayOnEnter": true,
+      "enterMs": 608,
+      "pause": true,
+      "totalMs": 6848,
+      "newErrors": 0
+    },
+    {
+      "level": 14,
+      "chapter": 4,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#14",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 488,
+      "pause": true,
+      "totalMs": 3758,
+      "newErrors": 0
+    },
+    {
+      "level": 15,
+      "chapter": 4,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#15",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 519,
+      "pause": true,
+      "totalMs": 3779,
+      "newErrors": 0
+    },
+    {
+      "level": 16,
+      "chapter": 4,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#16",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 407,
+      "pause": true,
+      "totalMs": 3661,
+      "newErrors": 0
+    },
+    {
+      "chapterSummary": 4,
+      "overlaySeenForChapter": true
+    },
+    {
+      "level": 17,
+      "chapter": 5,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#17",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": true,
+      "enterMs": 655,
+      "pause": true,
+      "totalMs": 3489,
+      "newErrors": 0
+    },
+    {
+      "level": 18,
+      "chapter": 5,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#18",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 353,
+      "pause": true,
+      "totalMs": 3603,
+      "newErrors": 0
+    },
+    {
+      "level": 19,
+      "chapter": 5,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#19",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 467,
+      "pause": true,
+      "totalMs": 3668,
+      "newErrors": 0
+    },
+    {
+      "level": 20,
+      "chapter": 5,
+      "ok": true,
+      "tab": true,
+      "node": true,
+      "deploy": true,
+      "hud": [
+        "#20",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ],
+      "overlayOnEnter": false,
+      "enterMs": 460,
+      "pause": true,
+      "totalMs": 6661,
+      "newErrors": 0
+    },
+    {
+      "chapterSummary": 5,
+      "overlaySeenForChapter": true
+    }
+  ],
+  "errors": [],
+  "failed": [],
+  "badStatus": [],
+  "checks": {
+    "all 20 levels playable": true,
+    "chapters 2-5 showed first-entry loading overlay": true,
+    "chapter 1 never shows loading overlay (preloaded)": true,
+    "zero page/console errors": true,
+    "zero failed requests / HTTP >= 400": true
+  },
+  "pass": true
+}

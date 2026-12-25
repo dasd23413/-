@@ -1,0 +1,67 @@
+{
+  "when": "2026-12-24T09:35:59.171Z",
+  "steps": [],
+  "clickedEnglish": true,
+  "title": [
+    "LV.1 · 见习救援员",
+    "220 Coins",
+    "0/60",
+    "雪地救援模拟器",
+    "SNOW RESCUE SIMULATOR",
+    "DEPLOY · STAGE 1 “First Callout”",
+    "Map",
+    "Stages",
+    "Garage",
+    "Equipment",
+    "Upgrades"
+  ],
+  "stages": [
+    "Back",
+    "220 Coins",
+    "1. Pine Valley",
+    "2. Frozen Pass",
+    "3. Deep Forest",
+    "4. Blizzard Ridge",
+    "5. Alpine Summit",
+    "CHAPTER 1 · 01 / 05"
+  ],
+  "depart": {
+    "dep": true,
+    "go": true
+  },
+  "hud": {
+    "hasEnglishHud": true,
+    "textSample": [
+      "#1",
+      "0/1",
+      "336",
+      "护送受困人员",
+      "0/1",
+      "被困司机",
+      "28m",
+      "Rookie, first call today: follow the main road and stop when you see someone waving.",
+      "0 km/h",
+      "P",
+      "◀",
+      "▶",
+      "Handbrake",
+      "Exit",
+      "强力铲雪",
+      "推开前方积雪"
+    ],
+    "cjkSamples": [
+      "护送受困人员",
+      "被困司机",
+      "强力铲雪",
+      "推开前方积雪"
+    ],
+    "englishTitles": [
+      "Rescue progress 0/1",
+      "Reset vehicle (R)",
+      "Pause (Esc)",
+      "Snow",
+      "Damage 100%",
+      "Handbrake"
+    ]
+  }
+}

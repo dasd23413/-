@@ -1,9 +1,10 @@
 import React from 'react';
 import { Play, Map, ListChecks, Wrench, TrendingUp, Settings, Star, Package } from 'lucide-react';
 import { SaveDataV2, ScreenId } from '../game/types';
-import { getLevelById } from '../game/levels';
+import { getLevelById, levelTitle } from '../game/levels';
 import { saveManager } from '../game/SaveManager';
 import { t } from '../i18n';
+import { tr } from '../i18n/gameText';
 import { Kicker, PrimaryButton, UI, useLocale } from './scene';
 
 interface TitleScreenProps {
@@ -14,7 +15,7 @@ interface TitleScreenProps {
 
 /** Skeleton A — scene-floating wordmark. No cards: data floats over the live 3D town. */
 export const TitleScreen: React.FC<TitleScreenProps> = ({ save, onStartQuickPlay, onNavigate }) => {
-  useLocale();
+  const loc = useLocale();
   const rank = saveManager.getDriverRank();
   const totalStars = Object.values(save.levelResults).reduce((sum, r) => sum + r.stars, 0);
   const currentLevel = getLevelById(Math.min(save.unlockedLevel, 20));
@@ -27,7 +28,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ save, onStartQuickPlay
       {/* Top data strip — bare text over scene */}
       <div className="relative flex items-start justify-between px-4 sr-safe-top pointer-events-auto">
         <div>
-          <Kicker color={UI.orange}>LV.{rank.level} · {rank.title}</Kicker>
+          <Kicker color={UI.orange}>LV.{rank.level} · {tr(rank.title)}</Kicker>
           <div className="flex items-center gap-3 mt-1 text-[13px] font-bold sr-num" style={{ color: UI.text }}>
             <span>{save.coins.toLocaleString()} {t('ui.coins')}</span>
             <span className="inline-flex items-center gap-1" style={{ color: UI.dim }}>
@@ -54,9 +55,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ save, onStartQuickPlay
           <path d="M256 12 L232 34 L254 28 L272 40 L288 33 Z" fill="#ffffff" />
           <circle cx="210" cy="44" r="14" fill="#FF7A1A" fillOpacity="0.3" />
           <path d="M210 33 L210 55 M199 44 L221 44 M202 36 L218 52 M202 52 L218 36" stroke="#FF7A1A" strokeWidth="2.5" strokeLinecap="round" />
+          {/* i18n-exempt:start — brand wordmark baked into the SVG logo (EN tagline sits right below) */}
           <text x="210" y="88" textAnchor="middle" fill="#EAF2FA" style={{ fontFamily: "'Outfit', sans-serif", fontSize: '30px', fontWeight: 900, letterSpacing: '0.06em' }}>
             雪地救援模拟器
           </text>
+          {/* i18n-exempt:end */}
           <text x="210" y="108" textAnchor="middle" fill="#FF7A1A" style={{ fontFamily: "'Outfit', sans-serif", fontSize: '12px', fontWeight: 800, letterSpacing: '0.24em' }}>
             SNOW RESCUE SIMULATOR
           </text>
@@ -64,7 +67,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ save, onStartQuickPlay
 
         <PrimaryButton onClick={() => onStartQuickPlay(currentLevel.id)}>
           <Play className="w-5 h-5 fill-current" />
-          <span>{t('title.quick', { n: currentLevel.id, name: currentLevel.name })}</span>
+          <span>{t('title.quick', { n: currentLevel.id, name: levelTitle(currentLevel, loc) })}</span>
         </PrimaryButton>
 
         <div>

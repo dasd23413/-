@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, MapPin, Truck, Clock, Check } from 'lucide-react';
-import { CHAPTERS, LEVELS } from '../game/levels';
+import { CHAPTERS, LEVELS, chapterTitle, levelSubtitle, levelTitle } from '../game/levels';
 import { VEHICLE_MAP } from '../game/vehicles';
 import { LevelDefinition, SaveDataV2 } from '../game/types';
 import { MISSION_SCRIPTS, ChallengeId, Bilingual } from '../game/missions';
@@ -59,17 +59,17 @@ export const MissionBriefingScreen: React.FC<MissionBriefingScreenProps> = ({ le
         <TextAction onClick={onBack}>
           <ArrowLeft className="w-4 h-4" /> {t('ui.back')}
         </TextAction>
-        <Kicker color={UI.orange}>{t('ui.chapter', { n: chapter.id })} · {chapter.enName}</Kicker>
+        <Kicker color={UI.orange}>{t('ui.chapter', { n: chapter.id })} · {chapterTitle(chapter, loc)}</Kicker>
       </div>
 
       <div className="relative flex-1 overflow-y-auto no-scrollbar px-5 pt-4">
         <Kicker color={UI.orange}>{t('briefing.title')} · #{level.id}</Kicker>
-        <h1 className="text-[30px] leading-[1.08] font-black tracking-wide mt-1">{level.name}</h1>
-        <div className="text-[13px] font-semibold mt-1" style={{ color: UI.amber }}>{level.subtitle}</div>
+        <h1 className="text-[30px] leading-[1.08] font-black tracking-wide mt-1">{levelTitle(level, loc)}</h1>
+        <div className="text-[13px] font-semibold mt-1" style={{ color: UI.amber }}>{levelSubtitle(level, loc)}</div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] font-semibold" style={{ color: UI.dim }}>
           <span className="inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {weather}</span>
-          <span className="inline-flex items-center gap-1.5"><Truck className="w-3.5 h-3.5" /> {t('briefing.recommended')}: {veh.name}</span>
+          <span className="inline-flex items-center gap-1.5"><Truck className="w-3.5 h-3.5" /> {t('briefing.recommended')}: {loc === 'en' ? veh.enName : veh.name}</span>
           {level.timeLimitSec && <span className="inline-flex items-center gap-1.5 sr-num"><Clock className="w-3.5 h-3.5" /> {t('briefing.timeLimit')} {level.timeLimitSec}s</span>}
         </div>
 

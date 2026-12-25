@@ -1,0 +1,85 @@
+{
+  "when": "2026-12-25T02:38:03.805Z",
+  "fresh": {
+    "boot": [
+      {
+        "lang": "en",
+        "title": "SNOW RESCUE",
+        "subtitle": "ALPINE RESCUE SIMULATOR",
+        "stage": "Preparing rescue gear…",
+        "tip": "Loading terrain, vehicles and snow materials for the first run — hang tight.",
+        "bootEn": true
+      },
+      {
+        "lang": "en",
+        "title": "SNOW RESCUE",
+        "subtitle": "ALPINE RESCUE SIMULATOR",
+        "stage": "Entering rescue base…",
+        "tip": "Loading terrain, vehicles and snow materials for the first run — hang tight.",
+        "bootEn": true
+      }
+    ],
+    "bootCjk": false,
+    "title": [
+      "LV.1 · ROOKIE RESCUER",
+      "220 Coins",
+      "0/60",
+      "雪地救援模拟器",
+      "SNOW RESCUE SIMULATOR",
+      "DEPLOY · STAGE 1 “First Callout”",
+      "Map",
+      "Stages",
+      "Garage",
+      "Equipment"
+    ],
+    "titleCjk": [
+      "雪地救援模拟器"
+    ],
+    "localeStorage": null,
+    "savedLanguage": "en",
+    "titleCjkExempt": [
+      "雪地救援模拟器"
+    ],
+    "titleCjkReal": []
+  },
+  "switchedZh": {
+    "title": [
+      "LV.1 · 见习救援员",
+      "220 金币",
+      "0/60",
+      "雪地救援模拟器",
+      "SNOW RESCUE SIMULATOR",
+      "立即出勤 · 第 1 关「首次出勤」",
+      "任务地图",
+      "关卡选择"
+    ],
+    "localeStorage": "zh",
+    "savedLanguage": "zh",
+    "boot": [
+      {
+        "title": "雪地救援",
+        "subtitle": "SNOW RESCUE",
+        "stage": "正在准备救援装备…",
+        "tip": "首次进入需要装载地形、车辆与雪地材质，请稍候",
+        "bootEn": false
+      },
+      {
+        "title": "雪地救援",
+        "subtitle": "SNOW RESCUE",
+        "stage": "正在进入救援基地…",
+        "tip": "首次进入需要装载地形、车辆与雪地材质，请稍候",
+        "bootEn": false
+      }
+    ]
+  },
+  "errors": [],
+  "checks": {
+    "fresh: html lang=en + boot overlay English (bootEn flag true)": true,
+    "fresh: saved default language = en, locale storage not written yet": true,
+    "fresh: title screen English (no CJK outside brand-wordmark exemption)": true,
+    "switch zh: save + locale storage become zh": true,
+    "switch zh: boot overlay flips to Chinese (title 雪地救援 / stage 正在准备救援装备…)": true,
+    "no page/console errors": true
+  },
+  "pass": true
+}

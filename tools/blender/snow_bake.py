@@ -1,13 +1,14 @@
 """
 v14 P3 — Blender 4.2.3 烘焙雪地 PBR 贴图（5 章 × albedo / normal / roughness，1024×1024）
 Run: blender -b --factory-startup -P tools/blender/snow_bake.py
-输出: public/models/terrain/tex/snow_c{1..5}_{albedo,normal,rough}.png
+输出: tools/blender/snow_tex_src/snow_c{1..5}_{albedo,normal,rough}.png（源文件，不进 H5 包）
+      运行时产物由 tools/snow_tex_to_webp.mjs 转成 public/models/terrain/tex/*.webp（v15 P10）
 图案由整数倍频正弦波叠加（对 UV 周期 → 无缝平铺），Bump 节点高度场烘焙为切线空间法线。
 """
 import bpy, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "public", "models", "terrain", "tex")
+OUT = os.path.join(ROOT, "tools", "blender", "snow_tex_src")
 os.makedirs(OUT, exist_ok=True)
 SIZE = 1024
 TAU = math.pi * 2.0

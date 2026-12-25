@@ -32,8 +32,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   showMinimap: true,
   graphicsQuality: 'high',
   largeControls: true,
-  unlockAllLevels: true,
-  language: 'zh',
+  unlockAllLevels: false,
+  language: 'en',
   subtitles: 'on',
   skipBriefing: false,
 };
@@ -149,8 +149,8 @@ function sanitizeSave(raw: unknown): SaveDataV2 {
     showMinimap: sRaw.showMinimap !== false,
     graphicsQuality: qual,
     largeControls: sRaw.largeControls !== false,
-    unlockAllLevels: sRaw.unlockAllLevels !== false,
-    language: sRaw.language === 'en' ? 'en' : 'zh',
+    unlockAllLevels: sRaw.unlockAllLevels === true,
+    language: sRaw.language === 'zh' ? 'zh' : 'en',
     subtitles: sRaw.subtitles === 'off' || sRaw.subtitles === 'auto' ? sRaw.subtitles : 'on',
       skipBriefing: sRaw.skipBriefing === true,
   };

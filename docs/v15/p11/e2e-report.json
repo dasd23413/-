@@ -1,0 +1,553 @@
+{
+  "when": "2026-12-25T02:01:21.859Z",
+  "url": "http://127.0.0.1:4173/",
+  "phases": {
+    "boot": {
+      "summary": {
+        "count": 55,
+        "transferMB": 6.37,
+        "decodedMB": 7.34,
+        "byCat": {
+          "js": 4,
+          "css": 1,
+          "html": 0,
+          "terrainGlb": 5,
+          "snowTex": 3,
+          "envGlb": 23,
+          "vehicles": 4,
+          "upgrades": 4,
+          "equipment": 7,
+          "characters": 2,
+          "other": 2
+        },
+        "terrain": [
+          "pine_wide.glb",
+          "pine_village.glb",
+          "pine_slope.glb",
+          "ridge_mid.glb",
+          "ridge_far.glb"
+        ],
+        "snow": [
+          "c1"
+        ]
+      },
+      "transferFiles": [
+        {
+          "n": "/models/vehicles/snowplow.glb",
+          "kb": 599
+        },
+        {
+          "n": "/models/vehicles/tow_truck.glb",
+          "kb": 579
+        },
+        {
+          "n": "/models/terrain/tex/snow_c1_normal.webp",
+          "kb": 393
+        },
+        {
+          "n": "/models/terrain/pine_wide.glb",
+          "kb": 330
+        },
+        {
+          "n": "/models/terrain/pine_village.glb",
+          "kb": 330
+        },
+        {
+          "n": "/models/terrain/pine_slope.glb",
+          "kb": 330
+        },
+        {
+          "n": "/models/characters/rescue_worker.glb",
+          "kb": 320
+        },
+        {
+          "n": "/models/vehicles/tracked_rover.glb",
+          "kb": 316
+        },
+        {
+          "n": "/models/characters/stranded_person.glb",
+          "kb": 312
+        },
+        {
+          "n": "/models/vehicles/snowmobile.glb",
+          "kb": 260
+        },
+        {
+          "n": "/models/upgrades/blade_wings.glb",
+          "kb": 252
+        },
+        {
+          "n": "/models/upgrades/winch.glb",
+          "kb": 228
+        },
+        {
+          "n": "/assets/three-CfbhnFUD.js",
+          "kb": 172
+        },
+        {
+          "n": "/assets/index-DVmvAtzk.js",
+          "kb": 146
+        }
+      ],
+      "titleText": [
+        "LV.1 · 见习救援员",
+        "99,999 金币",
+        "0/60",
+        "雪地救援模拟器",
+        "SNOW RESCUE SIMULATOR",
+        "立即出勤 · 第 20 关「雪山终极救援」",
+        "任务地图",
+        "关卡选择",
+        "车辆车库",
+        "救援装备"
+      ]
+    },
+    "ch2": {
+      "openLevels": true,
+      "clickedCh2Tab": true,
+      "depart": true,
+      "force": false,
+      "overlay": {
+        "seen": true,
+        "samples": [
+          "正在装载第 2 章场景… 0%",
+          "正在装载第 2 章场景… 1%",
+          "正在装载第 2 章场景… 2%",
+          "正在装载第 2 章场景… 3%",
+          "正在装载第 2 章场景… 4%",
+          "正在装载第 2 章场景… 10%",
+          "正在装载第 2 章场景… 22%",
+          "正在装载第 2 章场景… 24%",
+          "正在装载第 2 章场景… 25%",
+          "正在装载第 2 章场景… 26%",
+          "正在装载第 2 章场景… 27%",
+          "正在装载第 2 章场景… 28%",
+          "正在装载第 2 章场景… 29%",
+          "正在装载第 2 章场景… 31%",
+          "正在装载第 2 章场景… 33%",
+          "正在装载第 2 章场景… 35%",
+          "正在装载第 2 章场景… 37%",
+          "正在装载第 2 章场景… 38%",
+          "正在装载第 2 章场景… 40%",
+          "正在装载第 2 章场景… 41%",
+          "正在装载第 2 章场景… 43%",
+          "正在装载第 2 章场景… 45%",
+          "正在装载第 2 章场景… 47%",
+          "正在装载第 2 章场景… 48%",
+          "正在装载第 2 章场景… 49%",
+          "正在装载第 2 章场景… 51%",
+          "正在装载第 2 章场景… 52%",
+          "正在装载第 2 章场景… 54%",
+          "正在装载第 2 章场景… 56%",
+          "正在装载第 2 章场景… 57%",
+          "正在装载第 2 章场景… 58%",
+          "正在装载第 2 章场景… 59%",
+          "正在装载第 2 章场景… 62%",
+          "正在装载第 2 章场景… 63%",
+          "正在装载第 2 章场景… 70%"
+        ],
+        "text": "正在装载第 2 章场景… 10%",
+        "shot": true,
+        "shotAtMs": 1386,
+        "waitedMs": 5054
+      },
+      "playing": {
+        "canvas": true,
+        "overlayGone": true,
+        "text": [
+          "#5",
+          "0/1",
+          "430",
+          "拖救被困车辆",
+          "0/1",
+          "被困轿车",
+          "42m",
+          "0 km/h",
+          "P",
+          "◀",
+          "▶",
+          "手刹",
+          "下车",
+          "强力铲雪"
+        ]
+      },
+      "allAfter": {
+        "count": 61,
+        "transferMB": 7.79,
+        "decodedMB": 8.75,
+        "byCat": {
+          "js": 4,
+          "css": 1,
+          "html": 0,
+          "terrainGlb": 8,
+          "snowTex": 6,
+          "envGlb": 23,
+          "vehicles": 4,
+          "upgrades": 4,
+          "equipment": 7,
+          "characters": 2,
+          "other": 2
+        },
+        "terrain": [
+          "pine_wide.glb",
+          "pine_village.glb",
+          "pine_slope.glb",
+          "ridge_mid.glb",
+          "ridge_far.glb",
+          "pass_cliff.glb",
+          "pass_valley.glb",
+          "pass_lake.glb"
+        ],
+        "snow": [
+          "c1",
+          "c2"
+        ]
+      },
+      "newAssets": {
+        "count": 6,
+        "transferMB": 1.42,
+        "decodedMB": 1.41,
+        "byCat": {
+          "js": 0,
+          "css": 0,
+          "html": 0,
+          "terrainGlb": 3,
+          "snowTex": 3,
+          "envGlb": 0,
+          "vehicles": 0,
+          "upgrades": 0,
+          "equipment": 0,
+          "characters": 0,
+          "other": 0
+        },
+        "terrain": [
+          "pass_cliff.glb",
+          "pass_valley.glb",
+          "pass_lake.glb"
+        ],
+        "snow": [
+          "c2"
+        ]
+      },
+      "duplicateEntries": 0
+    },
+    "en": {
+      "clickEnglish": true,
+      "settingsCjk": [
+        "中文"
+      ],
+      "backFromSettings": true,
+      "titleCjk": [
+        "雪地救援模拟器"
+      ],
+      "titleText": [
+        "LV.1 · ROOKIE RESCUER",
+        "99,999 Coins",
+        "0/60",
+        "雪地救援模拟器",
+        "SNOW RESCUE SIMULATOR",
+        "DEPLOY · STAGE 20 “The Final Summit”",
+        "Map",
+        "Stages"
+      ],
+      "bootEnTexts": [
+        {
+          "stage": "Preparing rescue gear…",
+          "tip": "Loading terrain, vehicles and snow materials for the first run — hang tight.",
+          "pct": "0%",
+          "bootEnFlag": true
+        },
+        {
+          "stage": "Entering rescue base…",
+          "tip": "Loading terrain, vehicles and snow materials for the first run — hang tight.",
+          "pct": "100%",
+          "bootEnFlag": true
+        }
+      ],
+      "bootEnCjk": [],
+      "levels": {
+        "cjk": [],
+        "text": [
+          "Back",
+          "99,999 Coins",
+          "1. Pine Valley",
+          "2. Frozen Pass",
+          "3. Deep Forest",
+          "4. Blizzard Ridge",
+          "5. Alpine Summit",
+          "CHAPTER 5 · 05 / 05",
+          "Alpine Summit",
+          "Alpine slopes, heavy truck recovery and multi-site coordinated rescues — become the legend of the mountain.",
+          "17",
+          "18"
+        ]
+      },
+      "levelsCh2": {
+        "cjk": [],
+        "text": [
+          "Back",
+          "99,999 Coins",
+          "1. Pine Valley",
+          "2. Frozen Pass",
+          "3. Deep Forest",
+          "4. Blizzard Ridge",
+          "5. Alpine Summit",
+          "CHAPTER 2 · 02 / 05",
+          "Frozen Pass",
+          "Frozen lakeshore and tricky mountain roads: winch out stuck vehicles, clear fallen-tree roadblocks and keep your rig steady on ice."
+        ]
+      },
+      "map": {
+        "cjk": [],
+        "text": [
+          "Back",
+          "Rescue Map",
+          "99,999 Coins",
+          "CHAPTER 1 · PINE VALLEY",
+          "Pine Valley",
+          "CLEARED 0/4 · Start with a simple snow search: learn to stop, step out, help on foot and bring survivors back to safety, then move on to clearing and hauling supplies.",
+          "0/12",
+          "CHAPTER 2 · FROZEN PASS",
+          "Frozen Pass",
+          "CLEARED 0/4 · Frozen lakeshore and tricky mountain roads: winch out stuck vehicles, clear fallen-tree roadblocks and keep your rig steady on ice."
+        ]
+      },
+      "garage": {
+        "Vehicles": {
+          "clicked": true,
+          "cjk": [],
+          "sample": [
+            "Back",
+            "99,999 Coins",
+            "ACTIVE RIG",
+            "Alpine Plow Titan",
+            "Road clearing / snow pushing specialist",
+            "Speed",
+            "80",
+            "Grip",
+            "99%",
+            "Winch",
+            "2.08t",
+            "Durability",
+            "150",
+            "Vehicles",
+            "Upgrades",
+            "Equipment"
+          ]
+        },
+        "Upgrades": {
+          "clicked": true,
+          "cjk": [],
+          "sample": [
+            "Back",
+            "99,999 Coins",
+            "ACTIVE RIG",
+            "Alpine Plow Titan",
+            "Road clearing / snow pushing specialist",
+            "Speed",
+            "80",
+            "Grip",
+            "99%",
+            "Winch",
+            "2.08t",
+            "Durability",
+            "150",
+            "Vehicles",
+            "Upgrades",
+            "Equipment"
+          ]
+        },
+        "Equipment": {
+          "clicked": true,
+          "cjk": [],
+          "sample": [
+            "Back",
+            "99,999 Coins",
+            "EQUIPMENT",
+            "Heavy Winch",
+            "Pull +30% / cable +3 m",
+            "Slots",
+            "3 / 3",
+            "Status",
+            "Installed",
+            "Vehicles",
+            "Upgrades",
+            "Equipment",
+            "Paint",
+            "Base",
+            "Heavy Winch",
+            "Pull +30% / cable +3 m"
+          ]
+        },
+        "Paint": {
+          "clicked": true,
+          "cjk": [],
+          "sample": [
+            "Back",
+            "99,999 Coins",
+            "ACTIVE RIG",
+            "Alpine Plow Titan",
+            "Road clearing / snow pushing specialist",
+            "Speed",
+            "80",
+            "Grip",
+            "99%",
+            "Winch",
+            "2.08t",
+            "Durability",
+            "150",
+            "Vehicles",
+            "Upgrades",
+            "Equipment"
+          ]
+        },
+        "Base": {
+          "clicked": true,
+          "cjk": [],
+          "sample": [
+            "Back",
+            "99,999 Coins",
+            "RESCUE BASE",
+            "Alpine Plow Titan",
+            "Road clearing / snow pushing specialist",
+            "Vehicles",
+            "Upgrades",
+            "Equipment",
+            "Paint",
+            "Base",
+            "Garage Bay",
+            "Equipment slots · Equip 3 items at once",
+            "MAX",
+            "Medical Station",
+            "Treatment speed · Treatment speed +60%",
+            "MAX"
+          ]
+        }
+      },
+      "garageOpen": true,
+      "briefing": {
+        "cjk": [],
+        "text": [
+          "Back",
+          "CHAPTER 5 · ALPINE SUMMIT",
+          "MISSION BRIEFING · #17",
+          "Summit Rescue",
+          "Break a snow wall + save a hurt guide",
+          "Clear snow",
+          "Recommended rig: FrostCat Tracked",
+          "Time limit 845s",
+          "INCIDENT REPORT",
+          "A snow wall blocks the summit trail with a badly hurt guide behind it; snow mounds must be pushed through.",
+          "ON SCENE",
+          "Several snow mounds block the way. The injured guide needs the medical kit and stretcher.",
+          "RESCUE OBJECTIVES",
+          "Rescue 1 stranded person(s)",
+          "REPLAY CHALLENGES",
+          "Low damage · Clear every target",
+          "Skip briefing next time",
+          "Copy that, roll out"
+        ]
+      },
+      "hud": {
+        "cjkText": [],
+        "textSample": [
+          "#17",
+          "0/2",
+          "839",
+          "Clear road obstacles",
+          "0/1",
+          "Escort survivors",
+          "0/1",
+          "Mountain Hard Snow Wall",
+          "37m",
+          "0 km/h",
+          "P",
+          "◀",
+          "▶",
+          "Handbrake",
+          "Exit",
+          "Power plow",
+          "Push snow ahead"
+        ],
+        "cjkTitles": [],
+        "cjkAria": [],
+        "titleSample": [
+          "Rescue progress 0/2",
+          "Clear road obstacles 0/1",
+          "Escort survivors 0/1",
+          "Mountain Hard Snow Wall",
+          "Reset vehicle (R)",
+          "Pause (Esc)",
+          "Snow",
+          "Damage 100%",
+          "Handbrake"
+        ],
+        "loadingOverlay": false
+      }
+    }
+  },
+  "errors": [],
+  "failed": [],
+  "badStatus": [],
+  "enCjkRaw": {
+    "settings": [
+      "中文"
+    ],
+    "title": [
+      "雪地救援模拟器"
+    ],
+    "bootOverlay": [],
+    "levels": [],
+    "levelsCh2": [],
+    "map": [],
+    "garage": {
+      "Vehicles": [],
+      "Upgrades": [],
+      "Equipment": [],
+      "Paint": [],
+      "Base": []
+    },
+    "briefing": [],
+    "hudText": [],
+    "hudTitles": [],
+    "hudAria": []
+  },
+  "enCjkExempt": [
+    "中文",
+    "雪地救援模拟器"
+  ],
+  "enCjk": {
+    "settings": [],
+    "title": [],
+    "bootOverlay": [],
+    "levels": [],
+    "levelsCh2": [],
+    "map": [],
+    "garage": {
+      "Vehicles": [],
+      "Upgrades": [],
+      "Equipment": [],
+      "Paint": [],
+      "Base": []
+    },
+    "briefing": [],
+    "hudText": [],
+    "hudTitles": [],
+    "hudAria": []
+  },
+  "checks": {
+    "A1 boot does not fetch ch2-5 terrain": true,
+    "A2 boot only fetches ch1 snow textures": true,
+    "A3 boot terrain set": true,
+    "B1 chapter loading overlay shown": true,
+    "B2 chapter loading overlay reached >= 5% with text": true,
+    "B3 chapter 2 fetched its own terrain (pass_*) only": true,
+    "B4 chapter 2 fetched c2 snow textures": true,
+    "B5 level became playable after load": true,
+    "C1 English boot overlay text": true,
+    "C2 zero CJK in EN mode (all screens, excluding by-design exemptions)": true,
+    "D1 no page/console errors": true,
+    "D2 no failed requests / HTTP >= 400": true
+  },
+  "pass": true
+}

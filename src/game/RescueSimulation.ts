@@ -17,6 +17,7 @@ import { computeLoadoutStats, EffectiveVehicleStats, getFailureAdvice } from './
 import { ActiveStrandedPerson, ActiveStrandedVehicle, RescueWorld, WORLD_LANDMARKS } from './RescueWorld';
 import { SnowParticleSystem } from './SnowParticleSystem';
 import { soundManager } from '../audio/SoundManager';
+import { tr } from '../i18n/gameText';
 import type { CharacterState, InteractSub } from './RescueAnimator';
 
 export interface DrivingInput {
@@ -2191,13 +2192,16 @@ export class RescueSimulation {
     this.onFoot = false;
     let failDetail: string | undefined;
     let failAdvice: string[] | undefined;
+    let rolledOver = false;
     if (!success) {
       const objs = world ? this.computeObjectives(world) : [];
-      const pending = objs.filter((o) => !o.done).map((o) => o.label + ' ' + Math.round(o.current) + '/' + o.target + (o.unit || ''));
-      if (failReason === 'destroyed') failDetail = (this.rollover ? (this.rolloverRecoverTimer >= RescueSimulation.FLIP_RECOVER_SEC ? '车辆翻覆，耐久清零（180 秒内未翻正）' : '车辆翻覆，耐久清零（放弃翻正）') : '车辆耐久耗尽') + (pending.length ? '；未完成：' + pending.join('、') : '');
-      else if (failReason === 'time_up') failDetail = pending.length ? '超时未完成：' + pending.join('、') : '救援超时';
-      else failDetail = pending.length ? '未完成：' + pending.join('、') : '任务失败';
-      failAdvice = getFailureAdvice(this.level, this.saveRef, this.vehicleId);
+      // v15 P11 — 失败诊断同样走 tr()（中文模式原样返回）；目标名/单位翻译后再拼接
+      const pending = objs.filter((o) => !o.done).map((o) => tr(o.label) + ' ' + Math.round(o.current) + '/' + o.target + tr(o.unit || ''));
+      rolledOver = failReason === 'destroyed' && this.rollover;
+      if (failReason === 'destroyed') failDetail = tr(this.rollover ? (this.rolloverRecoverTimer >= RescueSimulation.FLIP_RECOVER_SEC ? '车辆翻覆，耐久清零（180 秒内未翻正）' : '车辆翻覆，耐久清零（放弃翻正）') : '车辆耐久耗尽') + (pending.length ? tr('；未完成：') + pending.join(tr('、')) : '');
+      else if (failReason === 'time_up') failDetail = pending.length ? tr('超时未完成：') + pending.join(tr('、')) : tr('救援超时');
+      else failDetail = pending.length ? tr('未完成：') + pending.join(tr('、')) : tr('任务失败');
+      failAdvice = getFailureAdvice(this.level, this.saveRef, this.vehicleId).map((a) => tr(a));
     }
     const timeOk = success && this.elapsedSec <= this.level.twoStarTimeSec;
     const damageOk = success && damagePct <= this.level.threeStarMaxDamage;
@@ -2216,6 +2220,7 @@ export class RescueSimulation {
       levelName: this.level.name,
       success,
       failReason,
+      rolledOver,
       failDetail,
       failAdvice,
       elapsedSec: Math.round(this.elapsedSec),
@@ -2315,6 +2320,13 @@ export class RescueSimulation {
     const objectives = this.computeObjectives(world);
     const stepsTotal = objectives.length;
     const stepsDone = objectives.filter((o) => o.done).length;
+    // v15 P11 — 数据层双语：中文是唯一事实来源，HUD 快照在输出边界统一 tr() 成当前语言
+    const locObjectives = objectives.map((o) => ({ ...o, label: tr(o.label), unit: tr(o.unit) }));
+    const locAction: ContextAction = {
+      ...contextAction,
+      label: tr(contextAction.label),
+      subLabel: contextAction.subLabel ? tr(contextAction.subLabel) : contextAction.subLabel,
+    };
     let gear: HudSnapshot['gear'] = 'P';
     if (this.forwardSpeed < -0.5) gear = 'R';
     else if (this.slipIntensity > 0.45 && speedKmh > 12) gear = 'DRIFT';
@@ -2341,9 +2353,9 @@ export class RescueSimulation {
         : 0,
       winchReeling: this.winchReeling,
       plowLoad: this.plowLoad,
-      objectives,
-      contextAction,
-      statusBanner: this.statusBanner,
+      objectives: locObjectives,
+      contextAction: locAction,
+      statusBanner: this.statusBanner ? tr(this.statusBanner) : this.statusBanner,
       playerX: this.position.x,
       playerZ: this.position.z,
       playerYaw: this.yaw,
@@ -2355,7 +2367,7 @@ export class RescueSimulation {
       blips,
       headingToTargetDeg: headingDeg,
       distanceToTargetM: distM,
-      activeTargetLabel: target?.label || null,
+      activeTargetLabel: target?.label ? tr(target.label) : null,
       coinsEarnedInRun: this.coinsEarnedInRun,
       flowChain: this.flowChain,
       flowChainMax: this.flowChainMax,

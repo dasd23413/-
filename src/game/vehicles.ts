@@ -1,14 +1,14 @@
 import { BaseUpgradeDefinition, EquipmentDefinition, PaintOption, VehicleDefinition, VehicleId } from './types';
 
 export const PAINT_OPTIONS: PaintOption[] = [
-  { name: '救援橙', bodyColor: '#ea580c', trimColor: '#1e293b', accentColor: '#fbbf24', pattern: 'stripe', patternColor: '#f8fafc', decal: 'rescue', decalColor: '#ffffff', cost: 0 },
-  { name: '冰川蓝', bodyColor: '#0284c7', trimColor: '#0f172a', accentColor: '#38bdf8', pattern: 'split', patternColor: '#e0f2fe', decal: 'snow', decalColor: '#ffffff', cost: 180 },
-  { name: '赤峰红', bodyColor: '#dc2626', trimColor: '#18181b', accentColor: '#fca5a5', pattern: 'chevron', patternColor: '#fde68a', decal: 'cross', decalColor: '#ffffff', cost: 240 },
-  { name: '松林绿', bodyColor: '#15803d', trimColor: '#1c1917', accentColor: '#86efac', pattern: 'stripe', patternColor: '#dcfce7', decal: 'snow', decalColor: '#fefce8', cost: 300 },
-  { name: '极昼黄', bodyColor: '#ca8a04', trimColor: '#1e293b', accentColor: '#fef08a', pattern: 'checker', patternColor: '#111827', decal: 'number', decalColor: '#111827', cost: 360 },
-  { name: '午夜金', bodyColor: '#1e293b', trimColor: '#0f172a', accentColor: '#f59e0b', pattern: 'split', patternColor: '#f59e0b', decal: 'rescue', decalColor: '#fbbf24', cost: 480 },
-  { name: '极地白', bodyColor: '#e2e8f0', trimColor: '#0f172a', accentColor: '#ef4444', pattern: 'chevron', patternColor: '#ef4444', decal: 'cross', decalColor: '#dc2626', cost: 520 },
-  { name: '警用棋盘', bodyColor: '#1d4ed8', trimColor: '#0f172a', accentColor: '#facc15', pattern: 'checker', patternColor: '#f8fafc', decal: 'number', decalColor: '#ffffff', cost: 560 },
+  { name: '救援橙', enName: 'Rescue Orange', bodyColor: '#ea580c', trimColor: '#1e293b', accentColor: '#fbbf24', pattern: 'stripe', patternColor: '#f8fafc', decal: 'rescue', decalColor: '#ffffff', cost: 0 },
+  { name: '冰川蓝', enName: 'Glacier Blue', bodyColor: '#0284c7', trimColor: '#0f172a', accentColor: '#38bdf8', pattern: 'split', patternColor: '#e0f2fe', decal: 'snow', decalColor: '#ffffff', cost: 180 },
+  { name: '赤峰红', enName: 'Red Peak', bodyColor: '#dc2626', trimColor: '#18181b', accentColor: '#fca5a5', pattern: 'chevron', patternColor: '#fde68a', decal: 'cross', decalColor: '#ffffff', cost: 240 },
+  { name: '松林绿', enName: 'Pine Green', bodyColor: '#15803d', trimColor: '#1c1917', accentColor: '#86efac', pattern: 'stripe', patternColor: '#dcfce7', decal: 'snow', decalColor: '#fefce8', cost: 300 },
+  { name: '极昼黄', enName: 'Polar Day Yellow', bodyColor: '#ca8a04', trimColor: '#1e293b', accentColor: '#fef08a', pattern: 'checker', patternColor: '#111827', decal: 'number', decalColor: '#111827', cost: 360 },
+  { name: '午夜金', enName: 'Midnight Gold', bodyColor: '#1e293b', trimColor: '#0f172a', accentColor: '#f59e0b', pattern: 'split', patternColor: '#f59e0b', decal: 'rescue', decalColor: '#fbbf24', cost: 480 },
+  { name: '极地白', enName: 'Arctic White', bodyColor: '#e2e8f0', trimColor: '#0f172a', accentColor: '#ef4444', pattern: 'chevron', patternColor: '#ef4444', decal: 'cross', decalColor: '#dc2626', cost: 520 },
+  { name: '警用棋盘', enName: 'Police Checker', bodyColor: '#1d4ed8', trimColor: '#0f172a', accentColor: '#facc15', pattern: 'checker', patternColor: '#f8fafc', decal: 'number', decalColor: '#ffffff', cost: 560 },
 ];
 
 export const VEHICLE_LIST: VehicleDefinition[] = [
@@ -17,7 +17,9 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     name: '重型铲雪车',
     enName: 'Alpine Plow Titan',
     role: '道路清障 / 推雪专家',
+    enRole: 'Road clearing / snow pushing specialist',
     description: '宽幅液压铲刃可快速清理主干道积雪并推开雪堆，兼顾基础拖救能力。',
+    enDescription: 'A wide hydraulic blade clears main-road snow and shoves drifts aside, with basic recovery capability.',
     unlockCost: 0,
     mass: 4.5,
     maxSpeed: 15.5,
@@ -70,7 +72,9 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     name: '重型救援拖车',
     enName: 'Summit Wrecker 6x6',
     role: '绞盘牵引 / 车辆脱困',
+    enRole: 'Winch recovery / vehicle extraction',
     description: '高扭矩牵引底盘与重型液压绞盘，专治陷在深雪和冰沟里的被困车辆。',
+    enDescription: 'High-torque chassis and a heavy hydraulic winch, built for vehicles stuck in deep snow and ice gullies.',
     unlockCost: 450,
     unlockChapter: 2,
     mass: 5.4,
@@ -124,7 +128,9 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     name: '履带雪地车',
     enName: 'FrostCat Tracked',
     role: '深雪穿越 / 物资运输',
+    enRole: 'Deep-snow crossing / supply hauling',
     description: '宽幅橡胶履带在深雪与陡坡上如履平地，配备后置载人舱和物资架。',
+    enDescription: 'Wide rubber tracks glide over deep snow and steep slopes, with a rear crew cabin and cargo rack.',
     unlockCost: 850,
     unlockChapter: 3,
     mass: 4.8,
@@ -178,7 +184,9 @@ export const VEHICLE_LIST: VehicleDefinition[] = [
     name: '极速雪地摩托',
     enName: 'Blizzard Scout',
     role: '快速搜索 / 人员救援',
+    enRole: 'Fast search / personnel rescue',
     description: '极致轻巧与敏捷的转向响应，可快速穿过森林窄道搜救被困游客。',
+    enDescription: 'Ultra-light with razor-sharp steering — slips through narrow forest tracks to reach missing tourists.',
     unlockCost: 650,
     unlockChapter: 3,
     mass: 1.6,
@@ -238,20 +246,20 @@ export const VEHICLE_MAP: Record<VehicleId, VehicleDefinition> = VEHICLE_LIST.re
 );
 
 export const UPGRADE_META = [
-  { key: 'engine' as const, name: '发动机', icon: 'Gauge', desc: '提升最高速度、爬坡动力与加速度', baseCost: 140, step: 140 },
-  { key: 'tires' as const, name: '雪地轮胎', icon: 'CircleDot', desc: '强化雪地与深雪抓地力，减少打滑', baseCost: 130, step: 130 },
-  { key: 'blade' as const, name: '铲刃系统', icon: 'Shield', desc: '加宽清雪幅宽并提高雪堆推动效率', baseCost: 160, step: 160 },
-  { key: 'winch' as const, name: '液压绞盘', icon: 'Anchor', desc: '增强拖车牵引力与最大钢缆长度', baseCost: 150, step: 150 },
-  { key: 'antiSlip' as const, name: '防滑电控', icon: 'Snowflake', desc: '提升冰面与急弯稳定性，降低失控', baseCost: 150, step: 150 },
+  { key: 'engine' as const, name: '发动机', enName: 'Engine', icon: 'Gauge', desc: '提升最高速度、爬坡动力与加速度', enDesc: 'Raises top speed, climbing power and acceleration', baseCost: 140, step: 140 },
+  { key: 'tires' as const, name: '雪地轮胎', enName: 'Snow Tires', icon: 'CircleDot', desc: '强化雪地与深雪抓地力，减少打滑', enDesc: 'Improves snow and deep-snow grip, less wheelspin', baseCost: 130, step: 130 },
+  { key: 'blade' as const, name: '铲刃系统', enName: 'Blade System', icon: 'Shield', desc: '加宽清雪幅宽并提高雪堆推动效率', enDesc: 'Wider clearing swath and stronger snow-pile pushing', baseCost: 160, step: 160 },
+  { key: 'winch' as const, name: '液压绞盘', enName: 'Hydraulic Winch', icon: 'Anchor', desc: '增强拖车牵引力与最大钢缆长度', enDesc: 'More towing pull and longer cable', baseCost: 150, step: 150 },
+  { key: 'antiSlip' as const, name: '防滑电控', enName: 'Anti-Slip Control', icon: 'Snowflake', desc: '提升冰面与急弯稳定性，降低失控', enDesc: 'Better stability on ice and sharp turns, less loss of control', baseCost: 150, step: 150 },
 ];
 
 export const EQUIPMENT_LIST: EquipmentDefinition[] = [
-  { id: 'heavy_winch', name: '重型绞盘', enName: 'Heavy Winch', role: '牵引力 +30% / 绳长 +3m', effectText: '牵引力 ×1.3，最大钢缆 +3m，可拖更重的车', cost: 560 },
-  { id: 'snow_chains', name: '防滑链', enName: 'Snow Chains', role: '冰面抓地 +0.18', effectText: '冰面抓地 +0.18，雪地抓地 +0.04，打滑恢复更快', cost: 260 },
-  { id: 'tow_strap', name: '拖车绳', enName: 'Tow Strap', role: '绳长 +2m / 轻车拖拽 +35%', effectText: '钢缆 +2m，拖拽 1.2 吨以下车辆效率 +35%', cost: 220 },
-  { id: 'search_light', name: '强光探照灯', enName: 'Search Light', role: '夜间照明范围 +60%', effectText: '车灯照射距离与亮度大幅提升，夜间/暴风雪关必备', cost: 300 },
-  { id: 'repair_kit', name: '维修工具组', enName: 'Repair Kit', role: '行驶途中修复车辆', effectText: '停车后可使用维修（每关 2 次，每次恢复 40% 耐久）', cost: 350 },
-  { id: 'medical_kit', name: '急救医疗包', enName: 'Medical Kit', role: '可救治重伤员 · 救治 +45%', effectText: '允许救助重伤员，所有人员救治速度 ×1.45', cost: 420 },
+  { id: 'heavy_winch', name: '重型绞盘', enName: 'Heavy Winch', role: '牵引力 +30% / 绳长 +3m', enRole: 'Pull +30% / cable +3 m', effectText: '牵引力 ×1.3，最大钢缆 +3m，可拖更重的车', enEffectText: 'Pull ×1.3, max cable +3 m — tow heavier vehicles', cost: 560 },
+  { id: 'snow_chains', name: '防滑链', enName: 'Snow Chains', role: '冰面抓地 +0.18', enRole: 'Ice grip +0.18', effectText: '冰面抓地 +0.18，雪地抓地 +0.04，打滑恢复更快', enEffectText: 'Ice grip +0.18, snow grip +0.04, faster recovery from wheelspin', cost: 260 },
+  { id: 'tow_strap', name: '拖车绳', enName: 'Tow Strap', role: '绳长 +2m / 轻车拖拽 +35%', enRole: 'Cable +2 m / light tow +35%', effectText: '钢缆 +2m，拖拽 1.2 吨以下车辆效率 +35%', enEffectText: 'Cable +2 m, +35% towing efficiency for vehicles under 1.2 t', cost: 220 },
+  { id: 'search_light', name: '强光探照灯', enName: 'Search Light', role: '夜间照明范围 +60%', enRole: 'Night lighting range +60%', effectText: '车灯照射距离与亮度大幅提升，夜间/暴风雪关必备', enEffectText: 'Far brighter, longer-reaching headlights — a must for night / blizzard stages', cost: 300 },
+  { id: 'repair_kit', name: '维修工具组', enName: 'Repair Kit', role: '行驶途中修复车辆', enRole: 'Repair the vehicle mid-run', effectText: '停车后可使用维修（每关 2 次，每次恢复 40% 耐久）', enEffectText: 'Repair while stopped (2 uses per stage, 40% durability each)', cost: 350 },
+  { id: 'medical_kit', name: '急救医疗包', enName: 'Medical Kit', role: '可救治重伤员 · 救治 +45%', enRole: 'Treats critical casualties · treatment +45%', effectText: '允许救助重伤员，所有人员救治速度 ×1.45', enEffectText: 'Allows treating critical casualties; all treatment speed ×1.45', cost: 420 },
 ];
 
 export const EQUIPMENT_MAP: Record<string, EquipmentDefinition> = EQUIPMENT_LIST.reduce(
@@ -263,9 +271,9 @@ export const EQUIPMENT_MAP: Record<string, EquipmentDefinition> = EQUIPMENT_LIST
 );
 
 export const BASE_UPGRADE_LIST: BaseUpgradeDefinition[] = [
-  { key: 'garageBay', name: '整备车库', role: '装备槽位', effectText: (lv) => `可同时安装 ${lv} 件装备`, baseCost: 200, step: 220 },
-  { key: 'medicalStation', name: '医疗站', role: '救治速度', effectText: (lv) => `人员救治速度 +${(lv - 1) * 30}%`, baseCost: 180, step: 180 },
-  { key: 'suppliesDepot', name: '物资库', role: '任务奖励', effectText: (lv) => `任务金币奖励 +${(lv - 1) * 10}%`, baseCost: 160, step: 160 },
+  { key: 'garageBay', name: '整备车库', enName: 'Garage Bay', role: '装备槽位', enRole: 'Equipment slots', effectText: (lv) => `可同时安装 ${lv} 件装备`, enEffectText: (lv) => `Equip ${lv} items at once`, baseCost: 200, step: 220 },
+  { key: 'medicalStation', name: '医疗站', enName: 'Medical Station', role: '救治速度', enRole: 'Treatment speed', effectText: (lv) => `人员救治速度 +${(lv - 1) * 30}%`, enEffectText: (lv) => `Treatment speed +${(lv - 1) * 30}%`, baseCost: 180, step: 180 },
+  { key: 'suppliesDepot', name: '物资库', enName: 'Supplies Depot', role: '任务奖励', enRole: 'Mission rewards', effectText: (lv) => `任务金币奖励 +${(lv - 1) * 10}%`, enEffectText: (lv) => `Mission coin rewards +${(lv - 1) * 10}%`, baseCost: 160, step: 160 },
 ];
 
 export function getUpgradeCost(baseCost: number, step: number, currentLevel: number): number {

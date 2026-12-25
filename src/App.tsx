@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameManager, TouchInputState } from './game/GameManager';
 import {
   BaseUpgradeKey,
@@ -37,8 +37,10 @@ import { GarageModal, GarageTab } from './ui/GarageModal';
 import { SettingsModal } from './ui/SettingsModal';
 import { PauseModal } from './ui/PauseModal';
 import { MissionBriefingScreen } from './ui/MissionBriefingScreen';
-import { setLocale, subscribeLocale } from './i18n';
+import { setLocale, subscribeLocale, t } from './i18n';
 import { recordChallenges } from './game/NarrativeDirector';
+import { ensureChapterAssets, isChapterAssetsReady } from './game/ChapterAssets';
+import { getBootProgress, subscribeBootProgress } from './game/BootProgress';
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -60,9 +62,21 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [result, setResult] = useState<MissionEndSummary | null>(null);
   const [resultBg, setResultBg] = useState<string | null>(null);
+  // v15 P11 — 结算截图改为 canvas.toBlob + object URL：由 sync toDataURL（主线程卡 200–400ms）改为异步编码，
+  // blob URL 在替换/清空/卸载时 revoke，避免内存泄漏。
+  const resultBgRef = useRef<string | null>(null);
+  const replaceResultBg = (next: string | null) => {
+    const prev = resultBgRef.current;
+    if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+    resultBgRef.current = next;
+    setResultBg(next);
+  };
   const [briefingLevelId, setBriefingLevelId] = useState<number>(1);
   const [floatingCoins, setFloatingCoins] = useState<number | null>(null);
   const floatTimerRef = useRef<number | null>(null);
+  // v15 P11 — 按章节懒加载：首次进入第 2–5 章的关卡时显示加载层（地形骨架 + 雪地贴图增量下载）
+  const [chapterLoading, setChapterLoading] = useState<{ chapterId: number; percent: number } | null>(null);
+  const chapterLoadSeq = useRef(0);
 
   // Sync Three.js canvas once
   useEffect(() => {
@@ -81,7 +95,7 @@ export default function App() {
       floatTimerRef.current = window.setTimeout(() => setFloatingCoins(null), 1300);
     };
 
-    gm.onMissionEnd = (summary) => {
+    gm.onMissionEnd = async (summary) => {
       const updated = saveManager.update((draft) => {
         draft.coins += summary.coinsEarned;
         draft.xp += summary.xpEarned;
@@ -120,12 +134,18 @@ export default function App() {
       });
       setSave({ ...updated });
       // v11 P4: capture the final frame as the result backdrop (falls back to chapter scene)
+      // v15 P11 — async canvas.toBlob (JPEG q0.72) instead of blocking toDataURL
       let bg: string | null = null;
       try {
         const cv = (gmRef.current as unknown as { renderer?: { domElement?: HTMLCanvasElement } })?.renderer?.domElement;
-        if (cv) bg = cv.toDataURL('image/jpeg', 0.72);
+        if (cv && typeof cv.toBlob === 'function') {
+          const blob = await new Promise<Blob | null>((resolve) => {
+            try { cv.toBlob((b) => resolve(b), 'image/jpeg', 0.72); } catch { resolve(null); }
+          });
+          if (blob) bg = URL.createObjectURL(blob);
+        }
       } catch { bg = null; }
-      setResultBg(bg);
+      replaceResultBg(bg);
       setResult(summary);
       setScreen('result');
     };
@@ -147,6 +167,9 @@ export default function App() {
       window.removeEventListener('pagehide', flushSave);
       document.removeEventListener('visibilitychange', flushSave);
       if (floatTimerRef.current) clearTimeout(floatTimerRef.current);
+      // v15 P11 — release the last result-screenshot blob URL on unmount
+      if (resultBgRef.current && resultBgRef.current.startsWith('blob:')) URL.revokeObjectURL(resultBgRef.current);
+      resultBgRef.current = null;
       gm.dispose();
       gmRef.current = null;
     };
@@ -203,17 +226,43 @@ export default function App() {
     setScreen('briefing');
   };
 
-  const startLevelDirect = (levelId: number) => {
-    soundManager.playClick();
-    const lvl = getLevelById(levelId);
+  const enterLevel = (lvl: ReturnType<typeof getLevelById>) => {
     const curSave = saveManager.getData();
-    setActiveLevelId(levelId);
+    setActiveLevelId(lvl.id);
     setSelectedChapterId(lvl.chapterId);
     setResult(null);
-    setResultBg(null);
+    replaceResultBg(null);
     setHud(null);
     setScreen('playing');
     gmRef.current?.startMission(lvl, curSave);
+  };
+
+  const startLevelDirect = (levelId: number) => {
+    soundManager.playClick();
+    const lvl = getLevelById(levelId);
+    // 已在内存里的章节（第 1 章启动时已加载，或之前进过）：同步直接开局
+    if (isChapterAssetsReady(lvl.chapterId)) {
+      enterLevel(lvl);
+      return;
+    }
+    // 首次进入该章节：按章增量加载地形骨架 + 雪地贴图，期间用全屏加载层挡住输入
+    const seq = ++chapterLoadSeq.current;
+    setChapterLoading({ chapterId: lvl.chapterId, percent: 0 });
+    const base = getBootProgress();
+    const unsub = subscribeBootProgress((st) => {
+      const span = st.total - base.total;
+      const ratio = span > 1e-4 ? Math.max(0, Math.min(1, (st.done - base.done) / span)) : 1;
+      const pct = Math.round(ratio * 100);
+      setChapterLoading((cur) => (cur && cur.chapterId === lvl.chapterId && cur.percent !== pct ? { ...cur, percent: pct } : cur));
+    });
+    ensureChapterAssets(lvl.chapterId)
+      .catch((err) => console.error('[chapter] asset load failed', err))
+      .finally(() => {
+        unsub();
+        if (chapterLoadSeq.current !== seq) return;
+        setChapterLoading(null);
+        enterLevel(lvl);
+      });
   };
 
   const departBriefing = (skipNext: boolean) => {
@@ -238,9 +287,9 @@ export default function App() {
     setScreen('title');
   };
 
-  const handleTouchChange = (partial: Partial<TouchInputState>) => {
+  const handleTouchChange = useCallback((partial: Partial<TouchInputState>) => {
     gmRef.current?.setTouchInput(partial);
-  };
+  }, []);
 
 
   const handleSelectVehicle = (id: VehicleId) => {
@@ -377,7 +426,18 @@ export default function App() {
     setActiveLevelId(1);
   };
 
-  const activeLevel = getLevelById(activeLevelId);
+  const activeLevel = useMemo(() => getLevelById(activeLevelId), [activeLevelId]);
+
+  // v15 P11 — stable callbacks for React.memo(PlayingHUD): only `hud` (10 Hz) / floatingCoins should re-render the HUD
+  const hudActionTap = useCallback(() => { gmRef.current?.triggerActionTap(); }, []);
+  const hudExitVehicle = useCallback(() => { gmRef.current?.triggerExitVehicle(); }, []);
+  const hudDetachWinch = useCallback(() => { gmRef.current?.triggerDetachWinch(); }, []);
+  const hudResetVehicle = useCallback(() => { gmRef.current?.resetVehicle(); }, []);
+  const hudPause = useCallback(() => {
+    soundManager.playClick();
+    gmRef.current?.setPaused(true);
+    setScreen('paused');
+  }, []);
 
   return (
     <div className="relative w-screen h-[100dvh] overflow-hidden bg-slate-950 select-none touch-none">
@@ -436,15 +496,11 @@ export default function App() {
           largeControls={save.settings.largeControls}
           floatingCoins={floatingCoins}
           onTouchChange={handleTouchChange}
-          onActionTap={() => gmRef.current?.triggerActionTap()}
-          onExitVehicle={() => gmRef.current?.triggerExitVehicle()}
-          onDetachWinch={() => gmRef.current?.triggerDetachWinch()}
-          onResetVehicle={() => gmRef.current?.resetVehicle()}
-          onPause={() => {
-            soundManager.playClick();
-            gmRef.current?.setPaused(true);
-            setScreen('paused');
-          }}
+          onActionTap={hudActionTap}
+          onExitVehicle={hudExitVehicle}
+          onDetachWinch={hudDetachWinch}
+          onResetVehicle={hudResetVehicle}
+          onPause={hudPause}
         />
       )}
 
@@ -516,6 +572,23 @@ export default function App() {
             setScreen(prevScreen === 'settings' ? 'title' : prevScreen);
           }}
         />
+      )}
+
+      {/* v15 P11 — 首次进入新章节时的增量加载层（地形骨架 + 雪地贴图） */}
+      {chapterLoading && (
+        <div
+          className="sr-chapter-loading absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/95 text-slate-100"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="sr-chapter-spinner h-11 w-11 rounded-full border-[3px] border-white/20 border-t-sky-300 animate-spin" />
+          <div className="mt-5 text-[15px] font-semibold tracking-wide" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+            {t('loading.chapter', { n: chapterLoading.chapterId })}
+          </div>
+          <div className="mt-2 text-[13px] tabular-nums text-sky-200/90" style={{ fontFamily: "'Outfit', system-ui, sans-serif" }}>
+            {chapterLoading.percent}%
+          </div>
+        </div>
       )}
     </div>
   );

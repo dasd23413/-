@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Lock, Play, Clock, Truck, AlertTriangle, Trophy, Check } from 'lucide-react';
-import { CHAPTERS, LEVELS } from '../game/levels';
+import { CHAPTERS, LEVELS, chapterDescription, chapterTitle, levelDescription, levelSubtitle, levelTitle } from '../game/levels';
 import { VEHICLE_MAP } from '../game/vehicles';
 import { LevelDefinition, SaveDataV2 } from '../game/types';
 import { evaluateReadiness, isLevelUnlocked, ReadinessResult } from '../game/progression';
@@ -91,7 +91,7 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
               className="relative min-h-[48px] pb-2 flex items-center justify-center text-center active:opacity-60 transition-opacity"
               style={{ color: on ? UI.text : UI.faint }}
             >
-              <span className="text-[11px] leading-[1.25] font-bold break-words">{ch.id}. {ch.enName}</span>
+              <span className="text-[11px] leading-[1.25] font-bold break-words">{ch.id}. {loc === 'en' ? ch.enName : ch.name}</span>
               {on && <span className="absolute left-1 right-1 bottom-0 h-[2px]" style={{ background: UI.orange }} />}
             </button>
           );
@@ -101,8 +101,8 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
       {/* Chapter heading — full description, never truncated */}
       <div className="relative px-5 pt-3 shrink-0">
         <Kicker color={UI.orange}>{t('ui.chapter', { n: chapter.id })} · 0{chapter.id} / 05</Kicker>
-        <div className="mt-1 text-[19px] leading-tight font-black tracking-wide">{chapter.name}</div>
-        <div className="mt-1 text-[12px] leading-snug" style={{ color: UI.dim }}>{chapter.description}</div>
+        <div className="mt-1 text-[19px] leading-tight font-black tracking-wide">{chapterTitle(chapter, loc)}</div>
+        <div className="mt-1 text-[12px] leading-snug" style={{ color: UI.dim }}>{chapterDescription(chapter, loc)}</div>
       </div>
 
       {/* Route node strip */}
@@ -117,7 +117,7 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
               <button
                 key={lvl.id}
                 onClick={() => setSelectedId(lvl.id)}
-                aria-label={`#${lvl.id} 节点`}
+                aria-label={t('levels.nodeAria', { n: lvl.id })}
                 className="relative z-10 w-12 h-[62px] flex flex-col items-center active:scale-95 transition-transform"
               >
                 <span
@@ -152,12 +152,12 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <Kicker color={UI.orange}>#{selected.id} · {weatherLabel(selected.weather)}</Kicker>
-              <div className="mt-1 text-[24px] leading-tight font-black tracking-wide truncate">{selected.name}</div>
-              <div className="mt-0.5 text-[12px] font-semibold truncate" style={{ color: UI.amber }}>{selected.subtitle}</div>
+              <div className="mt-1 text-[24px] leading-tight font-black tracking-wide truncate">{levelTitle(selected, loc)}</div>
+              <div className="mt-0.5 text-[12px] font-semibold truncate" style={{ color: UI.amber }}>{levelSubtitle(selected, loc)}</div>
             </div>
             <div className="pt-4 shrink-0"><Stars value={stars} size={15} /></div>
           </div>
-          <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: UI.dim }}>{selected.description}</p>
+          <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: UI.dim }}>{levelDescription(selected, loc)}</p>
 
           {/* meta grid — fixed two columns, aligned labels over values */}
           <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
@@ -165,7 +165,7 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
               <div className="text-[10px] font-bold tracking-wider" style={{ color: UI.faint }}>{t('ui.recommended')}</div>
               <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] font-bold truncate">
                 <Truck className="w-3.5 h-3.5 shrink-0" style={{ color: UI.dim }} />
-                <span className="truncate">{veh.name}</span>
+                <span className="truncate">{loc === 'en' ? veh.enName : veh.name}</span>
               </div>
             </div>
             <div className="min-w-0">
@@ -215,7 +215,7 @@ export const LevelSelectScreen: React.FC<LevelSelectScreenProps> = ({ save, init
         <div className="fixed inset-0 z-50 flex items-end" style={{ background: 'rgba(5,10,18,.82)' }}>
           <div className="w-full px-5 pt-5 pb-6 sr-root sr-safe-bot" style={{ borderTop: `2px solid ${UI.red}`, background: UI.bg }}>
             <Kicker color={UI.red}>#{pendingWarn.level.id} · {t('levels.warnTitle')}</Kicker>
-            <div className="text-[22px] font-black tracking-wide mt-0.5">「{pendingWarn.level.name}」</div>
+            <div className="text-[22px] font-black tracking-wide mt-0.5">「{levelTitle(pendingWarn.level, loc)}」</div>
             <div className="mt-3 space-y-1.5">
               {pendingWarn.readiness.blockers.map((b, i) => (
                 <div key={i} className="text-[12px] font-bold flex gap-2" style={{ color: UI.red }}><span>✕</span><span>{b}</span></div>

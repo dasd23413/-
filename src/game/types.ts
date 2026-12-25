@@ -58,6 +58,8 @@ export type PaintDecal = 'rescue' | 'cross' | 'snow' | 'number' | 'none';
 
 export interface PaintOption {
   name: string;
+  /** v15 P11 — English paint name (falls back to zh when absent) */
+  enName?: string;
   bodyColor: string;
   trimColor: string;
   accentColor: string;
@@ -72,6 +74,9 @@ export interface EquipmentDefinition {
   id: EquipmentId;
   name: string;
   enName: string;
+  /** v15 P11 — English role / effect lines (fall back to zh when absent) */
+  enRole?: string;
+  enEffectText?: string;
   role: string;          // short role line (icon subtitle)
   effectText: string;    // one-line numeric effect
   cost: number;
@@ -80,6 +85,10 @@ export interface EquipmentDefinition {
 export interface BaseUpgradeDefinition {
   key: BaseUpgradeKey;
   name: string;
+  /** v15 P11 — English name / role / effect template (fall back to zh when absent) */
+  enName?: string;
+  enRole?: string;
+  enEffectText?: (lv: number) => string;
   role: string;
   effectText: (lv: number) => string;
   baseCost: number;
@@ -90,6 +99,9 @@ export interface VehicleDefinition {
   id: VehicleId;
   name: string;
   enName: string;
+  /** v15 P11 — English role / description (fall back to zh when absent) */
+  enRole?: string;
+  enDescription?: string;
   role: string;
   description: string;
   unlockCost: number;
@@ -149,6 +161,7 @@ export interface ChapterDefinition {
   enName: string;
   themeColor: string;
   description: string;
+  enDescription?: string;
   mapX: number;
   mapY: number;
   levelIds: number[];
@@ -255,6 +268,10 @@ export interface LevelDefinition {
   chapterId: number;
   name: string;
   subtitle: string;
+  /** v14 P7 — English title / subtitle (falls back to zh when absent) */
+  enName?: string;
+  enSubtitle?: string;
+  enDescription?: string;
   description: string;
   recommendedVehicle: VehicleId;
   weather: WeatherMode;
@@ -300,7 +317,7 @@ export interface GameSettings {
   largeControls: boolean;
   /** Test toggle: unlock all 20 levels regardless of progress (default ON while in testing) */
   unlockAllLevels: boolean;
-  /** v11 P2 — UI & narrative language (default zh; switchable in Settings) */
+  /** v11 P2 — UI & narrative language (default en since v15 P12; 中文 switchable in Settings) */
   language: 'zh' | 'en';
   /** v11 P2 — subtitles for radio / NPC lines */
   subtitles: 'off' | 'auto' | 'on';
@@ -422,6 +439,8 @@ export interface MissionEndSummary {
   levelName: string;
   success: boolean;
   failReason?: 'time_up' | 'destroyed';
+  /** v15 P10 — 明确的“翻覆结算”标记（替掉 UI 里对 failDetail 中文的字符串嗅探） */
+  rolledOver?: boolean;
   failDetail?: string;
   failAdvice?: string[];
   elapsedSec: number;

@@ -1,0 +1,38 @@
+{
+  "when": "2026-12-24T08:36:56.170Z",
+  "base": "http://127.0.0.1:4173/",
+  "shots": [
+    {
+      "id": 1,
+      "file": "p9-play-L1.png",
+      "errors": 0
+    },
+    {
+      "id": 5,
+      "file": "p9-play-L5.png",
+      "errors": 0
+    },
+    {
+      "id": 9,
+      "file": "p9-play-L9.png",
+      "errors": 0
+    },
+    {
+      "id": 13,
+      "file": "p9-play-L13.png",
+      "errors": 0
+    },
+    {
+      "id": 15,
+      "file": "p9-play-L15.png",
+      "errors": 0
+    },
+    {
+      "id": 18,
+      "file": "p9-play-L18.png",
+      "errors": 0
+    }
+  ],
+  "errors": [],
+  "failed": []
+}

@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EquipmentId, VehicleId, VehicleUpgrades } from '../game/types';
 import { createEquipmentPropMesh, RescueVehicleRig } from '../game/VehicleModels';
 import { PAINT_OPTIONS } from '../game/vehicles';
+import { t } from '../i18n';
 
 interface VehicleShowcaseProps {
   mode: 'vehicle' | 'equipment';
@@ -346,8 +347,8 @@ export const VehicleShowcase: React.FC<VehicleShowcaseProps> = ({
       <div ref={hostRef} className="w-full h-full" style={{ touchAction: 'none' }} />
       <button
         type="button"
-        aria-label="复位视角"
-        title="复位视角（双击画面也可复位）"
+        aria-label={t('garage.resetView')}
+        title={t('garage.resetViewHint')}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={handleResetClick}
         className="absolute bottom-2 right-3 z-10 w-10 h-10 rounded-full text-slate-200 flex items-center justify-center active:opacity-60"

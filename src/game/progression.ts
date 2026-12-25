@@ -7,7 +7,9 @@ import {
   VehicleId,
   VehicleUpgrades,
 } from './types';
-import { VEHICLE_MAP } from './vehicles';
+import { VEHICLE_MAP, EQUIPMENT_MAP } from './vehicles';
+import { getLocale } from '../i18n';
+import { tr } from '../i18n/gameText';
 
 export interface EffectiveVehicleStats {
   def: VehicleDefinition;
@@ -161,47 +163,61 @@ export function evaluateReadiness(level: LevelDefinition, save: SaveDataV2, vehi
   const req = level.requirements;
   if (!req) return { verdict: 'ready', blockers: [], warnings: [], advice: [] };
 
+  // v15 P11 — 准备度文案按当前语言生成（中文默认；英文模式输出英文）
+  const en = getLocale() === 'en';
+  const vName = (id: VehicleId) => (en ? VEHICLE_MAP[id].enName || VEHICLE_MAP[id].name : VEHICLE_MAP[id].name);
   const blockers: string[] = [];
   const warnings: string[] = [];
   const advice: string[] = [];
   const eq = new Set(stats.equipped);
 
   if (req.requiredVehicle && req.requiredVehicle !== vid) {
-    blockers.push(`本关指定车辆：${VEHICLE_MAP[req.requiredVehicle].name}`);
+    blockers.push(en ? `Required vehicle: ${vName(req.requiredVehicle)}` : `本关指定车辆：${vName(req.requiredVehicle)}`);
   }
   if (req.minWinchForce !== undefined && stats.winchForce + 0.01 < req.minWinchForce) {
-    blockers.push(`牵引力不足：当前 ${stats.winchForce.toFixed(2)}t，需要 ${req.minWinchForce.toFixed(2)}t`);
+    blockers.push(en
+      ? `Not enough pull: ${stats.winchForce.toFixed(2)} t now, ${req.minWinchForce.toFixed(2)} t required`
+      : `牵引力不足：当前 ${stats.winchForce.toFixed(2)}t，需要 ${req.minWinchForce.toFixed(2)}t`);
   }
   if (req.minGripIce !== undefined && stats.gripIce + 0.005 < req.minGripIce) {
-    blockers.push(`冰面抓地不足：当前 ${(stats.gripIce * 100).toFixed(0)}%，需要 ${(req.minGripIce * 100).toFixed(0)}%`);
+    blockers.push(en
+      ? `Not enough ice grip: ${(stats.gripIce * 100).toFixed(0)}% now, ${(req.minGripIce * 100).toFixed(0)}% required`
+      : `冰面抓地不足：当前 ${(stats.gripIce * 100).toFixed(0)}%，需要 ${(req.minGripIce * 100).toFixed(0)}%`);
   }
   if (req.minDurability !== undefined && stats.maxHealth < req.minDurability) {
-    blockers.push(`车辆耐久不足：当前 ${stats.maxHealth}，需要 ${req.minDurability}`);
+    blockers.push(en
+      ? `Durability too low: ${stats.maxHealth} now, ${req.minDurability} required`
+      : `车辆耐久不足：当前 ${stats.maxHealth}，需要 ${req.minDurability}`);
   }
   if (req.maxDeepSnowPenalty !== undefined && stats.deepSnowPenalty > req.maxDeepSnowPenalty + 0.005) {
-    blockers.push(`深雪通过性不足：当前雪阻 ${(stats.deepSnowPenalty * 100).toFixed(0)}%，需要 ≤ ${(req.maxDeepSnowPenalty * 100).toFixed(0)}%`);
+    blockers.push(en
+      ? `Deep-snow handling too low: ${(stats.deepSnowPenalty * 100).toFixed(0)}% drag now, need ≤ ${(req.maxDeepSnowPenalty * 100).toFixed(0)}%`
+      : `深雪通过性不足：当前雪阻 ${(stats.deepSnowPenalty * 100).toFixed(0)}%，需要 ≤ ${(req.maxDeepSnowPenalty * 100).toFixed(0)}%`);
   }
   if (req.minPassengerCapacity !== undefined && stats.def.passengerCapacity < req.minPassengerCapacity) {
-    blockers.push(`载员不足：${stats.def.name} 只能载 ${stats.def.passengerCapacity} 人，需要 ${req.minPassengerCapacity} 人`);
+    blockers.push(en
+      ? `Not enough seats: ${vName(vid)} carries ${stats.def.passengerCapacity}, needs ${req.minPassengerCapacity}`
+      : `载员不足：${stats.def.name} 只能载 ${stats.def.passengerCapacity} 人，需要 ${req.minPassengerCapacity} 人`);
   }
   if (req.minCargoCapacity !== undefined && stats.def.cargoCapacity < req.minCargoCapacity) {
-    blockers.push(`载货不足：${stats.def.name} 只能装 ${stats.def.cargoCapacity} 批，需要 ${req.minCargoCapacity} 批`);
+    blockers.push(en
+      ? `Not enough cargo space: ${vName(vid)} holds ${stats.def.cargoCapacity} load(s), needs ${req.minCargoCapacity}`
+      : `载货不足：${stats.def.name} 只能装 ${stats.def.cargoCapacity} 批，需要 ${req.minCargoCapacity} 批`);
   }
   for (const need of req.requiredEquipment || []) {
     if (!eq.has(need)) {
-      const names: Record<string, string> = {
-        heavy_winch: '重型绞盘', snow_chains: '防滑链', tow_strap: '拖车绳',
-        search_light: '强光探照灯', repair_kit: '维修工具组', medical_kit: '急救医疗包',
-      };
-      blockers.push(`缺少装备：${names[need] || need}`);
+      const eqDef = EQUIPMENT_MAP[need];
+      const name = eqDef ? (en ? eqDef.enName || eqDef.name : eqDef.name) : need;
+      blockers.push(en ? `Missing equipment: ${name}` : `缺少装备：${name}`);
     }
   }
   if (level.recommendedVehicle !== vid && blockers.length === 0) {
-    warnings.push(`推荐车辆：${VEHICLE_MAP[level.recommendedVehicle].name}`);
+    warnings.push(en ? `Recommended vehicle: ${vName(level.recommendedVehicle)}` : `推荐车辆：${vName(level.recommendedVehicle)}`);
   }
 
-  if (blockers.length > 0) advice.push(...(req.advice || []));
-  if (advice.length === 0 && blockers.length > 0) advice.push('返回车库升级车辆或更换装备后再来');
+  // req.advice 是关卡数据里的中文原文，英文模式交给 gameText 词典翻译
+  if (blockers.length > 0) advice.push(...(req.advice || []).map((a) => (en ? tr(a) : a)));
+  if (advice.length === 0 && blockers.length > 0) advice.push(en ? 'Head back to the garage to upgrade or swap equipment first' : '返回车库升级车辆或更换装备后再来');
 
   return {
     verdict: blockers.length > 0 ? 'underpowered' : warnings.length > 0 ? 'risky' : 'ready',
@@ -215,23 +231,30 @@ export function evaluateReadiness(level: LevelDefinition, save: SaveDataV2, vehi
 export function getFailureAdvice(level: LevelDefinition, save: SaveDataV2, vehicleId?: VehicleId): string[] {
   const r = evaluateReadiness(level, save, vehicleId);
   if (r.blockers.length > 0) return r.advice;
+  const en = getLocale() === 'en';
   const stats = computeLoadoutStats(vehicleId || save.selectedVehicleId, save);
   const tips: string[] = [];
   if (level.strandedVehicles?.some((v) => v.weight > stats.winchForce * 1.55)) {
-    tips.push('有车辆超过当前牵引能力：升级液压绞盘或装备重型绞盘');
+    tips.push(en
+      ? 'A vehicle is heavier than your current pull: upgrade the Hydraulic Winch or equip the Heavy Winch'
+      : '有车辆超过当前牵引能力：升级液压绞盘或装备重型绞盘');
   }
   if (stats.repairCharges === 0 && level.threeStarMaxDamage <= 25) {
-    tips.push('本关容错低：装备维修工具组可在途中修复车辆');
+    tips.push(en
+      ? 'Little room for damage here: the Repair Kit lets you fix the vehicle mid-run'
+      : '本关容错低：装备维修工具组可在途中修复车辆');
   }
   if (!stats.equipped.includes('snow_chains') && (level.weather.includes('blizzard') || level.snowDepthMultiplier >= 1.2)) {
-    tips.push('暴雪/深雪路况滑：装备防滑链或升级雪地轮胎');
+    tips.push(en
+      ? 'Blizzard / deep snow is slippery: equip Snow Chains or upgrade Snow Tires'
+      : '暴雪/深雪路况滑：装备防滑链或升级雪地轮胎');
   }
   return tips;
 }
 
-/** Highest level currently selectable (test toggle can open all 20) */
+/** Highest level currently selectable (explicit opt-in only; missing field must never unlock everything) */
 export function getEffectiveUnlockedLevel(save: SaveDataV2): number {
-  return save.settings?.unlockAllLevels !== false ? 20 : save.unlockedLevel;
+  return save.settings?.unlockAllLevels === true ? 20 : save.unlockedLevel;
 }
 
 /** Whether a level can be entered right now */

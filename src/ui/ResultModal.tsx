@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { Star, ArrowRight, RotateCcw, Wrench, Map, Zap, Check } from 'lucide-react';
 import { MissionEndSummary } from '../game/types';
 import { VEHICLE_MAP } from '../game/vehicles';
+import { LEVELS, levelTitle } from '../game/levels';
 import { t } from '../i18n';
 import { ChapterScene, Kicker, PrimaryButton, Rule, TextAction, UI, useLocale } from './scene';
 
@@ -28,8 +29,10 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   onOpenGarage,
   onOpenMap,
 }) => {
-  useLocale();
+  const loc = useLocale();
   const [shownCoins, setShownCoins] = useState(0);
+  const lvlDef = LEVELS.find((l) => l.id === summary.levelId);
+  const localizedName = lvlDef ? levelTitle(lvlDef, loc) : summary.levelName;
 
   useEffect(() => {
     if (summary.success) {
@@ -55,7 +58,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   const failText =
     summary.failReason === 'time_up'
       ? t('result.failTime')
-      : (summary.failDetail || '').includes('翻覆')
+      : summary.rolledOver
         ? t('result.failFlip')
         : t('result.failDamage');
 
@@ -76,7 +79,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
 
       <div className="relative h-full flex flex-col justify-center px-6 sr-safe-top sr-safe-bot">
         {/* Verdict */}
-        <Kicker color={summary.success ? UI.orange : UI.red}>#{summary.levelId} · {summary.levelName}</Kicker>
+        <Kicker color={summary.success ? UI.orange : UI.red}>#{summary.levelId} · {localizedName}</Kicker>
         <h1
           className="font-black tracking-wide leading-none mt-2"
           style={{ fontSize: summary.success ? 40 : 34, color: summary.success ? UI.text : UI.red }}
@@ -168,7 +171,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
 
         {summary.newVehicleUnlocked && (
           <div className="mt-3 text-[13px] font-extrabold" style={{ color: UI.green }}>
-            {t('result.newVehicle', { name: VEHICLE_MAP[summary.newVehicleUnlocked].name })}
+            {t('result.newVehicle', { name: loc === 'en' ? VEHICLE_MAP[summary.newVehicleUnlocked].enName : VEHICLE_MAP[summary.newVehicleUnlocked].name })}
           </div>
         )}
 

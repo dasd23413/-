@@ -485,7 +485,7 @@ export class RescueWorld {
   /** Diagnostics: 当前是否在用 Blender 地形 GLB / 山脊 GLB（实机验收用） */
   public getTerrainAssetStats(): { activeSkeleton: string | null; terrainFromGlb: boolean; ridgeFromGlb: boolean; mountainMeshes: number; snowPbr: boolean } {
     let mountainMeshes = 0;
-    if (this.ridgeGroup) this.ridgeGroup.traverse((o: any) => { if (o.isMesh) mountainMeshes++; });
+    if (this.ridgeGroup) this.ridgeGroup.traverse((o) => { if (o instanceof THREE.Mesh) mountainMeshes++; });
     const geo = this.groundMesh?.geometry;
     const chapterSnow = getSnowChapterMaps(this.chapterEnv.chapterId);
     return {
@@ -633,6 +633,30 @@ export class RescueWorld {
     ctx.fillStyle = depthMult > 1.15 ? env.snowDeep : env.snowBase;
     ctx.fillRect(0, 0, res, res);
 
+    // v15 P9 — 地表反照率细节：把 Blender 烘焙的章节雪面贴图（1024² 无缝、风纹+雪壳颗粒）按与法线贴图同频的
+    // 14×14 平铺叠进地面画布（multiply），让雪地近景有真实纹理起伏而不是一块纯色；无贴图/无头测试自动跳过。
+    {
+      const snowMaps = getSnowChapterMaps(env.chapterId);
+      const img = snowMaps?.albedo?.image as (CanvasImageSource & { width?: number }) | undefined;
+      try {
+        if (img && typeof ctx.createPattern === 'function') {
+          const pat = ctx.createPattern(img, 'repeat');
+          if (pat) {
+            const size = res / 14 / Math.max(1, img.width || 1024);
+            if (typeof (pat as unknown as { setTransform?: unknown }).setTransform === 'function' && typeof DOMMatrix !== 'undefined') {
+              (pat as unknown as { setTransform: (m: DOMMatrix) => void }).setTransform(new DOMMatrix().scale(size, size));
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.globalAlpha = 0.72;
+            ctx.fillStyle = pat as unknown as string;
+            ctx.fillRect(0, 0, res, res);
+            ctx.restore();
+          }
+        }
+      } catch { /* pattern unsupported → keep the flat base */ }
+    }
+
     // v11 art — large-scale light wash from the chapter's sun azimuth: warm lit flank vs cool settled shade.
     // Gives the flat snowfield a clear light/shade direction instead of one uniform fill.
     {
@@ -656,11 +680,11 @@ export class RescueWorld {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         return seed / 4294967296;
       };
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 36; i++) {
         const px = rnd() * res;
         const py = rnd() * res;
-        const r = (14 + rnd() * 28) * (res / 512);
-        const a = 0.06 + rnd() * 0.08;
+        const r = (16 + rnd() * 34) * (res / 512);
+        const a = 0.07 + rnd() * 0.09;
         const rg = ctx.createRadialGradient(px, py, r * 0.12, px, py, r);
         rg.addColorStop(0, i % 3 === 0 ? `rgba(255, 255, 255, ${a + 0.06})` : `rgba(${env.snowShadeRgb}, ${a})`);
         rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -692,13 +716,56 @@ export class RescueWorld {
         const bend = (rnd() - 0.5) * len * 0.42;
         ctx.strokeStyle =
           i % 2 === 0
-            ? `rgba(255, 255, 255, ${0.12 + rnd() * 0.12})`
-            : `rgba(${env.snowShadeRgb}, ${0.12 + rnd() * 0.1})`;
-        ctx.lineWidth = Math.max(0.8, (0.8 + rnd() * 1.5) * (res / 512));
+            ? `rgba(255, 255, 255, ${0.13 + rnd() * 0.1})`
+            : `rgba(${env.snowShadeRgb}, ${0.11 + rnd() * 0.09})`;
+        ctx.lineWidth = Math.max(0.8, (0.8 + rnd() * 1.1) * (res / 512));
         ctx.beginPath();
         ctx.moveTo(cx0 - dx * len, cy0 - dz * len);
         ctx.quadraticCurveTo(cx0 + nx * bend, cy0 + nz * bend, cx0 + dx * len, cy0 + dz * len);
         ctx.stroke();
+      }
+    }
+
+    // v15 P9 — granular wind-crust detail: hundreds of short wind-aligned sastrugi strokes (dark trough + bright
+    // crest) so the snowfield shows a readable grain at phone distance instead of a flat wash.
+    {
+      const wl = Math.hypot(env.windX, env.windZ) || 1;
+      const dx = env.windX / wl;
+      const dz = env.windZ / wl;
+      const nx = -dz;
+      const nz = dx;
+      let gs = 424242;
+      const rnd = () => {
+        gs = (gs * 1664525 + 1013904223) >>> 0;
+        return gs / 4294967296;
+      };
+      ctx.lineCap = 'round';
+      const clusters = 20;
+      for (let c = 0; c < clusters; c++) {
+        const ox = rnd() * res;
+        const oy = rnd() * res;
+        const lines = 2 + Math.floor(rnd() * 2);
+        const bandGap = 2 + rnd() * 2.4;
+        for (let l = 0; l < lines; l++) {
+          const off = (l - lines / 2) * bandGap;
+          const len = 4 + rnd() * 9;
+          const cx0 = ox + nx * off + dx * (rnd() - 0.5) * 6;
+          const cy0 = oy + nz * off + dz * (rnd() - 0.5) * 6;
+          const bend = (rnd() - 0.5) * len * 0.5;
+          ctx.strokeStyle = `rgba(${env.snowShadeRgb}, ${0.09 + rnd() * 0.08})`;
+          ctx.lineWidth = 0.7 + rnd() * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(cx0 - dx * len, cy0 - dz * len);
+          ctx.quadraticCurveTo(cx0 + nx * bend, cy0 + nz * bend, cx0 + dx * len, cy0 + dz * len);
+          ctx.stroke();
+          // sun-facing crest just beside the trough
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.14 + rnd() * 0.12})`;
+          ctx.lineWidth = 0.6 + rnd() * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(cx0 - dx * len + nx * 1.2, cy0 - dz * len + nz * 1.2);
+          ctx.quadraticCurveTo(cx0 + nx * (bend + 1.2), cy0 + nz * (bend + 1.2), cx0 + dx * len + nx * 1.2, cy0 + dz * len + nz * 1.2);
+          ctx.stroke();
+        }
       }
     }
 
@@ -789,21 +856,35 @@ export class RescueWorld {
     // v11 P3: per-level packed-snow route ribbon (route from layouts.ts) drawn over the base roads
     if (this.activeLayout) this.drawLayoutRoute(ctx, res, env.roadTraceRgb, this.activeLayout);
 
-    // Subtle snow speckles for surface texture
+    // Subtle snow speckles for surface texture (v15 P9: denser grain + blue-grey pits so the snowfield reads granular)
     ctx.fillStyle = env.speckle;
-    for (let i = 0; i < 650; i++) {
+    for (let i = 0; i < 900; i++) {
       ctx.fillRect((i * 73) % res, (i * 139) % res, 2, 2);
     }
+    ctx.fillStyle = `rgba(${env.snowShadeRgb}, 0.26)`;
+    for (let i = 0; i < 420; i++) {
+      const dx = (i * 107 + 13) % res;
+      const dy = (i * 211 + 7) % res;
+      ctx.fillRect(dx, dy, 1 + (i % 2), 1 + ((i >> 1) % 2));
+    }
     // v11 art — bright snow-crystal glints (varied size/alpha) so the field reads as a granular surface
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 260; i++) {
       const gx = ((i * 191) % res) + ((i * 17) % 3);
       const gy = ((i * 263) % res) + ((i * 29) % 3);
       const gs = 1 + (i % 3) * 0.8;
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.5 + (i % 4) * 0.1})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.55 + (i % 4) * 0.1})`;
       ctx.fillRect(gx, gy, gs, gs);
     }
 
-    this.groundTexture.needsUpdate = true;
+    // v15 P9 — 曝光校准：整张雪地画布最后统一乘一层冷灰（≈0.76）。原先近白反照率在 ACES 色调映射下直接过曝成纯白，
+      // 风纹/雪粒/道路/路线全被削平；压到 0.76 后亮雪仍接近白，但纹理阴影、车辙和道路重新露出层次（所有像素等比缩放，相对对比不变）。
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = 'rgb(236, 240, 247)';
+      ctx.fillRect(0, 0, res, res);
+      ctx.restore();
+
+      this.groundTexture.needsUpdate = true;
   }
 
   // ===================== v11 P3: per-level layout (skeleton / route / props / landmarks) =====================
@@ -1594,7 +1675,7 @@ export class RescueWorld {
       // v13: blizzard/high-fog readability — amber rescue beacon column + additive halo (fog-exempt) + slim ground ring
       const beaconBeam = new THREE.Mesh(
         new THREE.CylinderGeometry(0.05, 0.34, 17, 12, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, fog: false })
+        new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, fog: false })
       );
       beaconBeam.position.y = 8.5;
       group.add(beaconBeam);
@@ -1609,7 +1690,7 @@ export class RescueWorld {
           blending: THREE.AdditiveBlending,
         })
       );
-      beaconHalo.scale.set(3.4, 3.4, 1);
+      beaconHalo.scale.set(4.6, 4.6, 1);
       beaconHalo.position.set(0, 2.5, 0);
       group.add(beaconHalo);
       const ringR = Math.max(2.1, sv.safeRadius * 0.5);
@@ -1686,13 +1767,27 @@ export class RescueWorld {
       const beaconRing = this.createGroundRing(2.8, 0xf43f5e);
       beaconRing.position.y = 0.12;
       group.add(beaconRing);
-      // Tall soft rescue flare beam
+      // Tall soft rescue flare beam (v15 P9: fog-exempt + additive halo so stranded people stay readable in a blizzard)
       const beam = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.5, 14, 8, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, fog: false })
       );
       beam.position.y = 7;
       group.add(beam);
+      const flare = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: getBeaconHaloTexture(),
+          color: 0xff8fa3,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          fog: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      flare.scale.set(3.2, 3.2, 1);
+      flare.position.set(0, 2.2, 0);
+      group.add(flare);
 
       this.missionGroup.add(group);
 
@@ -2628,19 +2723,19 @@ export class RescueWorld {
         console.error(`[env] ridge GLB missing: ridge_${key}`);
         continue;
       }
-      scene.traverse((o: any) => {
-        if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const names = mats.map((m: any) => m?.name || '');
-        const rebind = (m: any) => (m?.name === 'mat_rock_snowcap' ? snowMat : rockMat);
-        o.material = Array.isArray(o.material) ? names.map((_: string, i: number) => rebind(mats[i])) : rebind(mats[0]);
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const mesh = o;
+        const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.Material[];
+        const names = mats.map((m) => m?.name || '');
+        const rebind = (m: THREE.Material | undefined) => (m?.name === 'mat_rock_snowcap' ? snowMat : rockMat);
+        mesh.material = Array.isArray(mesh.material) ? names.map((_: string, i: number) => rebind(mats[i])) : rebind(mats[0]);
         // 远景山脊不投影/不接收阴影（在可玩范围外，省 draw 成本）
-        o.castShadow = false;
-        o.receiveShadow = false;
-        o.frustumCulled = false;
-        if ((o as THREE.Mesh).geometry) {
-          const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry;
-          g.computeBoundingSphere();
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = false;
+        if (mesh.geometry) {
+          (mesh.geometry as THREE.BufferGeometry).computeBoundingSphere();
         }
       });
       ridgeGroup.add(scene);
@@ -2683,6 +2778,11 @@ export class RescueWorld {
     }
     if (snow && this.layoutSnowMat) {
       this.layoutSnowMat.map = snow.albedo;
+      // v15 P9: snow banks share the same baked albedo + normal + roughness so drifts stop reading as flat polygons
+      this.layoutSnowMat.normalMap = snow.normal;
+      this.layoutSnowMat.roughnessMap = snow.rough;
+      this.layoutSnowMat.normalScale.set(1.15, 1.15);
+      this.layoutSnowMat.roughness = 1.0;
       this.layoutSnowMat.needsUpdate = true;
     }
   }

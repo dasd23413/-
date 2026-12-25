@@ -1,0 +1,1272 @@
+
+> snow-rescue-simulator@15.0.0 verify
+> node tools/verify.mjs
+
+[verify] PASS  tsc --noEmit  (0.7s)
+
+
+[1] Driving physics (Level 1, snowplow)
+  PASS  vehicle accelerates — speed=15.50 m/s
+  PASS  vehicle moves forward — dist=80.8 m
+  PASS  steering changes heading — dyaw=1.53 rad
+  PASS  yaw rate is capped (not twitchy) — max=0.34 rad/s
+  PASS  plough clears snow while moving — clear calls=351
+  PASS  mission not auto-ended while driving
+  PASS  vehicle reverses with brake input — speed=-7.50
+
+[2] Snow mounds & objectives (Level 3)
+  PASS  mound is pushed / damaged — health=0.11 cleared=true
+  PASS  mound cleared count registers — cleared=1
+  PASS  mound reward coins granted — coins=25
+
+[3] Winch towing (Level 5 stranded sedan)
+  PASS  A-plan: exit puts mechanic on foot
+  PASS  context action offers winch attach at tail — 被困轿车 · 按住动作键 1.2 秒挂缆 (0%)
+  PASS  holding < 1.2 s does not hook yet — progress=0.67
+  PASS  winch connects after 1.2 s hold — progress=0.00
+  PASS  mechanic boards cab after hooking
+  PASS  reeling pulls stranded car closer — dist 8.0 -> 4.7 m
+  PASS  stuck depth decreases as car frees — stuck=0.05
+  PASS  winch tension reported in HUD — tension=1.00
+  PASS  winch cable visual enabled
+  PASS  stranded car rescued inside safe zone — pos sv=(-3.0,12.0) safe=(0,12)
+  PASS  winch auto-detaches after rescue
+  PASS  rescue bonus coins granted — coins=90
+  PASS  mission completes when tow objective done — stars=3 coins=520 xp=285
+  PASS  reward values positive
+
+[4] On-foot person rescue & cargo delivery (Level 10 / Level 3)
+  PASS  driving near person hints to get out on foot — 停车后点「下车」，步行靠近按住动作键救助
+  PASS  exit button puts mechanic on foot
+  PASS  treat prompt when on foot near person — 检查伤情
+  PASS  person stabilised and starts following — state=following
+  PASS  entering vehicle boards the follower
+  PASS  dropoff prompt at safe zone
+  PASS  person delivered
+  PASS  mission still running with one person left
+  PASS  cargo pickup hint in cab — 停车 → 下车走到货箱旁按住动作键装车
+  PASS  cab cannot load cargo instantly
+  PASS  on-foot cargo prompt — 搬运物资
+  PASS  cargo loaded on foot
+  PASS  cargo dropoff hint in cab — 停车 → 下车走到绿圈内按住动作键卸货
+  PASS  cab cannot unload cargo instantly
+  PASS  on-foot dropoff prompt — 卸下物资
+  PASS  cargo delivered on foot
+  PASS  mission completes with full objectives — stars=3
+
+[5] Fail states & star scoring
+  PASS  time up triggers fail
+  PASS  fail grants consolation coins only — coins=30
+  PASS  fail detail lists pending objectives — 超时未完成：护送受困人员 0/1人
+  PASS  fail advice suggests upgrades — 本关容错低：装备维修工具组可在途中修复车辆
+  PASS  slow but undamaged run earns 2 stars (time bonus lost, damage bonus kept) — stars=2
+  PASS  level 20 unlocks next-stage logic sanity (levelId < 20 rule)
+  PASS  slow AND damaged run earns 1 star — stars=1 dmg=50%
+
+[6] Equipment effects (winch gate, chains, repair kit, medical kit)
+  PASS  default garage bay allows only 1 equipped item
+  PASS  heavy winch raises winch force — 1.55 -> 2.02t
+  PASS  snow chains raise ice grip — 62% -> 80%
+  PASS  snow chains reduce deep snow penalty — 22.0% -> 20.0%
+  PASS  upgraded bay unlocks 2 slots
+  PASS  stock snowplow is flagged underpowered for L7
+  PASS  stock tow truck also short on L7 (needs winch upgrade) — 牵引力不足：当前 1.55t，需要 1.94t / 冰面抓地不足：当前 62%，需要 68%
+  PASS  underpowered winch shows 牵引力不足 — 重型补给卡车 需 2.87t / 当前 0.85t
+  PASS  winch refuses to connect
+  PASS  repair prompt appears when damaged with kit — 抢修车辆
+  PASS  holding repair restores 40% durability and consumes a charge — hp=104/130 left=1
+  PASS  severe patient blocked without medical kit
+  PASS  severe patient cannot be treated without kit
+  PASS  medical kit treats severe patient faster — treatment=1.00
+
+ALL TESTS PASSED
+[verify] PASS  tests/smoke.ts  (1.0s)
+
+
+[1] pickWorkerClip / pickStrandedClip mapping
+  PASS  driving hides the rig
+  PASS  exited → Idle
+  PASS  walking slow → Walk
+  PASS  walking fast (≥3.2 m/s) → Run
+  PASS  interacting attach → AttachHook
+  PASS  interacting repair → Repair
+  PASS  interacting crouch/default → Crouch
+  PASS  treating → Treat
+  PASS  carrying → CarryWalk
+  PASS  boarding → Board
+  PASS  alighting → Alight
+  PASS  worker clips: 10/13 mapped to mechanic states (Wave/Shiver/SitGround belong to stranded)
+  PASS  stranded mild waiting → Wave / Shiver (cold phase)
+  PASS  stranded severe waiting → SitGround (collapsed)
+  PASS  stranded following → Walk
+  PASS  stranded carried → Idle (lies on stretcher)
+  PASS  stranded rescued → hidden
+  PASS  REQUIRED_CLIPS lists 13
+
+[2] RescueAnimator runtime
+  PASS  all 13 clips registered
+  PASS  play(null) hides rig (driving)
+  PASS  play(Walk) shows rig and crossfades
+  PASS  mixer advances the clip
+  PASS  syncLocomotion scales playback with real ground speed — slow=0.69 fast=2.00
+  PASS  seekProgress scrubs one-shot AttachHook to hold progress — t=1.00s
+  PASS  seekProgress ignores looping clips
+
+[3] Real characterState — light rescue flow (L10)
+  PASS  in cab → driving (rig hidden)
+  PASS  exit starts Alight one-shot
+  PASS  after alight timer → exited / Idle
+  PASS  walking → Walk clip with speed-synced playback — moved=1.29m speed=3.08
+  PASS  near patient prompt — 检查伤情
+  PASS  holding treat → treating / Treat clip
+  PASS  light patient follows on foot (not carried)
+  PASS  board cab → state returns to driving (rig hidden)
+
+[4] Severe casualty: Treat → CarryWalk → tail auto-load (L17)
+  PASS  severe casualty stabilised then put on stretcher — treatment=1.00
+  PASS  state is carrying → CarryWalk clip
+  PASS  stretcher casualty tracks behind mechanic (real position sync) — sp=(52.37,-48.46)
+  PASS  at vehicle tail the casualty is auto-loaded — passengers=1
+  PASS  after loading state is exited (no longer carrying)
+
+[5] A-plan winch hooking driven by characterState (L5 tow_truck)
+  PASS  tail context action = attach_winch (1.2 s hold) — 被困轿车 · 按住动作键 1.2 秒挂缆 (0%)
+  PASS  half-way hold → interacting/AttachHook with progress ≈50% — progress=50%
+  PASS  not attached before 1.2 s
+  PASS  releasing action decays hook progress — progress=0%
+  PASS  holding 1.2 s connects winch to the stranded car
+  PASS  after hook completes, state returns to exited (Idle)
+  PASS  tail context action = detach_winch while attached — 解开绞盘
+  PASS  holding 1.2 s detaches the cable
+
+[6] P4 physics drivers — wheelSlip / bogDepth / winchReelSpeed / winchSlack (real sim)
+  PASS  deep snow + throttle → real wheelSlip rises (>0.25) — maxSlip=1.00
+  PASS  deep snow → truck bogs down (bogDepth > 0.1) — maxBog=1.00
+  PASS  asphalt drains bog + slip back to ~0 — slip=0.00 bog=0.00
+  PASS  packed snow cruise → no phantom wheel slip — slip=0.000 bog=0.000
+  PASS  winch attached on foot (setup)
+  PASS  idle attached cable: reel speed 0, cable has slack
+  PASS  holding action reels with real line speed (winchReelSpeed ≈ 1.1 + 0.55·winchForce) — reelSpeed=1.95 m/s
+  PASS  reeling develops real line tension and loads the towed car — tension=1.00 sv.pullTension=1.00
+  PASS  towed car steers toward the pull (steerTow set from real yaw diff) — steerTow=-0.26931641560577035
+  PASS  slack tracks real rest-length lag (grows while the stuck car trails the drum, clamped 0..1) — slack 0.00 → 0.20
+  PASS  releasing action stops the drum (winchReelSpeed = 0)
+  PASS  detach clears reel speed, slack and towed load
+
+[7] P4 world visuals — towed wheels roll, chassis load/sink, drift shrinks, cable sag/whip
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  PASS  stranded vehicle rig exposes body + 4 wheel pivots + 3 drift snowbanks — wheels=4 banks=3
+  PASS  towed wheels roll with real velocity (spin = v/r·t) — spin=3.00 expect=3.00
+  PASS  winch load lifts the towed chassis nose (pitch < −0.02) — pitch=-0.052 rad
+  PASS  stuckDepth sinks the chassis into the drift — bodyY=-0.080
+  PASS  front wheels steer toward the pull, rear wheels stay straight — front=0.30
+  PASS  drift snowbanks shrink with stuckDepth and hide when free — scaleY 0.38 → 0.18, visible=false
+  PASS  cable sag collapses as real tension rises (slack → taut) — midY slack=0.15 taut=1.20
+  PASS  sudden tension collapse whips the cable (rebound wave) — whip=1.00 maxDx=0.104
+  PASS  hiding the cable resets tension history
+
+ALL ANIM-STATE CHECKS PASSED
+[verify] PASS  tests/anim-state.ts  (1.2s)
+
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+static colliders: 92 [{"x":-40,"z":39.5,"r":"box 5.8x4.3"},{"x":-24,"z":-12,"r":"box 3.7049999999999996x3.23"},{"x":24,"z":-12,"r":"box 3.9x3.4"},{"x":34,"z":-20,"r":"box 3.51x3.06"},{"x":-26,"z":14,"r":"box 3.588x3.128"},{"x":26,"z":10,"r":"box 3.51x3.06"},{"x":0,"z":-34,"r":"box 3x3"},{"x":0,"z":0,"r":"r4.1"},{"x":67,"z":0,"r":"r0.85"},{"x":59.4,"z":5.8,"r":"r0.96"},{"x":71.5,"z":14.2,"r":"r1.07"},{"x":66.6,"z":20.2,"r":"r1.18"},{"x":54.5,"z":22.6,"r":"r1.29"},{"x":62.4,"z":33.4,"r":"r0.85"},{"x":59.8,"z":40,"r":"r0.96"},{"x":45.8,"z":37.6,"r":"r1.07"},{"x":48.3,"z":48.3,"r":"r1.18"},{"x":46.8,"z":57,"r":"r1.29"},{"x":33.5,"z":50.2,"r":"r0.85"},{"x":30.9,"z":57.9,"r":"r0.96"},{"x":28.6,"z":69.1,"r":"r1.07"},{"x":18,"z":59.5,"r":"r1.18"},{"x":12.3,"z":61.9,"r":"r1.29"},{"x":7.3,"z":74.6,"r":"r0.85"},{"x":0,"z":64.5,"r":"r0.96"},{"x":-6,"z":60.7,"r":"r1.07"},{"x":-14.5,"z":72.8,"r":"r1.18"},{"x":-19.5,"z":64.3,"r":"r1.29"},{"x":-22.8,"z":55.1,"r":"r0.85"},{"x":-34.3,"z":64.2,"r":"r0.96"},{"x":-38.8,"z":58,"r":"r1.07"},{"x":-37.4,"z":45.6,"r":"r1.18"},{"x":-50,"z":50,"r":"r1.29"},{"x":-55.7,"z":45.7,"r":"r0.85"},{"x":-49.3,"z":32.9,"r":"r0.96"},{"x":-60.1,"z":32.1,"r":"r1.07"},{"x":-68.2,"z":28.2,"r":"r1.18"},{"x":-57.8,"z":17.5,"r":"r1.29"},{"x":-64.2,"z":12.8,"r":"r0.85"},{"x":-74.5,"z":7.3,"r":"r0.96"},{"x":-62.3,"z":0,"r":"r1.07"},{"x":-62.7,"z":-6.2,"r":"r1.18"},{"x":-73.5,"z":-14.6,"r":"r1.29"},{"x":-61.9,"z":-18.8,"r":"r0.85"},{"x":-56.3,"z":-23.3,"r":"r0.96"},{"x":-65.4,"z":-35,"r":"r1.07"},{"x":-56,"z":-37.4,"r":"r1.18"},{"x":-46,"z":-37.8,"r":"r1.29"},{"x":-51.4,"z":-51.4,"r":"r0.85"},{"x":-44.3,"z":-54,"r":"r0.96"},{"x":-32.8,"z":-49.1,"r":"r1.07"},{"x":-33.2,"z":-62.2,"r":"r1.18"},{"x":-27.6,"z":-66.7,"r":"r1.29"},{"x":-17.2,"z":-56.8,"r":"r0.85"},{"x":-13.3,"z":-66.7,"r":"r0.96"},{"x":-7.2,"z":-73.5,"r":"r1.07"},{"x":0,"z":-60.5,"r":"r1.18"},{"x":6.4,"z":-65,"r":"r1.29"},{"x":14.6,"z":-73.4,"r":"r0.85"},{"x":18.1,"z":-59.7,"r":"r0.96"},{"x":24,"z":-58.1,"r":"r1.07"},{"x":35.3,"z":-66.1,"r":"r1.18"},{"x":36,"z":-53.9,"r":"r1.29"},{"x":38.6,"z":-47,"r":"r0.85"},{"x":52.4,"z":-52.4,"r":"r0.96"},{"x":52.1,"z":-42.8,"r":"r1.07"},{"x":49.5,"z":-33.1,"r":"r1.18"},{"x":64,"z":-34.2,"r":"r1.29"},{"x":64.7,"z":-26.8,"r":"r0.85"},{"x":56.5,"z":-17.1,"r":"r0.96"},{"x":69,"z":-13.7,"r":"r1.07"},{"x":71.9,"z":-7.1,"r":"r1.18"},{"x":-38,"z":-42,"r":"r0.9"},{"x":-56,"z":-16,"r":"r1.02"},{"x":-62,"z":-26,"r":"r1.1400000000000001"},{"x":-62,"z":-40,"r":"r1.26"},{"x":-42,"z":-52,"r":"r0.9"},{"x":-30,"z":-48,"r":"r1.02"},{"x":-58,"z":-54,"r":"r1.1400000000000001"},{"x":-34,"z":-14,"r":"r1.26"},{"x":-46,"z":-12,"r":"r0.9"},{"x":-22,"z":-42,"r":"r1.02"},{"x":-60,"z":8,"r":"r1.1400000000000001"},{"x":-58,"z":22,"r":"r1.26"},{"x":58,"z":-14,"r":"r0.9"},{"x":62,"z":-28,"r":"r1.02"},{"x":32,"z":44,"r":"r1.1400000000000001"},{"x":54,"z":42,"r":"r1.26"},{"x":66,"z":20,"r":"r0.9"},{"x":18,"z":-56,"r":"r1.02"},{"x":4,"z":-56,"r":"r1.1400000000000001"},{"x":-12,"z":-54,"r":"r1.26"}]
+ALL SPAWNS CLEAR
+candidate (-22,20) -> FREE
+candidate (-20,20) -> FREE
+candidate (-16,20) -> FREE
+candidate (-20,16) -> FREE
+candidate (-18,22) -> FREE
+candidate (-22,22) -> FREE
+candidate (-24,22) -> FREE
+[verify] PASS  tests/map-check.ts  (1.0s)
+
+  PASS  snowplow lv1 constructs — meshes=60
+  PASS  snowplow lv1 animation stays finite
+  PASS  snowplow lv1 dispose clean
+  PASS  snowplow lv5 constructs — meshes=81
+  PASS  snowplow lv5 animation stays finite
+  PASS  snowplow lv5 dispose clean
+  PASS  tow_truck lv1 constructs — meshes=70
+  PASS  tow_truck lv1 animation stays finite
+  PASS  tow_truck lv1 dispose clean
+  PASS  tow_truck lv5 constructs — meshes=91
+  PASS  tow_truck lv5 animation stays finite
+  PASS  tow_truck lv5 dispose clean
+  PASS  tracked_rover lv1 constructs — meshes=74
+  PASS  tracked_rover lv1 animation stays finite
+  PASS  tracked_rover lv1 dispose clean
+  PASS  tracked_rover lv5 constructs — meshes=95
+  PASS  tracked_rover lv5 animation stays finite
+  PASS  tracked_rover lv5 dispose clean
+  PASS  snowmobile lv1 constructs — meshes=57
+  PASS  snowmobile lv1 animation stays finite
+  PASS  snowmobile lv1 dispose clean
+  PASS  snowmobile lv5 constructs — meshes=78
+  PASS  snowmobile lv5 animation stays finite
+  PASS  snowmobile lv5 dispose clean
+  PASS  stranded sedan built — meshes=47 lights=6
+  PASS  stranded suv built — meshes=49 lights=6
+  PASS  stranded van built — meshes=49 lights=6
+  PASS  stranded truck built — meshes=47 lights=6
+  PASS  stranded person built — meshes=18
+
+[R3] Paint, equipment re-apply, mechanic rig & equipment props
+  PASS  applyPaint works for every paint style — styles=8
+  PASS  applyEquipment handles install / remove / subsets
+  PASS  rescue mechanic rig built with limbs — meshes=21
+  PASS  all 6 equipment props (installed + idle) build — variants=12
+  PASS  equipment GLB registered for all 6 props — heavy_winch/snow_chains/tow_strap/search_light/repair_kit/medical_kit
+  PASS  equipment prop uses GLB mesh (PBR materials, not procedural primitives) — meshes=6 mats=orange/dark/chrome/yellow/amber procedural=6
+
+[v9 P1] GLB snowplow model checks
+  PASS  snowplow is built from the GLB model (not procedural)
+  PASS  GLB node naming contract complete — nodes=15
+  PASS  GLB snowplow triangle budget ≤ 25k — tris=17688
+  PASS  GLB snowplow draw calls ≤ 46 — meshes=41
+  PASS  all GLB mesh materials rebound to rig-owned materials — distinctRigMats=1 (bound instances=ok)
+  PASS  wheel nodes wired to physics rig — wheels=4
+  PASS  blade node wired with blade_wings
+  PASS  winch drum + beacon wired
+  PASS  anchors read from GLB empties — anchorWinch=[0,1.2999999523162842,2.4200000762939453]
+  PASS  snow chains toggle via tire upgrade level
+  PASS  snowplow: chain + rim_up child nodes found on all 4 wheels (Blender name suffix tolerant) — chains=4/4 rimUps=4
+  PASS  snowplow: rim_up alloy rims visible from tires lv3
+  PASS  front wheels steer + roll nodes accumulate rotation
+
+[v9 P2] GLB tow_truck / tracked_rover / snowmobile + upgrade parts
+  PASS  tow_truck: built from GLB model (not procedural)
+  PASS  tow_truck: GLB node naming contract — nodes=21
+  PASS  tow_truck: GLB triangle budget ≤ 25k — tris=18780
+  PASS  tow_truck: GLB draw calls ≤ 56 — meshes=50
+  PASS  tow_truck: wheel nodes wired to physics rig — wheels=6
+  PASS  tow_truck: blade + wings + beacon + winch drum wired
+  PASS  tow_truck: anchors read from GLB empties — winch=[0,0.8600000143051147,2.619999885559082]
+  PASS  tow_truck: engine/winch/sensor/blade_wings mount GLB part nodes for lv2..5
+  PASS  tow_truck: blade_wings node set differs every level — distinct=4/4
+  PASS  tow_truck: winch lv1..5 are distinct GLB nodes — distinct=5/5
+  PASS  tow_truck: rim_up alloy rim toggles with tires level — rimUps=6
+  PASS  tow_truck: wheel/roller/steer animation driven by real motion
+  PASS  tow_truck: paint decal badge placed on GLB decal_door anchor — doorZ=0.62
+  PASS  tracked_rover: built from GLB model (not procedural)
+  PASS  tracked_rover: GLB node naming contract — nodes=19
+  PASS  tracked_rover: GLB triangle budget ≤ 25k — tris=8836
+  PASS  tracked_rover: GLB draw calls ≤ 56 — meshes=54
+  PASS  tracked_rover: track sprockets + road rollers wired — rollers=12
+  PASS  tracked_rover: blade + wings + beacon + winch drum wired
+  PASS  tracked_rover: anchors read from GLB empties — winch=[0,1.1200000047683716,2.119999885559082]
+  PASS  tracked_rover: engine/winch/sensor/blade_wings mount GLB part nodes for lv2..5
+  PASS  tracked_rover: blade_wings node set differs every level — distinct=4/4
+  PASS  tracked_rover: winch lv1..5 are distinct GLB nodes — distinct=5/5
+  PASS  tracked_rover: no wheel rims (skis / tracks)
+  PASS  tracked_rover: wheel/roller/steer animation driven by real motion
+  PASS  tracked_rover: paint decal badge placed on GLB decal_door anchor — doorZ=0.42
+  PASS  snowmobile: built from GLB model (not procedural)
+  PASS  snowmobile: GLB node naming contract — nodes=16
+  PASS  snowmobile: GLB triangle budget ≤ 25k — tris=7780
+  PASS  snowmobile: GLB draw calls ≤ 56 — meshes=37
+  PASS  snowmobile: wheel nodes wired to physics rig — wheels=2
+  PASS  snowmobile: blade + wings + beacon + winch drum wired
+  PASS  snowmobile: anchors read from GLB empties — winch=[0,0.6600000262260437,1.1799999475479126]
+  PASS  snowmobile: engine/winch/sensor/blade_wings mount GLB part nodes for lv2..5
+  PASS  snowmobile: blade_wings node set differs every level — distinct=4/4
+  PASS  snowmobile: winch lv1..5 are distinct GLB nodes — distinct=5/5
+  PASS  snowmobile: no wheel rims (skis / tracks)
+  PASS  snowmobile: wheel/roller/steer animation driven by real motion
+  PASS  snowmobile: paint decal badge placed on GLB decal_door anchor — doorZ=0.00
+  PASS  upgrades/winch.glb: all level nodes present — levels=5
+  PASS  upgrades/engine.glb: all level nodes present — levels=4
+  PASS  upgrades/sensor.glb: all level nodes present — levels=4
+  PASS  upgrades/blade_wings.glb: all level nodes present — levels=4
+
+[v9 P3] Character & equipment GLB checks
+  PASS  characters/rescue_worker: GLB has all 13 animation clips — clips=13
+  PASS  characters/rescue_worker: skinned mesh + 17 bones — skinned=12 bones=17
+  PASS  characters/rescue_worker: triangle budget ≤ 6k — tris=2772
+  PASS  characters/rescue_worker: winter clothing materials present — materials=pants/coat/stripe/skin/helmet/dark/lens/lamp/pack/roll/glove/boots
+  PASS  characters/stranded_person: GLB has all 13 animation clips — clips=13
+  PASS  characters/stranded_person: skinned mesh + 17 bones — skinned=10 bones=17
+  PASS  characters/stranded_person: triangle budget ≤ 6k — tris=2780
+  PASS  characters/stranded_person: winter clothing materials present — materials=pants/coat/stripe/skin/beanie/white/scarf/pack/glove/boots
+  PASS  equipment GLBs registered (incl. stretcher) — files=7
+
+[v9 P4] Vehicle & towed physics animation checks
+  PASS  wheelSlip spins the tyres at standstill (ground speed 0) — slipSpinΔ=5.40 rad vs noSlip=0.000
+  PASS  trailing wheel spin still equals ground speed / radius — spin=4.00 expect=4.00
+  PASS  bogDepth sinks the truck body into the snow and it floats back — sunk=-0.170 free=0.000
+  PASS  bogged chassis rocks sideways while struggling — rollRange=0.076 rad
+  PASS  brake dive → front wheels compress, rear extend (per-wheel travel) — front=0.118 rear=-0.095
+  PASS  winch load squats the rear (nose-up pitch) — pitch=-0.060 rad
+  PASS  drum angle matches reelSpeed / drumRadius — Δ=5.00 rad expect=5.00
+  PASS  halving reelSpeed halves drum rotation — Δ=2.50 vs 2.50
+  PASS  stranded vehicle: body group holds chassis + hazard lamps, 4 wheel pivots, 3 snowbanks — bodyMeshes=38 wheels=4 banks=3
+  PASS  stranded wheel pivot holds the axle-aligned wheel (spins around pivot.x)
+
+ALL RIG CHECKS PASSED
+[verify] PASS  tests/rigs.ts  (1.1s)
+
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+== structure & placement ==
+== achievability (max upgrades) ==
+== progression & income ==
+L1 reward=160 (+70 action) cumIncome=230 | minBuild=0 [snowplow winch1/tires1/antiSlip1 gb1 eq[]]
+L2 reward=220 (+185 action) cumIncome=635 | minBuild=130 [snowplow winch1/tires2/antiSlip1 gb1 eq[]]
+L3 reward=260 (+135 action) cumIncome=1030 | minBuild=0 [snowplow winch1/tires1/antiSlip1 gb1 eq[]]
+L4 reward=300 (+70 action) cumIncome=1400 | minBuild=130 [snowplow winch1/tires2/antiSlip1 gb1 eq[]]
+L5 reward=340 (+0 action) cumIncome=1740 | minBuild=0 [tow_truck winch1/tires1/antiSlip1 gb1 eq[]]
+L6 reward=380 (+205 action) cumIncome=2325 | minBuild=150 [tow_truck winch1/tires1/antiSlip2 gb1 eq[]]
+L7 reward=420 (+0 action) cumIncome=2745 | minBuild=600 [tow_truck winch3/tires1/antiSlip2 gb1 eq[]]
+L8 reward=460 (+175 action) cumIncome=3380 | minBuild=450 [tow_truck winch1/tires1/antiSlip3 gb1 eq[]]
+L9 reward=500 (+70 action) cumIncome=3950 | minBuild=0 [tracked_rover winch1/tires1/antiSlip1 gb1 eq[]]
+L10 reward=540 (+140 action) cumIncome=4630 | minBuild=0 [snowmobile winch1/tires1/antiSlip1 gb1 eq[]]
+L11 reward=580 (+185 action) cumIncome=5395 | minBuild=420 [tracked_rover winch1/tires1/antiSlip1 gb1 eq[medical_kit]]
+L12 reward=620 (+90 action) cumIncome=6105 | minBuild=840 [tow_truck winch3/tires3/antiSlip1 gb1 eq[]]
+L13 reward=660 (+140 action) cumIncome=6905 | minBuild=300 [tow_truck winch1/tires1/antiSlip1 gb1 eq[search_light]]
+L14 reward=700 (+0 action) cumIncome=7605 | minBuild=1030 [tow_truck winch4/tires2/antiSlip1 gb1 eq[]]
+L15 reward=760 (+140 action) cumIncome=8505 | minBuild=450 [tow_truck winch2/tires1/antiSlip1 gb1 eq[search_light]]
+L16 reward=820 (+180 action) cumIncome=9505 | minBuild=300 [tracked_rover winch1/tires1/antiSlip1 gb1 eq[search_light]]
+L17 reward=900 (+115 action) cumIncome=10520 | minBuild=420 [tracked_rover winch1/tires1/antiSlip1 gb1 eq[medical_kit]]
+L18 reward=980 (+0 action) cumIncome=11500 | minBuild=1500 [tow_truck winch5/tires1/antiSlip1 gb1 eq[]]
+L19 reward=1100 (+180 action) cumIncome=12780 | minBuild=1140 [tow_truck winch3/tires3/antiSlip1 gb1 eq[search_light]]
+L20 reward=1500 (+115 action) cumIncome=14395 | minBuild=2810 [tow_truck winch5/tires3/antiSlip1 gb2 eq[medical_kit,search_light]]
+== stock snowplow vs each level ==
+L1 首次出勤: stock=ready 
+L2 两处呼救: stock=underpowered | 深雪通过性不足：当前雪阻 25%，需要 ≤ 22%
+L3 暖炉物资: stock=ready 
+L4 冰湖边缘: stock=underpowered | 深雪通过性不足：当前雪阻 25%，需要 ≤ 22%
+L5 被困轿车: stock=underpowered | 牵引力不足：当前 0.85t，需要 1.55t
+L6 破障救人: stock=underpowered | 冰面抓地不足：当前 56%，需要 68%
+L7 冰面危机: stock=underpowered | 牵引力不足：当前 0.85t，需要 1.94t / 冰面抓地不足：当前 56%，需要 68%
+L8 山路运输: stock=underpowered | 冰面抓地不足：当前 56%，需要 72% / 载货不足：重型铲雪车 只能装 1 批，需要 2 批
+L9 森林救援: stock=underpowered | 深雪通过性不足：当前雪阻 25%，需要 ≤ 12%
+L10 游客失联: stock=underpowered | 本关指定车辆：极速雪地摩托 / 深雪通过性不足：当前雪阻 25%，需要 ≤ 10% / 载员不足：重型铲雪车 只能载 1 人，需要 2 人
+L11 重伤游客: stock=underpowered | 深雪通过性不足：当前雪阻 25%，需要 ≤ 12% / 载员不足：重型铲雪车 只能载 1 人，需要 2 人 / 缺少装备：急救医疗包
+L12 林区事故: stock=underpowered | 牵引力不足：当前 0.85t，需要 2.17t / 深雪通过性不足：当前雪阻 25%，需要 ≤ 12%
+L13 夜间出勤: stock=underpowered | 载员不足：重型铲雪车 只能载 1 人，需要 2 人 / 缺少装备：强光探照灯
+L14 暴风雪救援: stock=underpowered | 牵引力不足：当前 0.85t，需要 2.33t / 深雪通过性不足：当前雪阻 25%，需要 ≤ 16%
+L15 连续救援: stock=underpowered | 牵引力不足：当前 0.85t，需要 1.86t / 载员不足：重型铲雪车 只能载 1 人，需要 2 人 / 缺少装备：强光探照灯
+L16 紧急物资: stock=underpowered | 本关指定车辆：履带雪地车 / 车辆耐久不足：当前 130，需要 140 / 缺少装备：强光探照灯
+L17 高山救援: stock=underpowered | 深雪通过性不足：当前雪阻 25%，需要 ≤ 8% / 缺少装备：急救医疗包
+L18 大型车辆脱困: stock=underpowered | 本关指定车辆：重型救援拖车 / 牵引力不足：当前 0.85t，需要 2.87t
+L19 多点救援: stock=underpowered | 牵引力不足：当前 0.85t，需要 2.09t / 深雪通过性不足：当前雪阻 25%，需要 ≤ 12% / 缺少装备：强光探照灯
+L20 雪山终极救援: stock=underpowered | 牵引力不足：当前 0.85t，需要 2.79t / 车辆耐久不足：当前 130，需要 140 / 深雪通过性不足：当前雪阻 25%，需要 ≤ 12% / 缺少装备：急救医疗包 / 缺少装备：强光探照灯
+
+RESCUE CHECK PASSED
+[verify] PASS  tests/rescue-check.ts  (1.1s)
+
+
+[1] chapterEnv profiles — five chapters, five looks
+  PASS  5 chapter profiles exist
+  PASS  chapter titles match the plan — 初雪暖阳 / 冰封冷蓝 / 深林墨绿 / 暴风雪灰白 / 山顶紫蓝逆光
+  PASS  5 unique env keys
+  PASS  every chapter pair differs on ≥ 8 of 10 palette axes — minDiff=10
+  PASS  sky day colors all distinct
+  PASS  sun color all distinct
+  PASS  snow base all distinct
+  PASS  tree foliage all distinct
+  PASS  Ch5 summit is a low-angle backlight (elevation < 0.35)
+  PASS  Ch4 blizzard ridge has the thickest fog + strongest wind
+  PASS  Ch1 pine valley is the warm chapter (warm sun hue R>B)
+  PASS  Ch2 frozen pass ice is the most saturated blue
+  PASS  Ch3 deep forest foliage is the darkest green
+  PASS  Ch5 foliage/ice carry the violet tint (B > R)
+  PASS  particle density: blizzard ridge is the snowiest, pine valley the lightest
+  PASS  out-of-range chapter id is clamped (0→1, 99→5)
+
+[2] resolveChapterEnv — chapter × weather
+  PASS  deterministic (same inputs → identical table)
+  PASS  ch4 blizzard resolves to the blizzard sky + fog density
+  PASS  wind amplified by blizzard (×3.2)
+  PASS  night uses the night sun color + night sky
+  PASS  day_clear wind is unscaled profile wind
+  PASS  flurries wind ×1.5
+  PASS  day sun intensity = 2.25 × chapter sunScale — sun=2.025
+  PASS  different chapters under the SAME weather still differ (ch4 vs ch5 blizzard)
+  PASS  ch5 night_blizzard is purple-indigo (blue channel dominant)
+
+[3] SnowParticleSystem — chapter density & wind vector
+  PASS  ch4 blizzard: full snow (100% visible) — visible=700/700
+  PASS  ch4 wind vector applied (x≈20.8, z≈7.04) — x=20.8 z=7.04
+  PASS  ch1 day: ~50% snow visible — visible=350
+  PASS  ch1 wind is gentle
+  PASS  windZ actually moves snow along Z — z0=-11.57 z1=-11.14
+  PASS  density clamped into 20..100%
+
+[4] RescueWorld — chapter env → materials / props / flag & flame animation
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  PASS  L1 loads chapter 1 props (welcome arch / garlands / stalls) — meshes=34 objects=16
+  PASS  ch1 materials: warm snow tint, leaf & mountain colors from env
+  PASS  ch1 lake material = env.iceColor
+  PASS  L5 loads chapter 2 props (ice crystals / huts / pillars) — meshes=17
+  PASS  ch2 lake material switches to frozen-pass blue
+  PASS  ch2 ground + foliage switch with the chapter
+  PASS  ch1 props are gone after switching to ch2 (no stale meshes)
+  PASS  ch2 has no flags / flames
+  PASS  L9 loads chapter 3 props (ranger cabin / log piles / signs / saplings) — meshes=39
+  PASS  ch3 foliage is the deep-forest dark green
+  PASS  L14 loads chapter 4 props (storm flags / snow fences / shelter / beacons) — meshes=35 flags=5
+  PASS  ch4 resolves blizzard fog + wind into the world env
+  PASS  ch4 storm flags flap over time — range=0.400 rad
+  PASS  L18 loads chapter 5 props (cable-car towers / summit gate / braziers / cairn) — meshes=75 flags=5 flames=4
+  PASS  ch5 env is violet-tinted (ground tint != ch4) + low backlight sun
+  PASS  ch5 brazier flames flicker
+  PASS  switching back to L1 restores chapter-1 props and env
+
+[5] Headlight SpotLight shadow — high-quality toggle
+  PASS  GLB tow_truck rig has a headlight SpotLight
+  PASS  headlight shadow is OFF by default (medium / battery stays cheap)
+  PASS  setHeadlightShadow(true) enables castShadow + 512 map + bias
+  PASS  setHeadlightShadow(false) turns it back off
+  PASS  all 4 vehicles toggle the headlight shadow cleanly
+
+[6] PlayingHUD — icon + progress bar contract
+  PASS  OBJECTIVE_ICONS covers every ObjectiveKind
+  PASS  objective rows render a progress bar driven by current/target
+  PASS  surface is icon-coded (no text label rendered in the vitals strip)
+  PASS  timer is a bar + number (not a bare seconds pill)
+  PASS  joystick uses icon hints instead of 油门/倒车 text
+  PASS  health is shown as a bar (no raw % text)
+
+ALL CHAPTER-ENV CHECKS PASSED
+[verify] PASS  tests/chapter-env.ts  (1.4s)
+
+
+========== A. 物资装卸动作（下车搬运，车内不再瞬装瞬卸） ==========
+  ✓ L3 初始配置可出勤（不受其它门槛干扰） — verdict=ready
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 车内靠货箱：只给提示（active=false），不再是可直接装载的动作 — ctx=pickup_cargo/物资装车点/停车 → 下车走到货箱旁按住动作键装车
+  ✓ 车内按住动作键 2s：物资不会被瞬间装载 — state=waiting cargoLoaded=0
+  ✓ 车内按动作键：弹提示引导下车搬运 — banner="停车 → 下车走到货箱旁按住动作键装车"
+  ✓ 下车进入步行模式
+  ✓ 步行走到货箱旁：出现「搬运物资」按住动作（active=true） — ctx=pickup_cargo/搬运物资
+  ✓ 未按住时角色为站立 Idle — state=exited
+  ✓ 按住 0.5s：装货进度在推进（未完成） — progress=0.45
+  ✓ 按住期间角色状态 interacting / sub=cargo — state=interacting sub=cargo
+  ✓ 角色动画映射为 Crouch（弯腰搬箱）
+  ✓ HUD 动作按钮拿到真实进度 progress — progress=0.45
+  ✓ 松开动作键：进度回落 — progress=0.00
+  ✓ 按住约 1.1s 完成装车：cargo=loaded，cargoLoaded=1 — hold=1.12s state=loaded
+  ✓ 装车后货箱隐藏、卸货绿圈显示
+  ✓ 第一次里程碑 flowChain=1（无加成） — chain=1
+  ✓ 装车完成 banner 提示已搬上车 — banner="已把「保暖物资箱」搬上车，前往绿色卸货点！"
+  ✓ 目标面板：货物 1/1 未送达前 stepsDone=0/2 — steps=0/2
+  ✓ 走回车旁可重新上车
+  ✓ 车内停在卸货区：只给提示（active=false） — ctx=dropoff_cargo/卸货区
+  ✓ 车内按住 2s：不会瞬间卸货 — state=loaded
+  ✓ 步行走进绿圈：出现「卸下物资」按住动作 — ctx=dropoff_cargo/卸下物资
+  ✓ 按住约 1.0s 完成卸货：cargo=delivered — hold=1.00s
+  ✓ 45s 内连续完成第二个里程碑：flowChain=2 — chain=2
+  ✓ 卸货 65 金币 + 连击 ×2 节奏加成 30 金币 — coins=95
+  ✓ 连击 banner 显示「连续救援×2 节奏加成」 — banner="已送达「保暖物资箱」！ 连续救援×2 节奏加成+30"
+  ✓ HUD 步骤进度 1/2 — steps=1/2
+  ✓ 走到受困人员旁：出现「救助受困人员」 — ctx=treat_person/检查伤情
+  ✓ 轻伤人员按住完成救治 → following — hold=2.22s
+  ✓ 第三个里程碑：flowChain=3，节奏加成 +40 — chain=3 coins=135
+  ✓ 带回车上：following 人员自动上车（passengers=1） — passengers=1 state=aboard
+  ✓ 停在安全区：出现「送达人员」 — ctx=dropoff_person/送达人员
+  ✓ 送达后 L3 全目标完成 → 结算成功 — elapsed=10s stars=3 coins=605
+  ✓ 结算记录最高连击 flowChainMax=4 — flowChainMax=4
+  ✓ 结算记录步骤 2/2 — 2/2
+  ✓ 0 伤害 + 快速完成 → 3 星 — stars=3 dmg=0%
+  ✓ 结算只触发一次 — calls=1
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 车没停在货箱旁：步行到货箱只提示「把车开到货箱旁」 — ctx=pickup_cargo active=false sub="把车开到货箱旁，再搬上车"
+  ✓ 车太远时按住动作键也不会装车 — state=waiting
+  ✓ L16 携带 1 批应急药品（半径 5.5 卸货圈）
+
+========== B. 多目标连续救援节奏（45s 节奏窗口） ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 装载完成：flowChain=1，节奏窗口启动（45s） — timer=45.00
+  ✓ 超过 45s 节奏窗口：连击归零 — chain=0 timer=0.00
+  ✓ 超时后仍可正常卸货
+  ✓ 超时后完成：重新从 flowChain=1 计数 — chain=1 max=1
+  ✓ 超时后无节奏加成（仅 65 卸货金币） — coins=65
+  ✓ 超时后 banner 不带连击文案 — banner="已送达「保暖物资箱」！"
+
+========== C. 装备 7 项逐项真实验收 ==========
+  ✓ heavy_winch：牵引力 ×1.3 — 2.57t → 3.34t
+  ✓ heavy_winch：绞盘绳长 +3m — 23.2m → 26.2m
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ L18 拖车绞盘 Lv4 无重型绞盘：牵引力不足拦下（不挂缆） — force=2.57t need=2.87t ctx=牵引力不足
+  ✓ 牵引不足时给出升级建议 banner — banner="牵引力不足：需要 2.87t，当前 2.57t —— 升级液压绞盘或装备重型绞盘"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ L18 拖车绞盘 Lv4 + 重型绞盘：可挂缆并真实挂上 — force=3.34t attached=true
+  ✓ L18 门槛：Lv4 无装备 underpowered → Lv4+重型绞盘 ready
+  ✓ tow_strap：牵引力 ×1.05 — 1.55t → 1.63t
+  ✓ tow_strap：绞盘绳长 +2m — 19m → 21m
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ L5 找到缆距 19.8–20.8m 的停车位（真实锚点→挂钩距离） — cable=19.81m maxLen=19m
+  ✓ 无拖车绳（绳长 19m+0.4）：超出绳长够不到挂钩 → 无法挂缆 — ctx=enter_vehicle/上车
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ +拖车绳（绳长 21m+0.4）：同一位置可挂缆并挂上 — cable=19.81m attached=true
+  ✓ snow_chains：冰面抓地 +0.18 — 0.62 → 0.80
+  ✓ snow_chains：雪地抓地 +0.05 — 0.88 → 0.93
+  ✓ snow_chains：深雪阻力 −0.02 — 0.22 → 0.20
+  ✓ snow_chains：柏油抓地 +0.02 — 0.94 → 0.96
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 冰湖测试路面=ice — snow/ice | snow/ice
+  ✓ 冰面转向实测：装防滑链侧滑明显更小 — 无链 maxLateral=2.35m/s → 有链 1.70m/s
+  ✓ L6（需冰面抓地 68%）：无链被拦 → 装防滑链后拦截消失 — no=[冰面抓地不足：当前 56%，需要 68%] yes=[]
+  ✓ search_light：searchLightMult 1 → 1.6 — 1 → 1.6
+  ✓ 夜间车灯真实模型：装探照灯后大灯强度 ×1.6 — 8.50 → 13.60
+  ✓ 夜间车灯照射距离不缩短 — 48m → 48m
+  ✓ 探照灯装备挂载到车辆模型（applyEquipment 正常执行）
+  ✓ repair_kit：维修次数 0 → 2 — 0 → 2
+  ✓ repair_kit：碰撞损伤 ×0.85 — 1 → 0.85
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 同一次 12m/s 撞击：装维修包实际掉血 ×0.85 — 22.56 → 19.18
+  ✓ 无维修包：半血状态不出现「抢修车辆」，按住也无效果 — ctx=plow_boost hp=65.00
+  ✓ 有维修包 + 停车半血：出现「抢修车辆」 — ctx=use_repair/抢修车辆
+  ✓ 按住 2.4s：修复 40% 耐久，次数 2→1 — hold=2.42s hp 65.00→117.00 left=1
+  ✓ medical_kit：救治速度 ×1.45 — 1 → 1.45
+  ✓ 担架 GLB 资产登记在 ModelLibrary（equip_stretcher.glb）
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 重伤员无急救包：动作被拦（需要急救包） — ctx=需要急救包/重伤员需要装备「急救医疗包」
+  ✓ 无急救包按住 3s：治疗进度保持 0 并提示需要急救医疗包 — treatment=0 banner="重伤员需要装备「急救医疗包」才能救治"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 有急救包：出现「急救重伤员」 — ctx=treat_person/检查伤情
+  ✓ 重伤员救治完成：上担架（carried=true, carriedPersonId 绑定） — treat=2.90s（基准 4.2s / 1.45 ≈ 2.90s）
+  ✓ 救治耗时 = 4.2s ÷ 1.45（真实速度生效） — measured=2.90s
+  ✓ 角色状态 carrying → CarryWalk 动画 — state=carrying
+  ✓ 抬到车尾 3.3m 内：自动装车（aboard, passengers=1） — state=aboard passengers=1 banner="伤员「登山向导」已抬上车，开车送往安全区！"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ✓ 轻伤救治：无急救包 vs 有急救包实测提速 ×1.45 — 无包 2.22s → 有包 1.53s
+
+========== D. L16–L20 门槛矩阵：初始配置 vs 满配 ==========
+  ✓ L16 紧急物资：初始配置被门槛拦下 — blockers=[本关指定车辆：履带雪地车 / 车辆耐久不足：当前 130，需要 140 / 缺少装备：强光探照灯] advice=[暴雪夜长距离运输：履带雪地车（耐久 140）或重型拖车（150）；雪地摩托耐久太低]
+  ✓ L16：满配 tracked_rover + [search_light] → ready — verdict=ready
+  ✓ L16：只满级车辆不配装备 → 仍被拦（必须配置装备） — blockers=[缺少装备：强光探照灯]
+  ✓ L17 高山救援：初始配置被门槛拦下 — blockers=[深雪通过性不足：当前雪阻 25%，需要 ≤ 8% / 缺少装备：急救医疗包] advice=[重伤向导必须携带「急救医疗包」（420 金币）]
+  ✓ L17：满配 tracked_rover + [medical_kit,snow_chains] → ready — verdict=ready
+  ✓ L17：只满级车辆不配装备 → 仍被拦（必须配置装备） — blockers=[缺少装备：急救医疗包]
+  ✓ L18 大型车辆脱困：初始配置被门槛拦下 — blockers=[本关指定车辆：重型救援拖车 / 牵引力不足：当前 0.85t，需要 2.87t] advice=[重卡重 1.85 吨，需要 2.87t 牵引力：拖车液压绞盘升到 5 级，或 4 级 + 装备重型绞盘]
+  ✓ L18：满配 tow_truck + [heavy_winch,snow_chains] → ready — verdict=ready
+  ✓ L18：绞盘只到 Lv4 且无重型绞盘 → 被拦 — blockers=[牵引力不足：当前 2.57t，需要 2.87t]
+  ✓ L19 多点救援：初始配置被门槛拦下 — blockers=[牵引力不足：当前 0.85t，需要 2.09t / 深雪通过性不足：当前雪阻 25%，需要 ≤ 12% / 缺少装备：强光探照灯] advice=[多点同时救援：推荐履带雪地车（3 座、深雪雪阻 4%）；拖车需把液压绞盘升到 3 级]
+  ✓ L19：满配 tracked_rover + [search_light,snow_chains,medical_kit] → ready — verdict=ready
+  ✓ L19：只满级车辆不配装备 → 仍被拦（必须配置装备） — blockers=[缺少装备：强光探照灯]
+  ✓ L20 雪山终极救援：初始配置被门槛拦下 — blockers=[牵引力不足：当前 0.85t，需要 2.79t / 车辆耐久不足：当前 130，需要 140 / 深雪通过性不足：当前雪阻 25%，需要 ≤ 12% / 缺少装备：急救医疗包 / 缺少装备：强光探照灯] advice=[运输车重 1.8 吨，需要 2.79t 牵引力：拖车液压绞盘 5 级，或 4 级 + 重型绞盘；履带车需 5 级 + 重型绞盘]
+  ✓ L20：满配 tow_truck + [medical_kit,search_light,heavy_winch] → ready — verdict=ready
+  ✓ L20：只满级车辆不配装备 → 仍被拦（必须配置装备） — blockers=[缺少装备：急救医疗包 / 缺少装备：强光探照灯]
+  ✓ L20：满配雪地摩托（耐久 78 / 绞盘不足）仍被拦 → 后期必须选对车型 — blockers=[牵引力不足：当前 1.47t，需要 2.79t / 车辆耐久不足：当前 98，需要 140]
+  ✓ 关卡总数仍为 20 关 — levels=20
+
+P6 FEATURES: 100 PASS / 0 FAIL
+[verify] PASS  tests/p6-features.ts  (2.6s)
+
+
+===== A. Steering response (snowplow stock, flat packed snow) =====
+  A1 light touch (15%, 1 s @ speed): {"speed":15.5,"headingChangeRad":0.109,"maxYawRateRad":0.157,"lateralOffsetM":7.098,"maxRoll":0.094}
+  A2 straight 6 s: {"headingDriftRad":0,"lateralDriftM":0,"distanceM":80.796}
+  A3 step response @6 m/s: {"steadyYawRate":0.659,"t10":0.067,"t63":0.367,"releaseTo12pct":0.383,"maxSteerRateRadPerSec":1.297,"steerAngleFinal":0}
+  A4 low-speed tight turn (6 s): {"headingChangeRad":2.495,"distanceM":24.408,"speed":0,"yawRate":0.193}
+  A5 high-speed 20% adjust: {"speed":15.5,"maxYawRateRad":0.17,"maxLatAccel":2.629,"headingChangeRad":0.081}
+  A6 reverse steer: {"reverseSpeed":-7.5,"headingChangeRad":-0.683}
+  A7 full lock near top speed: {"speed":15.5,"maxYawRateRad":0.471,"maxLateralSpeed":0.74,"maxRollRad":1.248,"flipped":true}
+
+===== B. Vehicle comparison (stock, identical inputs) =====
+  snowplow: {"topSpeed":15.5,"dist8s":111.796,"t0to3":0.4,"t0to8":0.817,"brakeDistFrom8":4.754,"brakeTimeFrom8":1.05,"turnYawRateAt5":0.367,"turnRadiusAt5":14.62,"rollAt5":0.073,"limitSpeed":15.5,"limitRoll":1.248,"limitLatAcc":7.277,"limitFlipped":true,"limitTip":0.866,"deepSnowSpeed6s":12.71,"deepSnowDist6s":61.903,"climbSpeed6s":15.5,"climbDist6s":38.61,"iceMaxLatSlip":2.576,"iceSpeed3s":15.5,"crossSlope20Roll":0.364,"crossSlope20Flipped":false,"crossSlope20Slide":-0.06}
+  tow_truck: {"topSpeed":14.5,"dist8s":104.412,"t0to3":0.417,"t0to8":0.883,"brakeDistFrom8":4.573,"brakeTimeFrom8":1.017,"turnYawRateAt5":0.306,"turnRadiusAt5":17.551,"rollAt5":0.066,"limitSpeed":14.5,"limitRoll":1.246,"limitLatAcc":7.666,"limitFlipped":true,"limitTip":0.813,"deepSnowSpeed6s":12.203,"deepSnowDist6s":60.312,"climbSpeed6s":14.5,"climbDist6s":35.74,"iceMaxLatSlip":2.345,"iceSpeed3s":14.5,"crossSlope20Roll":0.364,"crossSlope20Flipped":false,"crossSlope20Slide":-0.046}
+  tracked_rover: {"topSpeed":13.8,"dist8s":101.611,"t0to3":0.35,"t0to8":0.733,"brakeDistFrom8":4.283,"brakeTimeFrom8":0.95,"turnYawRateAt5":0.44,"turnRadiusAt5":12.218,"rollAt5":0.059,"limitSpeed":13.8,"limitRoll":0.244,"limitLatAcc":8.388,"limitFlipped":false,"limitTip":0.58,"deepSnowSpeed6s":13.403,"deepSnowDist6s":71.559,"climbSpeed6s":13.8,"climbDist6s":37.378,"iceMaxLatSlip":1.83,"iceSpeed3s":13.8,"crossSlope20Roll":0.364,"crossSlope20Flipped":false,"crossSlope20Slide":-0.025}
+  snowmobile: {"topSpeed":22.5,"dist8s":163.582,"t0to3":0.267,"t0to8":0.567,"brakeDistFrom8":4.441,"brakeTimeFrom8":0.983,"turnYawRateAt5":0.615,"turnRadiusAt5":8.721,"rollAt5":0.105,"limitSpeed":22.5,"limitRoll":1.249,"limitLatAcc":7.839,"limitFlipped":true,"limitTip":0.894,"deepSnowSpeed6s":21.204,"deepSnowDist6s":110.33,"climbSpeed6s":22.5,"climbDist6s":59.43,"iceMaxLatSlip":2.301,"iceSpeed3s":0,"crossSlope20Roll":0.364,"crossSlope20Flipped":false,"crossSlope20Slide":-0.037}
+
+===== C. Rollover physics =====
+  C1 flat full-lock at speed: {"snowplow":{"maxRoll":1.25,"flipped":true,"hpAfter":130,"minHp":130},"tow_truck":{"maxRoll":1.25,"flipped":true,"hpAfter":150,"minHp":150},"tracked_rover":{"maxRoll":0.244,"flipped":false,"hpAfter":140,"minHp":140},"snowmobile":{"maxRoll":1.25,"flipped":true,"hpAfter":78,"minHp":78}}
+  C2 gentle corner 40% @8m/s: {"snowplow":{"maxRoll":0.201,"flipped":false},"tow_truck":{"maxRoll":0.164,"flipped":false},"tracked_rover":{"maxRoll":0.161,"flipped":false},"snowmobile":{"maxRoll":0.259,"flipped":false}}
+  C2b full lock @6.5 m/s: {"snowplow":{"maxRoll":0.258,"maxTip":0.614,"flipped":false},"tow_truck":{"maxRoll":0.226,"maxTip":0.539,"flipped":false},"tracked_rover":{"maxRoll":0.205,"maxTip":0.487,"flipped":false},"snowmobile":{"maxRoll":0.282,"maxTip":0.672,"flipped":false}}
+  C3 cross-slope 25° + turn: {"snowplow":{"maxRoll":1.613,"flipped":true},"tow_truck":{"maxRoll":1.634,"flipped":true},"tracked_rover":{"maxRoll":0.628,"flipped":false},"snowmobile":{"maxRoll":1.596,"flipped":true}}
+  C4 single-side ramp (0.45 m): {"snowplow":{"roll":0.117,"flipped":false},"tow_truck":{"roll":0.102,"flipped":false},"tracked_rover":{"roll":0.111,"flipped":false},"snowmobile":{"roll":0.198,"flipped":false}}
+  C5 flip → self-rescue → 28% refill: {"afterFlip":{"flipped":true,"hp":78,"maxHealth":78,"summary":null},"afterRecover":{"flipped":false,"hp":22,"summary":null},"movedAfter":17.332,"failOnFlipAlone":null}
+  C5d abandon flip → result: {"hp":0,"summary":{"success":false,"failReason":"destroyed","failDetail":"车辆翻覆，耐久清零（放弃翻正）"}}
+  C5e flip timeout → result: {"flipped":true,"hp":0,"summary":{"success":false,"failReason":"destroyed","failDetail":"车辆翻覆，耐久清零（180 秒内未翻正）"}}
+  C5b next run after flip: {"hp":78,"maxHealth":78,"moved":17.332,"flipped":false}
+
+===== D. Upgrade effects (tow_truck) =====
+  D stock: {"t0to8":0.9,"brakeDistFrom8":4.573,"iceMaxLatSlip":2.345,"deepSnowSpeed6s":12.203,"climbSpeed6s":14.5,"limitRoll":1.21}
+  D engine5: {"t0to8":0.55,"brakeDistFrom8":4.573,"iceMaxLatSlip":2.419,"deepSnowSpeed6s":17.573,"climbSpeed6s":20.88,"limitRoll":1.238}
+  D tires5: {"t0to8":0.9,"brakeDistFrom8":4.136,"iceMaxLatSlip":2.346,"deepSnowSpeed6s":14.291,"climbSpeed6s":14.5,"limitRoll":1.202}
+  D antiSlip5: {"t0to8":0.9,"brakeDistFrom8":4.177,"iceMaxLatSlip":1.345,"deepSnowSpeed6s":12.203,"climbSpeed6s":14.5,"limitRoll":0.257}
+  D maxed: {"t0to8":0.55,"brakeDistFrom8":3.744,"iceMaxLatSlip":1.391,"deepSnowSpeed6s":20.579,"climbSpeed6s":20.88,"limitRoll":1.173}
+
+===== v10 acceptance assertions =====
+  PASS  A1a 高速轻触(15%,1s) 航向变化 < 0.30 rad（不再甩） — 0.109 rad @ 15.5 m/s
+  PASS  A1b 轻触最大横摆角速度 < 0.35 rad/s — 0.157 rad/s
+  PASS  A2 直线 6 s 无输入 → 零漂移 — dyaw=0 dx=0
+  PASS  A3a 转向阶跃 63% 响应 0.16–0.60 s（渐进不突跳） — t63=0.367s t10=0.067s
+  PASS  A3b 前轮转角速率受限 ≤ 1.75 rad/s — 1.297 rad/s
+  PASS  A3c 松手后 ≤ 0.45 s 回正到 12% — 0.383s
+  PASS  A4 低速 40% 油门 + 满舵 6 s 仍能灵活掉头（>0.9 rad） — 2.495 rad
+  PASS  A5 高速 20% 微调横摆 < 0.35 rad/s — 0.17 rad/s @ 15.5 m/s
+  PASS  A6 倒车打左舵 → 车头向左摆（yaw 负向，与前进相反） — -0.683 rad
+  PASS  A7 满舵横摆仍被封顶（≤2.25 rad/s，不抖） — 0.471 rad/s
+  PASS  A7b 高速满舵产生明显侧倾（真实 roll 状态 > 0.15 rad） — 1.248 rad
+  PASS  A7c 高速满舵超过侧倾上限 → 翻车（耐久清零）
+  PASS  B1 雪地摩托加速最快（t0→8 小于铲雪车/拖车） — moto=0.567s plow=0.817s tow=0.883s
+  PASS  B2 拖车转向半径显著大于雪地摩托 — tow=17.551m moto=8.721m
+  PASS  B3 履带车深雪通过性最好 — rover=13.403 tow=12.203 plow=12.71
+  PASS  B4 同速同舵车身侧倾：雪地摩托 > 铲雪车 > 拖车 > 履带车 — moto=0.105 plow=0.073 tow=0.066 rover=0.059
+  PASS  B5 冰面侧滑：履带车最小（冰面抓地最强），雪地摩托大于履带车 — rover=1.83 plow=2.576 moto=2.301
+  PASS  B6 同输入下四车加速/刹车/转向/侧倾至少 4 项互不相同
+  PASS  B7 车型独立参数：7 项指标中 ≥6 项四车两两不同 — 7/7
+  PASS  B8 履带车平地极限弯不翻（记录）
+  PASS  C1a 高速满舵：轻型雪地摩托会翻（不是永不翻车） — {"maxRoll":1.25,"flipped":true,"hpAfter":78,"minHp":78}
+  PASS  C1b 履带车平地极限弯不翻（低重心+宽轮距） — {"maxRoll":0.244,"flipped":false,"hpAfter":140,"minHp":140}
+  PASS  C2 正常 40% 转向 8 m/s 四车均不翻（不误杀正常驾驶） — {"snowplow":{"maxRoll":0.201,"flipped":false},"tow_truck":{"maxRoll":0.164,"flipped":false},"tracked_rover":{"maxRoll":0.161,"flipped":false},"snowmobile":{"maxRoll":0.259,"flipped":false}}
+  PASS  C2b 低速 6.5 m/s 满舵四车均不翻（场地内可放心掉头） — {"snowplow":{"maxRoll":0.258,"maxTip":0.614,"flipped":false},"tow_truck":{"maxRoll":0.226,"maxTip":0.539,"flipped":false},"tracked_rover":{"maxRoll":0.205,"maxTip":0.487,"flipped":false},"snowmobile":{"maxRoll":0.282,"maxTip":0.672,"flipped":false}}
+  PASS  C3 25° 横坡 + 转向：雪地摩托会翻 — {"maxRoll":1.596,"flipped":true}
+  PASS  C4 单侧轮越障产生真实侧倾 — moto=0.198 tow=0.102
+  PASS  C5 v11：翻车本身不直接结算（进入 180 s 翻正窗口） — hp=78
+  PASS  C5b 绞盘翻正成功 → 回填 28% 耐久并解除翻覆 — hp=22/78
+  PASS  C5c 翻正后可继续行驶（任务不结算） — moved=17.332
+  PASS  C5d 放弃翻正 → 结算「车辆翻覆，耐久清零」(destroyed) — {"success":false,"failReason":"destroyed","failDetail":"车辆翻覆，耐久清零（放弃翻正）"}
+  PASS  C5e 180 秒未翻正 → 结算「车辆翻覆，耐久清零」 — {"success":false,"failReason":"destroyed","failDetail":"车辆翻覆，耐久清零（180 秒内未翻正）"}
+  PASS  C5c 翻车后可立即开始下一把（满血、可正常行驶） — {"hp":78,"maxHealth":78,"moved":17.332,"flipped":false}
+  PASS  D1 发动机 5 级：0→8 m/s 加速时间明显缩短 (>10%) — 0.9s → 0.55s
+  PASS  D2 发动机 5 级：爬坡速度提升 — 14.5 → 20.88
+  PASS  D3 轮胎 5 级：深雪 6 s 末速提升 — 12.203 → 14.291
+  PASS  D4 轮胎 5 级：雪地制动距离缩短（抓地力抬高了制动减速度上限；冰面由防滑电控/防滑链负责） — 4.573 → 4.136
+  PASS  D5 防滑电控 5 级：制动距离缩短 — 4.573 → 4.177
+  PASS  D6 防滑电控 5 级：极限侧倾减小（稳定辅助生效） — 1.21 → 0.257
+  PASS  D7 满配 vs 初始：加速/制动/深雪全部真实提升
+
+wrote C:\Users\14369\AppData\Local\Temp\sr-drive-physics-verify.json
+
+39 PASS, 0 FAIL
+[verify] PASS  tests/drive-metrics.ts (--assert)  (1.2s)
+
+
+[1] 人员救援分步流程（轻度失温）
+  PASS  靠近伤者第一步 = 检查伤情（treat_person 保持兼容） — 检查伤情
+  PASS  检查前 assessed=false
+  PASS  按住 0.55s → 完成伤情评估 — treatment=0.25
+  PASS  评估后提示改为「搀扶随行」文案 — 检查结果：受困人员 轻度失温/扭伤 —— 可搀扶随行，带到车尾上车
+  PASS  第二步提示 = 救助受困人员（搀扶随行） — 救助受困人员 / 受困人员 · 按住动作键搀扶随行 (25%)
+  PASS  持续按住 → 改为随行（following，不占担架）
+  PASS  车尾上车：回到驾驶位
+  PASS  停在安全区 → 出现「送达人员」 — dropoff_person/送达人员
+  PASS  送达完成 → rescued，目标达成 — state=rescued
+
+[2] 重伤员流程（急救 → 担架）
+  PASS  重伤员第一步同样是检查伤情 — 检查伤情
+  PASS  0.95 s → assessed（重伤需担架提示） — 检查结果：受困人员 重伤失温 —— 继续急救稳定，再用担架转运
+  PASS  评估后提示 = 急救重伤员 — 急救重伤员
+  PASS  急救完成 → 担架转运（carried；若已在车尾 3.3 m 内则自动装车） — state=aboard carried=false passengers=1
+  PASS  无急救包重伤员仍被拦（需要急救包）
+
+[3] 车辆脱困准备流程
+  PASS  靠近被困车 → 检查被困车辆 — 检查被困车辆
+  PASS  轻点 → 诊断完成（显示陷雪比例） — 检查结果：被困轿车 陷雪 80% · 先清理驱动轮积雪再挂缆
+  PASS  诊断后提示 → 清理车轮积雪 — 清理车轮积雪
+  PASS  铲雪中：角色状态 shoveling → Crouch 回退 clip — shoveling
+  PASS  铲雪完成：prepared + 陷雪阻力 −25% — stuckDepth 0.8 → 0.6000000000000001
+  PASS  铲雪后不再显示铲雪提示（回到上车/挂缆）
+
+[4] 翻车翻正（占位：直接进入 rollover 状态走真实接口）
+  PASS  翻车后：HUD 提供绞盘翻正 + 倒计时 — 按住动作键收缆翻正 · 剩余 2:59 (0%)
+  PASS  翻车本身不结算
+  PASS  按住 2.4s → 翻正成功：回填 28% 耐久、解除翻覆 — health=36/130
+  PASS  翻正后 banner 提示继续出发 — 车辆已翻正！回填 28% 耐久，继续出发
+  PASS  放弃翻正 → 结算「车辆翻覆，耐久清零」 — "车辆翻覆，耐久清零（放弃翻正）"
+
+[5] 20 关目标与动画回退表
+  PASS  20 关每关都是多步救援（≥4 步） — min=5 L1
+  PASS  五类目标均分布在关卡中
+  PASS  6 段新 clip 全部有回退映射
+  PASS  resolveClip：缺失 Shovel → 回退 Crouch；已有 Walk → 原样
+  PASS  新角色状态均有回退 clip
+
+V11 P1 FLOWS: ALL PASSED
+[verify] PASS  tests/v11-p1-flows.ts  (0.9s)
+
+
+[1] 20 关脚本完整性
+  PASS  validateScripts 通过（无缺失/重复事件/跨关复用台词）
+  PASS  脚本覆盖 1..20
+  PASS  LEVELS 1..20 每关都有脚本
+  PASS  20 关合计覆盖 ≥10 种任务事件 — 10 种: mission_start,approach,person_loaded,target_found,progress_update,rescued,winch_attached,vehicle_freed,winch_high_tension,weather_worsen
+  PASS  每关至少 3 条无线电 + 2 条 NPC 台词 + 2 个选择项 + 1–2 个挑战
+  PASS  所有挑战 id 合法
+  PASS  buildBriefing 返回简报 5 段素材
+
+[2] i18n 词条
+  PASS  zh / en key 完全对齐 — 203 vs 203
+  PASS  无空词条
+  PASS  t() 默认中文
+  PASS  t() 参数替换
+  PASS  setLocale(en) 即时生效
+  PASS  pick() 按语言取
+
+[3] NarrativeDirector 运行时
+  PASS  mission_start 只触发一次（去重） — q=1
+  PASS  夜间暴风雪 12s 后触发 weather_worsen
+  PASS  距离 ≤30m 触发 approach（L1）
+  PASS  距离 ≤12m 触发 target_found（L2）
+  PASS  emit 重复事件不重复出字幕
+  PASS  next() 取出字幕队列
+  PASS  next() 取出字幕队列
+  PASS  npc(waiting) 返回台词
+  PASS  choice 只能选一次
+  PASS  stars → ending 3/2/1 级
+  PASS  英文模式输出英文台词
+
+[4] 复玩挑战 + 存档合并
+  PASS  multi_target + combo_rescue 判定 — multi_target,combo_rescue
+  PASS  失败时不发挑战
+  PASS  low_damage：损伤超阈值不给
+  PASS  time：超两星时间不给
+  PASS  新存档无 challengesDone 也能写入
+  PASS  recordChallenges 合并去重且幂等
+  PASS  默认设置：语言中文、字幕开
+  PASS  事件枚举 15 个
+  PASS  事件枚举覆盖了所有合法 key
+
+V11 P2 NARRATIVE: ALL PASSED
+[verify] PASS  tests/v11-p2-narrative.ts  (0.5s)
+
+
+== 1. 地形骨架：14 套，每章 2–3 套 ==
+  PASS  骨架总数 = 14 套  [actual=14]
+  PASS  骨架 id 全局唯一
+  PASS  第 1 章骨架数 3 ∈ [2,3]
+  PASS  第 2 章骨架数 3 ∈ [2,3]
+  PASS  第 3 章骨架数 3 ∈ [2,3]
+  PASS  第 4 章骨架数 3 ∈ [2,3]
+  PASS  第 5 章骨架数 2 ∈ [2,3]
+  PASS  骨架道路宽度 7–11 m
+  PASS  每套骨架 ≥4 个道路锚点
+
+== 2. 20 关布局全覆盖 ==
+  PASS  LEVEL_LAYOUTS 覆盖 20 关
+  PASS  每关骨架章节与关卡章节一致
+  PASS  v14 20 关路程全部落在目标区间（Ch1 600–900 / Ch2 800–1100 / Ch3 1000–1400 / Ch4 1200–1600 / Ch5 1400–1800）
+  PASS  20 关全部目标点/安全区/出生点都在路线上（≤0.6 m）
+  PASS  每关都有 起点 / 中段事件区 / 终点区
+  PASS  路线全部在可玩范围 80 m 内（部分目标点本身位于 72 m 边缘）
+  PASS  路线相邻路点间距 ≥4 m（无重叠点）
+   路程表：L1=756 L2=867 L3=852 L4=757 L5=973 L6=1045 L7=1063 L8=974 L9=1386 L10=1374 L11=1345 L12=1369 L13=1404 L14=1220 L15=1514 L16=1473 L17=1672 L18=1761 L19=1758 L20=1558
+  PASS  v14 路程总范围 600–1800 m
+
+== 3. L1 起步直道（v10 E2E 依赖） ==
+  PASS  L1 路线首段沿 z=0 主路向东（不插入锚点，直道不被绕断）  [dx=28.0 dz=0.00]
+  PASS  L1 出生点前主路直道 ≥60 m（x: -46→+56，全长 102 m，z=0）  [remain=102m]
+  PASS  L1 骨架 pine_wide 地形起伏 = 0（直道平坦）
+  PASS  L1 路线起点 = 出生点
+
+== 4. 地标 / 道具 / 天气参数 ==
+  PASS  道具数量在上限内且不越界（pine≤36 / wall≤48 / stake≤34），天气系数合理
+  PASS  每关 2–4 个地标
+  PASS  地标种类 ≥6 种  [used=arch,signpost,cabin,shrine,beacon,ice_rink,cairn,ruin,radio_mast,flag_gate,gondola]
+  PASS  第五章平均雪深 > 第一章（难度递进）  [1.30 > 0.84]
+  PASS  第四/五章地形起伏均值 > 第一章  [ch1=0.24 ch4=0.88 ch5=1.00]
+  PASS  ≥10 套骨架有非零地形起伏
+
+== 5. 路程 → 限时重算 ==
+  PASS  20 关 timeLimitSec ≥ 理论最短 × 1.35 且 twoStarTimeSec ≤ timeLimitSec
+
+== 6. 指定车辆挑战关 ==
+  PASS  指定车表：L10 雪地摩托 / L16 履带车 / L18 拖车
+  PASS  L10 recommendedVehicle = snowmobile
+  PASS  L10 requirements.requiredVehicle = snowmobile
+  PASS  L10 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L10 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  L16 recommendedVehicle = tracked_rover
+  PASS  L16 requirements.requiredVehicle = tracked_rover
+  PASS  L16 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L16 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  L18 recommendedVehicle = tow_truck
+  PASS  L18 requirements.requiredVehicle = tow_truck
+  PASS  L18 指定车满配 → ready  [verdict=ready blockers=]
+  PASS  L18 其余 3 种车型满配也被指定车辆门槛拦下  [blocked=3/3]
+  PASS  仅 L10/L16/L18 设指定车辆门槛（其他关自由选车）
+  PASS  推荐车辆不再清一色铲雪车（4 种车型都被推荐）  [{"snowplow":5,"tow_truck":7,"tracked_rover":7,"snowmobile":1}]
+
+== 7. 采样与几何工具 ==
+  PASS  sampleRoute(8m) 采样点数正确  [samples=153 len=1220]
+  PASS  采样切向为单位向量
+  PASS  distanceToRoute 对路线顶点 = 0
+  PASS  routeLengthM = 折线长度（四舍五入）
+
+V11 P3 LAYOUT: 47 PASS / 0 FAIL
+[verify] PASS  tests/v11-p3-layout.ts  (0.5s)
+
+
+[1] 耐久分层：<25% 动力衰减 15%
+  PASS  1a 满血 damagePowerFactor = 1 — speed=7.03 dist=2.24
+  PASS  1b 耐久 30%（>25%）不衰减：factor = 1 且加速与满血一致 — speed=7.03 vs 7.03
+  PASS  1c 耐久 60%（50% 以上无任何衰减）factor = 1 — speed=7.03
+  PASS  1d 耐久 20%（<25%）factor = 0.85 — factor=0.85
+  PASS  1e 临界耐久加速明显变慢但车还能开（速度比 0.80–0.92） — 7.03 → 5.98 m/s (85.0%)
+  PASS  1f 20% 已低于 30% 且 8% 仍能蠕行（统一 0.85 档，不叠罚） — 8%=5.98 crit=5.98 warn=7.03 m/s
+
+[2] 碰撞火花（静态障碍 / 路面障碍）
+  PASS  2a 高速撞静态障碍 → 产生火花粒子 — sparks=14
+  PASS  2b 碰撞同时造成耐久损失 — hp=114.3/130
+  PASS  2c 低速接触不喷火花（避免噪声） — sparks=0
+
+[3] 引擎冒烟 / 火花粒子池
+  PASS  3a 受损冒烟：持续发射后池内有活跃烟粒子 — emits=60 alive=60
+  PASS  3b 火花：发射后池内活跃且可见 — emits=320 alive=70
+  PASS  3c 火花 1 s 内熄灭并隐藏（不长期占绘制） — alive=0
+  PASS  3d 烟雾 1 s 时仍在（持续可见的损伤提示） — alive=60
+  PASS  3e 烟雾寿命结束后自动隐藏 — alive=0
+
+[4] 升级平衡：雪地轮胎 / 防滑电控
+  PASS  4a 轮胎 5 级：雪地抓地抬到上限 ≥0.98（净增 ≥0.10） — 0.880 → 0.990 (+0.110)
+  PASS  4b 轮胎 5 级：深雪惩罚明显下降（≥0.2） — 0.220 → 0.020
+  PASS  4c 轮胎 5 级：制动力 +≥35%（此前轮胎对制动几乎无贡献） — 15.00 → 20.40 (+36.0%)
+  PASS  4d 轮胎 5 级：侧倾刚度 +≥18% — +20.0%
+  PASS  4e 防滑电控 5 级：冰面抓地 +≥0.24 — 0.620 → 0.880
+  PASS  4f 防滑电控 5 级：侧倾阻尼 +≥22% — 0.500 → 0.620 (+24.0%)
+  PASS  4g 防滑电控 5 级：侧倾稳定辅助系数 ≤0.68（原 0.70） — 1.000 → 0.610
+  PASS  4h 防滑电控 5 级：制动力 +≥35% — +36.0%
+
+[5] 实车指标：轮胎 / 防滑升级的制动与深雪收益
+  PASS  5a 轮胎 5 级：8 m/s 雪地制动距离缩短 ≥8% — 4.57 m → 4.14 m (-9.6%)
+  PASS  5b 防滑电控 5 级：8 m/s 雪地制动距离缩短 ≥8% — 4.57 m → 4.18 m (-8.7%)
+  PASS  5c 两项升级都能被玩家直接感知（不是表格里的小数点） — tires=4.14 antiSlip=4.18
+
+[6] 接线契约（源码级，防回归）
+  PASS  6a GameManager 每帧喂连续音 soundManager.updateContinuous
+  PASS  6b 连续音含 surface / healthRatio / wheelSpin / onFoot
+  PASS  6c 连续音含 isPlowing / winchReeling / winchTension
+  PASS  6d SoundManager 表面预设齐全（snow/deep_snow/ice/asphalt/offroad）
+  PASS  6e SoundManager 打滑尖音 skid 振荡器
+  PASS  6f SoundManager 受损变哑 dull（<25% 引擎滤波/增益）
+  PASS  6g 相机速度 FOV（最高 +9°）
+  PASS  6h 相机遮挡回拉 computeCameraClearFraction + 平滑 blockFrac
+  PASS  6i 翻车/翻正镜头震动
+  PASS  6j 耐久 <50% 引擎盖冒烟（依 healthRatio 分档）
+  PASS  6k 碰撞火花接入模拟（静态障碍 + 路面障碍）
+  PASS  6l 模拟层 <25% 动力衰减 0.85
+  PASS  6m 模拟层把 damagePowerFactor 乘进驱动与倒车
+  PASS  6n 诊断接口 getP5Debug 暴露 fov/blockFrac/audio/particles
+
+ALL PASS
+[verify] PASS  tests/v11-p5-feel.ts  (0.9s)
+
+
+========== A. L14 DATA / SURFACE AUDIT ==========
+maxed tow_truck: winchForce=3.79t winchMaxLen=27.6m maxSpeed=20.9m/s rev=9.2m/s accel=17.5 gripSnow=0.99 gripIce=0.96 deepPenalty=0.02
+L14: timeLimit=605s twoStar=450s threeStarDmg<=22% snowDepthMult=1.25 req={"minWinchForce":2.33,"maxDeepSnowPenalty":0.16,"advice":["面包车重 1.5 吨，需要 2.33t 牵引力：液压绞盘升到 4 级，或 3 级 + 装备重型绞盘","暴雪深雪带横跨去程：雪地轮胎升到 3 级或装备防滑链，降低深雪减速"]}
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+surface map sample (valley -60..60): snow=74.4% deep_snow=20.3% ice=5.3%
+van surface: ice | safe surface: snow | spawn surface: snow
+spawn->van line surfaces: {"snow":17,"deep_snow":16,"ice":8}
+van->safe line surfaces: {"ice":9,"snow":13,"deep_snow":19}
+
+========== B. DRIVING (real vehicle from spawn) ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  snow      [maxed] surface=snow: 0→8m/s=0.53s top=20.88m/s over 6.0s (start free=true)
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  snow      [stock  ] surface=snow: 0→8m/s=0.82s top=15.50m/s over 6.0s (start free=true)
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  deep_snow [maxed] surface=deep_snow: 0→8m/s=0.53s top=8.17m/s over 0.6s (start free=true)
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ice drive [stock snowplow (no chains) ]: surfaces=snow/ice v=-3.2m/s maxLateralSlip=2.58m/s slipIdx=0.09 grip=0.56
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  ice drive [maxed tow truck + chains  ]: surfaces=snow/ice v=0.0m/s maxLateralSlip=0.89m/s slipIdx=0.00 grip=0.96
+
+========== C. TRAVERSE L14 AS PLAYED (drive → attach → reel → tow) ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  phase1 arrive near van: false t=60.0s truck=(37.0,23.6) yaw=-2.32 v=0.00
+  attach: attached=true centerDist=7.49 cableDist=6.40 restLen=6.40 stretch=0.00 tension=0.000 vanMovedOnAttach=0.000
+  reel trace:
+    t+0.0s: van=(42.0,18.0) v=0.12 stuck=0.74 T=1.00 dist=6.4
+    t+0.5s: van=(41.7,18.7) v=2.23 stuck=0.55 T=1.00 dist=5.7
+    t+1.0s: van=(41.2,19.9) v=2.99 stuck=0.29 T=1.00 dist=4.3
+    t+1.5s: van=(41.0,21.1) v=1.74 stuck=0.05 T=1.00 dist=3.2
+    t+2.0s: van=(41.4,21.9) v=1.78 stuck=0.05 T=1.00 dist=2.7
+    t+2.5s: van=(41.7,22.7) v=1.76 stuck=0.05 T=1.00 dist=2.2
+    t+3.0s: van=(41.8,23.6) v=1.68 stuck=0.05 T=1.00 dist=1.8
+    t+3.5s: van=(41.7,24.4) v=1.52 stuck=0.05 T=1.00 dist=1.4
+    t+4.0s: van=(41.5,25.0) v=1.27 stuck=0.05 T=1.00 dist=1.1
+    t+4.5s: van=(41.3,25.6) v=0.98 stuck=0.05 T=1.00 dist=0.9
+    t+5.0s: van=(41.1,25.9) v=0.73 stuck=0.05 T=1.00 dist=0.7
+    t+5.5s: van=(41.0,26.2) v=0.52 stuck=0.05 T=1.00 dist=0.7
+    t+6.0s: van=(40.9,26.4) v=0.27 stuck=0.05 T=1.00 dist=0.7
+    t+6.5s: van=(40.8,26.4) v=0.11 stuck=0.05 T=1.00 dist=0.7
+    t+7.0s: van=(40.9,26.3) v=0.07 stuck=0.05 T=1.00 dist=0.6
+    t+7.5s: van=(40.9,26.3) v=0.03 stuck=0.05 T=1.00 dist=0.6
+  reel result: van maxSpeed=3.28m/s maxStepPerFrame=0.055m maxAccel=168.7m/s² maxTension=1.00 stuck: 1→0.05 (hit floor @+1.33s) cable=0.65m
+  phase4 tow: ok=true t=87.5s van=(-4.3,31.5) rescued=true truck=(-10.4,30.7)
+  SUMMARY: {"levelId":14,"levelName":"暴风雪救援","success":true,"rolledOver":false,"elapsedSec":87,"damagePct":72,"stars":2,"starChecks":{"mainComplete":true,"timeOk":true,"damageOk":false},"coinsEarned":835,"xpEarned":480,"isFirstClear":false,"flowChainMax":1,"stepsDone":1,"stepsTotal":1}
+  elapsed to clear = 87.5s | twoStar=450s → 2★ time OK (huge slack 5.1×)
+
+========== C2. PASSIVE DRIFT AFTER ATTACH (no reel held) ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  attach @11m facing van: restLen(center)=12.72 → 1st physics frame tension=0.00; van drifted 0.00m in 2s with NO input; stuckDepth 0.75
+
+========== C3. MINIMAL VIABLE BUILD (tow_truck winch Lv4, no equipment) ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  stats: winchForce=2.57t maxLen=23.2m
+  min build reel: van maxSpeed=2.9m/s stuck→0.05 dist(truck-van)=4.7m
+
+========== C4. SETTLEMENT FIRES EXACTLY ONCE ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  settlement callbacks after success=1, after 5 more seconds of chaotic input=1, coinsEarned=880/880, elapsed frozen=14.60 coinsEarnedInRun=90
+
+========== D. EDGE CASES ==========
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D1 attach facing away: attached=true rest=8.65 tensionRightAfterAttach=0.00 vanMovedWithoutHoldingReel=0.00m in 2s, stuckNow=0.75
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D2 drive away 8s (full throttle): truck maxV=12.8m/s (while line loaded: 3.8m/s) | truck=(-6.3,18.0) van=(18.0,18.0) cable: max=20.1m end=20.1m (winchMaxLen=27.6) | van maxSpeed=3.6m/s maxStep=0.06m tensionMax=1.00 autoDetach=NO banner="null"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D3 nearest box to van: (26.0,10.0) half=3.5×3.1
+  D3 truck=(21.5,7.8) dist to van=22.9m (maxLen=27.6) ctx=none/可挂缆
+  D3 attached=true
+  D3 van entered the building footprint=false (0 frames, e.g. ), passed straight through to the far side=false, end=(31.2,9.8) moved=13.6m from (42.0,18.0) | nearest box face x=29.51 → min center x=31.16 | overloadDetach=never attachedNow=true
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D4 stock snowplow near van: context="attach_winch/牵引力不足/失控面包车 需 2.33t / 当前 0.85t" attached=false banner="已上车，继续驾驶"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D5 detach mid-reel: attached=false vanSpeedAtDetach=3.57 after1s vanSpeed=0.00 banner="已断开绞盘钢缆"
+[env] ridge GLB missing: ridge_mid
+[env] ridge GLB missing: ridge_far
+  D6 dead-square pull into box@(26,10): ctx=detach_winch/解开绞盘 attached=true cable=17.6m
+  D6 result: van x 32.11 → 31.16 (wall band limit 31.16, max penetration 0.000m) | overloadDetach=@3.05s banner="绞盘过载！钢缆已自动脱开——避开障碍或调整车位后再连接"
+
+QA probe done. flags=0
+[verify] PASS  tests/l14-physics.ts  (3.4s)
+
+
+== 1. 路线区间（v14 Final：单关 10–15 分钟规模） ==
+  PASS  Ch1 ROUTE_BANDS = [600,900]  [600,900]
+  PASS  Ch2 ROUTE_BANDS = [800,1100]  [800,1100]
+  PASS  Ch3 ROUTE_BANDS = [1000,1400]  [1000,1400]
+  PASS  Ch4 ROUTE_BANDS = [1200,1600]  [1200,1600]
+  PASS  Ch5 ROUTE_BANDS = [1400,1800]  [1400,1800]
+  PASS  20 关路程全部在章节区间内
+  PASS  每关路线点数 ≥30（环线回路代替直线拉长）  [min=39]
+  PASS  平均段长 ≤32 m（平滑可开，不是大跳弦）  [max=21.9]
+  PASS  全部路点在可玩半径内  [maxR=72.2]
+
+== 2. RouteValidation 零问题 ==
+  PASS  20 关 validateLevelRoute 全部通过（出生点/区间/半径/最小间距/目标点/ L1 直道）  [issues=0]
+
+== 3. 限时与难度 ==
+  PASS  20 关 levels.ts 限时/两星时间 ≥ v14 公式值（只放宽不收紧）
+  PASS  五章平均难度分逐章递增  [ch1=34 ch2=52 ch3=68 ch4=78 ch5=91]
+  PASS  每关挑战预算已给出（maxHazards/maxEvents/maxChallenges）
+  PASS  高难关（expert/extreme）≥6 关  [n=12]
+
+== 4. L1 首段直道保护 ==
+  PASS  L1 route[0]→route[1] 沿 z=0 向东直道保留  [-46,0 → -18,0]
+  PASS  MIN_SEG_M ≥4 m
+
+   路程表：L1=756(39pt) L2=867(41pt) L3=852(41pt) L4=757(39pt) L5=973(49pt) L6=1045(52pt) L7=1063(59pt) L8=974(52pt) L9=1386(69pt) L10=1374(70pt) L11=1345(71pt) L12=1369(71pt) L13=1404(70pt) L14=1220(64pt) L15=1514(72pt) L16=1473(71pt) L17=1672(86pt) L18=1761(95pt) L19=1758(84pt) L20=1558(72pt)
+
+V14 ROUTES: 16 PASS / 0 FAIL
+[verify] PASS  tests/v14-routes.ts  (0.5s)
+
+  PASS  env_barrel: has a contract rule
+  PASS  env_barrel: tris in budget — tris=268 [150..350]
+  PASS  env_barrel: height in range — h=0.86m [0.6..0.9]
+  PASS  env_barrel: origin at ground contact — minY=0.000
+  PASS  env_barrel: single Empty root node
+  PASS  env_barrel: materials in whitelist — mat_metal_painted,mat_metal_rust,mat_warning_stripe,mat_roof_snow
+  PASS  env_barricade: has a contract rule
+  PASS  env_barricade: tris in budget — tris=304 [200..500]
+  PASS  env_barricade: height in range — h=1.38m [1..1.8]
+  PASS  env_barricade: origin at ground contact — minY=0.000
+  PASS  env_barricade: single Empty root node
+  PASS  env_barricade: materials in whitelist — mat_metal_rust,mat_warning_stripe,mat_roof_snow,mat_light_amber,mat_snow_ground
+  PASS  env_bridge_wood: has a contract rule
+  PASS  env_bridge_wood: tris in budget — tris=2464 [1600..2800]
+  PASS  env_bridge_wood: height in range — h=2.34m [2..6]
+  PASS  env_bridge_wood: origin at ground contact — minY=0.000
+  PASS  env_bridge_wood: single Empty root node
+  PASS  env_bridge_wood: materials in whitelist — mat_wood_plank,mat_roof_snow,mat_wood_log,mat_rock
+  PASS  env_bush_snow: has a contract rule
+  PASS  env_bush_snow: tris in budget — tris=440 [250..500]
+  PASS  env_bush_snow: height in range — h=1.50m [0.8..1.6]
+  PASS  env_bush_snow: origin at ground contact — minY=0.000
+  PASS  env_bush_snow: single Empty root node
+  PASS  env_bush_snow: materials in whitelist — mat_needle_deep,mat_needle,mat_roof_snow,mat_bark
+  PASS  env_cabin_a: has a contract rule
+  PASS  env_cabin_a: tris in budget — tris=2640 [1500..3000]
+  PASS  env_cabin_a: height in range — h=5.48m [4..6]
+  PASS  env_cabin_a: origin at ground contact — minY=0.000
+  PASS  env_cabin_a: single Empty root node
+  PASS  env_cabin_a: materials in whitelist — mat_wood_log,mat_rock,mat_wood_plank,mat_roof_snow,mat_glass_warm
+  PASS  env_cable_tower: has a contract rule
+  PASS  env_cable_tower: tris in budget — tris=2287 [1400..2600]
+  PASS  env_cable_tower: height in range — h=10.94m [10..13]
+  PASS  env_cable_tower: origin at ground contact — minY=0.000
+  PASS  env_cable_tower: single Empty root node
+  PASS  env_cable_tower: materials in whitelist — mat_metal_painted,mat_metal_rust,mat_roof_snow,mat_light_red,mat_snow_ground
+  PASS  env_crate: has a contract rule
+  PASS  env_crate: tris in budget — tris=308 [150..350]
+  PASS  env_crate: height in range — h=0.84m [0.6..0.9]
+  PASS  env_crate: origin at ground contact — minY=-0.000
+  PASS  env_crate: single Empty root node
+  PASS  env_crate: materials in whitelist — mat_wood_plank,mat_wood_log,mat_warning_stripe,mat_roof_snow
+  PASS  env_lookout_tower: has a contract rule
+  PASS  env_lookout_tower: tris in budget — tris=2815 [1800..3200]
+  PASS  env_lookout_tower: height in range — h=10.48m [9..11]
+  PASS  env_lookout_tower: origin at ground contact — minY=0.000
+  PASS  env_lookout_tower: single Empty root node
+  PASS  env_lookout_tower: materials in whitelist — mat_metal_painted,mat_metal_rust,mat_wood_plank,mat_glass_warm,mat_roof_snow,mat_snow_ground
+  PASS  env_rock_a: has a contract rule
+  PASS  env_rock_a: tris in budget — tris=600 [300..900]
+  PASS  env_rock_a: height in range — h=1.69m [0.8..3.2]
+  PASS  env_rock_a: origin at ground contact — minY=0.000
+  PASS  env_rock_a: single Empty root node
+  PASS  env_rock_a: materials in whitelist — mat_rock,mat_rock_snowcap
+  PASS  env_rock_b: has a contract rule
+  PASS  env_rock_b: tris in budget — tris=600 [300..900]
+  PASS  env_rock_b: height in range — h=2.42m [0.8..3.2]
+  PASS  env_rock_b: origin at ground contact — minY=0.000
+  PASS  env_rock_b: single Empty root node
+  PASS  env_rock_b: materials in whitelist — mat_rock,mat_rock_snowcap
+  PASS  env_rock_c: has a contract rule
+  PASS  env_rock_c: tris in budget — tris=600 [300..900]
+  PASS  env_rock_c: height in range — h=1.81m [0.8..3.2]
+  PASS  env_rock_c: origin at ground contact — minY=0.000
+  PASS  env_rock_c: single Empty root node
+  PASS  env_rock_c: materials in whitelist — mat_rock,mat_rock_snowcap
+  PASS  env_signpost: has a contract rule
+  PASS  env_signpost: tris in budget — tris=440 [200..500]
+  PASS  env_signpost: height in range — h=1.56m [1..1.8]
+  PASS  env_signpost: origin at ground contact — minY=0.000
+  PASS  env_signpost: single Empty root node
+  PASS  env_signpost: materials in whitelist — mat_wood_log,mat_warning_stripe,mat_metal_painted,mat_roof_snow,mat_snow_ground
+  PASS  env_snow_mound_a: has a contract rule
+  PASS  env_snow_mound_a: tris in budget — tris=528 [250..600]
+  PASS  env_snow_mound_a: height in range — h=1.50m [0.6..2.2]
+  PASS  env_snow_mound_a: origin at ground contact — minY=0.000
+  PASS  env_snow_mound_a: single Empty root node
+  PASS  env_snow_mound_a: materials in whitelist — mat_snow_ground
+  PASS  env_snow_mound_b: has a contract rule
+  PASS  env_snow_mound_b: tris in budget — tris=528 [250..600]
+  PASS  env_snow_mound_b: height in range — h=1.77m [0.6..2.2]
+  PASS  env_snow_mound_b: origin at ground contact — minY=0.000
+  PASS  env_snow_mound_b: single Empty root node
+  PASS  env_snow_mound_b: materials in whitelist — mat_snow_ground
+  PASS  env_tree_dead: has a contract rule
+  PASS  env_tree_dead: tris in budget — tris=791 [500..900]
+  PASS  env_tree_dead: height in range — h=6.23m [5..8]
+  PASS  env_tree_dead: origin at ground contact — minY=0.000
+  PASS  env_tree_dead: single Empty root node
+  PASS  env_tree_dead: materials in whitelist — mat_bark,mat_roof_snow
+  PASS  env_tree_spruce_a: has a contract rule
+  PASS  env_tree_spruce_a: tris in budget — tris=1365 [900..1600]
+  PASS  env_tree_spruce_a: height in range — h=7.84m [6..11]
+  PASS  env_tree_spruce_a: origin at ground contact — minY=-0.000
+  PASS  env_tree_spruce_a: single Empty root node
+  PASS  env_tree_spruce_a: materials in whitelist — mat_bark,mat_needle_cap,mat_needle_deep,mat_needle
+  PASS  env_tree_spruce_b: has a contract rule
+  PASS  env_tree_spruce_b: tris in budget — tris=1364 [900..1600]
+  PASS  env_tree_spruce_b: height in range — h=8.98m [6..11]
+  PASS  env_tree_spruce_b: origin at ground contact — minY=-0.016
+  PASS  env_tree_spruce_b: single Empty root node
+  PASS  env_tree_spruce_b: materials in whitelist — mat_bark,mat_needle_cap,mat_needle,mat_needle_deep
+  PASS  env_tree_spruce_c: has a contract rule
+  PASS  env_tree_spruce_c: tris in budget — tris=1366 [900..1600]
+  PASS  env_tree_spruce_c: height in range — h=9.99m [6..11]
+  PASS  env_tree_spruce_c: origin at ground contact — minY=-0.000
+  PASS  env_tree_spruce_c: single Empty root node
+  PASS  env_tree_spruce_c: materials in whitelist — mat_bark,mat_needle_cap,mat_needle_deep,mat_needle
+  PASS  env_utility_pole: has a contract rule
+  PASS  env_utility_pole: tris in budget — tris=304 [300..600]
+  PASS  env_utility_pole: height in range — h=7.52m [7..8]
+  PASS  env_utility_pole: origin at ground contact — minY=0.000
+  PASS  env_utility_pole: single Empty root node
+  PASS  env_utility_pole: materials in whitelist — mat_wood_log,mat_glass_cold,mat_metal_painted,mat_metal_rust,mat_roof_snow
+  PASS  env_wreck_sedan: has a contract rule
+  PASS  env_wreck_sedan: tris in budget — tris=2288 [1200..2600]
+  PASS  env_wreck_sedan: height in range — h=2.15m [1.2..3.6]
+  PASS  env_wreck_sedan: origin at ground contact — minY=0.000
+  PASS  env_wreck_sedan: single Empty root node
+  PASS  env_wreck_sedan: materials in whitelist — mat_rubber,mat_chrome,mat_wreck_paint,mat_glass_cold,mat_light_amber,mat_light_red,mat_roof_snow,mat_snow_ground
+  PASS  env_wreck_suv: has a contract rule
+  PASS  env_wreck_suv: tris in budget — tris=2288 [1200..2600]
+  PASS  env_wreck_suv: height in range — h=2.46m [1.2..3.6]
+  PASS  env_wreck_suv: origin at ground contact — minY=0.000
+  PASS  env_wreck_suv: single Empty root node
+  PASS  env_wreck_suv: materials in whitelist — mat_rubber,mat_chrome,mat_wreck_paint,mat_glass_cold,mat_light_amber,mat_light_red,mat_roof_snow,mat_snow_ground
+  PASS  env_wreck_truck: has a contract rule
+  PASS  env_wreck_truck: tris in budget — tris=2288 [1200..2600]
+  PASS  env_wreck_truck: height in range — h=2.89m [1.2..3.6]
+  PASS  env_wreck_truck: origin at ground contact — minY=0.000
+  PASS  env_wreck_truck: single Empty root node
+  PASS  env_wreck_truck: materials in whitelist — mat_rubber,mat_chrome,mat_wreck_paint,mat_glass_cold,mat_light_amber,mat_light_red,mat_roof_snow,mat_snow_ground
+  PASS  env_wreck_van: has a contract rule
+  PASS  env_wreck_van: tris in budget — tris=2288 [1200..2600]
+  PASS  env_wreck_van: height in range — h=2.77m [1.2..3.6]
+  PASS  env_wreck_van: origin at ground contact — minY=0.000
+  PASS  env_wreck_van: single Empty root node
+  PASS  env_wreck_van: materials in whitelist — mat_rubber,mat_chrome,mat_wreck_paint,mat_glass_cold,mat_light_amber,mat_light_red,mat_roof_snow,mat_snow_ground
+  PASS  required asset present: env_tree_spruce_a
+  PASS  required asset present: env_tree_spruce_b
+  PASS  required asset present: env_tree_spruce_c
+  PASS  required asset present: env_tree_dead
+  PASS  required asset present: env_bush_snow
+  PASS  required asset present: env_rock_a
+  PASS  required asset present: env_rock_b
+  PASS  required asset present: env_rock_c
+  PASS  required asset present: env_snow_mound_a
+  PASS  required asset present: env_snow_mound_b
+  PASS  required asset present: env_cabin_a
+  PASS  required asset present: env_lookout_tower
+  PASS  required asset present: env_cable_tower
+  PASS  required asset present: env_utility_pole
+  PASS  required asset present: env_bridge_wood
+  PASS  required asset present: env_barricade
+  PASS  required asset present: env_signpost
+  PASS  required asset present: env_crate
+  PASS  required asset present: env_barrel
+
+[v14-assets] ALL ASSET CHECKS PASSED
+[verify] PASS  tests/v14-assets.ts  (0.4s)
+
+  PASS  chunk exists: pine_wide.glb
+  PASS  pine_wide.glb: tris ≤ 30k — tris=18432
+  PASS  pine_wide.glb: height range matches contract — [-0.04,31.43] vs [-0.04,31.43]
+  PASS  pine_wide.glb: single Empty root node
+  PASS  pine_wide.glb: chapter/skeleton metadata
+  PASS  pine_wide.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pine_wide.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: pine_village.glb
+  PASS  pine_village.glb: tris ≤ 30k — tris=18432
+  PASS  pine_village.glb: height range matches contract — [-0.19,31.43] vs [-0.19,31.43]
+  PASS  pine_village.glb: single Empty root node
+  PASS  pine_village.glb: chapter/skeleton metadata
+  PASS  pine_village.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pine_village.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: pine_slope.glb
+  PASS  pine_slope.glb: tris ≤ 30k — tris=18432
+  PASS  pine_slope.glb: height range matches contract — [-0.55,31.43] vs [-0.55,31.43]
+  PASS  pine_slope.glb: single Empty root node
+  PASS  pine_slope.glb: chapter/skeleton metadata
+  PASS  pine_slope.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pine_slope.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: pass_cliff.glb
+  PASS  pass_cliff.glb: tris ≤ 30k — tris=18432
+  PASS  pass_cliff.glb: height range matches contract — [-0.49,31.43] vs [-0.49,31.43]
+  PASS  pass_cliff.glb: single Empty root node
+  PASS  pass_cliff.glb: chapter/skeleton metadata
+  PASS  pass_cliff.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pass_cliff.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: pass_valley.glb
+  PASS  pass_valley.glb: tris ≤ 30k — tris=18432
+  PASS  pass_valley.glb: height range matches contract — [-0.15,31.43] vs [-0.15,31.43]
+  PASS  pass_valley.glb: single Empty root node
+  PASS  pass_valley.glb: chapter/skeleton metadata
+  PASS  pass_valley.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pass_valley.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: pass_lake.glb
+  PASS  pass_lake.glb: tris ≤ 30k — tris=18432
+  PASS  pass_lake.glb: height range matches contract — [-0.53,31.43] vs [-0.53,31.43]
+  PASS  pass_lake.glb: single Empty root node
+  PASS  pass_lake.glb: chapter/skeleton metadata
+  PASS  pass_lake.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  pass_lake.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: forest_narrow.glb
+  PASS  forest_narrow.glb: tris ≤ 30k — tris=18432
+  PASS  forest_narrow.glb: height range matches contract — [-0.59,31.43] vs [-0.59,31.43]
+  PASS  forest_narrow.glb: single Empty root node
+  PASS  forest_narrow.glb: chapter/skeleton metadata
+  PASS  forest_narrow.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  forest_narrow.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: forest_deadfall.glb
+  PASS  forest_deadfall.glb: tris ≤ 30k — tris=18432
+  PASS  forest_deadfall.glb: height range matches contract — [-0.31,31.43] vs [-0.31,31.43]
+  PASS  forest_deadfall.glb: single Empty root node
+  PASS  forest_deadfall.glb: chapter/skeleton metadata
+  PASS  forest_deadfall.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  forest_deadfall.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: forest_glade.glb
+  PASS  forest_glade.glb: tris ≤ 30k — tris=18432
+  PASS  forest_glade.glb: height range matches contract — [-0.56,31.43] vs [-0.56,31.43]
+  PASS  forest_glade.glb: single Empty root node
+  PASS  forest_glade.glb: chapter/skeleton metadata
+  PASS  forest_glade.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  forest_glade.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: ridge_crest.glb
+  PASS  ridge_crest.glb: tris ≤ 30k — tris=18432
+  PASS  ridge_crest.glb: height range matches contract — [-0.64,31.43] vs [-0.64,31.43]
+  PASS  ridge_crest.glb: single Empty root node
+  PASS  ridge_crest.glb: chapter/skeleton metadata
+  PASS  ridge_crest.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  ridge_crest.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: ridge_pass.glb
+  PASS  ridge_pass.glb: tris ≤ 30k — tris=18432
+  PASS  ridge_pass.glb: height range matches contract — [-0.31,31.43] vs [-0.31,31.43]
+  PASS  ridge_pass.glb: single Empty root node
+  PASS  ridge_pass.glb: chapter/skeleton metadata
+  PASS  ridge_pass.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  ridge_pass.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: ridge_gondola.glb
+  PASS  ridge_gondola.glb: tris ≤ 30k — tris=18432
+  PASS  ridge_gondola.glb: height range matches contract — [-1.04,31.43] vs [-1.04,31.43]
+  PASS  ridge_gondola.glb: single Empty root node
+  PASS  ridge_gondola.glb: chapter/skeleton metadata
+  PASS  ridge_gondola.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  ridge_gondola.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: summit_plateau.glb
+  PASS  summit_plateau.glb: tris ≤ 30k — tris=18432
+  PASS  summit_plateau.glb: height range matches contract — [-0.69,31.43] vs [-0.69,31.43]
+  PASS  summit_plateau.glb: single Empty root node
+  PASS  summit_plateau.glb: chapter/skeleton metadata
+  PASS  summit_plateau.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  summit_plateau.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  chunk exists: summit_gondola.glb
+  PASS  summit_gondola.glb: tris ≤ 30k — tris=18432
+  PASS  summit_gondola.glb: height range matches contract — [-0.92,31.43] vs [-0.92,31.43]
+  PASS  summit_gondola.glb: single Empty root node
+  PASS  summit_gondola.glb: chapter/skeleton metadata
+  PASS  summit_gondola.glb: heightmap samples match groundHeightAt — worst=0.000m
+  PASS  summit_gondola.glb: route corridor clear of terrain pokes — maxPoke=0.00m
+  PASS  ridge exists: ridge_mid.glb
+  PASS  ridge_mid.glb: tris budget — tris=3456
+  PASS  ridge_mid.glb: bounds match contract — [-1.50,76.95] vs [-1.5,76.947]
+  PASS  ridge_mid.glb: single Empty root node
+  PASS  ridge_mid.glb: mat_rock / mat_rock_snowcap materials — mat_rock,mat_rock_snowcap
+  PASS  ridge exists: ridge_far.glb
+  PASS  ridge_far.glb: tris budget — tris=1536
+  PASS  ridge_far.glb: bounds match contract — [-4.00,119.35] vs [-4,119.355]
+  PASS  ridge_far.glb: single Empty root node
+  PASS  ridge_far.glb: mat_rock / mat_rock_snowcap materials — mat_rock,mat_rock_snowcap
+
+[v14-terrain] ALL TERRAIN CHECKS PASSED
+[verify] PASS  tests/v14-terrain.ts  (0.5s)
+
+V14 I18N/UI: 434 PASS / 0 FAIL
+[verify] PASS  tests/v14-i18n.ts  (0.4s)
+
+[verify] 18/18 passed in 19.3s

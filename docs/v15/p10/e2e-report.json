@@ -1,0 +1,570 @@
+{
+  "when": "2026-12-24T09:34:50.941Z",
+  "url": "http://127.0.0.1:4173/",
+  "throttled": {
+    "navToDomContentLoadedMs": 758,
+    "titleAtMs": 14107,
+    "timeline": [
+      {
+        "ms": 763,
+        "exists": true,
+        "hidden": false,
+        "pct": "0%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 1
+      },
+      {
+        "ms": 1012,
+        "exists": true,
+        "hidden": false,
+        "pct": "1%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 2
+      },
+      {
+        "ms": 1417,
+        "exists": true,
+        "hidden": false,
+        "pct": "3%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 3
+      },
+      {
+        "ms": 1667,
+        "exists": true,
+        "hidden": false,
+        "pct": "5%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 4
+      },
+      {
+        "ms": 1916,
+        "exists": true,
+        "hidden": false,
+        "pct": "6%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 6
+      },
+      {
+        "ms": 2165,
+        "exists": true,
+        "hidden": false,
+        "pct": "8%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 7
+      },
+      {
+        "ms": 2414,
+        "exists": true,
+        "hidden": false,
+        "pct": "9%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 9
+      },
+      {
+        "ms": 2537,
+        "exists": true,
+        "hidden": false,
+        "pct": "10%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 10
+      },
+      {
+        "ms": 2785,
+        "exists": true,
+        "hidden": false,
+        "pct": "11%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 11
+      },
+      {
+        "ms": 2910,
+        "exists": true,
+        "hidden": false,
+        "pct": "12%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 12
+      },
+      {
+        "ms": 3033,
+        "exists": true,
+        "hidden": false,
+        "pct": "13%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 13
+      },
+      {
+        "ms": 3160,
+        "exists": true,
+        "hidden": false,
+        "pct": "14%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 14
+      },
+      {
+        "ms": 3286,
+        "exists": true,
+        "hidden": false,
+        "pct": "16%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 15
+      },
+      {
+        "ms": 3412,
+        "exists": true,
+        "hidden": false,
+        "pct": "17%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 16
+      },
+      {
+        "ms": 3534,
+        "exists": true,
+        "hidden": false,
+        "pct": "18%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 17
+      },
+      {
+        "ms": 3657,
+        "exists": true,
+        "hidden": false,
+        "pct": "19%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 19
+      },
+      {
+        "ms": 3782,
+        "exists": true,
+        "hidden": false,
+        "pct": "22%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 21
+      },
+      {
+        "ms": 3906,
+        "exists": true,
+        "hidden": false,
+        "pct": "23%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 22
+      },
+      {
+        "ms": 4032,
+        "exists": true,
+        "hidden": false,
+        "pct": "26%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 25
+      },
+      {
+        "ms": 4154,
+        "exists": true,
+        "hidden": false,
+        "pct": "27%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 26
+      },
+      {
+        "ms": 4277,
+        "exists": true,
+        "hidden": false,
+        "pct": "29%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 28
+      },
+      {
+        "ms": 4402,
+        "exists": true,
+        "hidden": false,
+        "pct": "30%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 29
+      },
+      {
+        "ms": 4729,
+        "exists": true,
+        "hidden": false,
+        "pct": "32%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 32
+      },
+      {
+        "ms": 4978,
+        "exists": true,
+        "hidden": false,
+        "pct": "34%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 33
+      },
+      {
+        "ms": 5103,
+        "exists": true,
+        "hidden": false,
+        "pct": "35%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 34
+      },
+      {
+        "ms": 5227,
+        "exists": true,
+        "hidden": false,
+        "pct": "36%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 35
+      },
+      {
+        "ms": 5354,
+        "exists": true,
+        "hidden": false,
+        "pct": "37%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 36
+      },
+      {
+        "ms": 5478,
+        "exists": true,
+        "hidden": false,
+        "pct": "38%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 37
+      },
+      {
+        "ms": 5729,
+        "exists": true,
+        "hidden": false,
+        "pct": "39%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 38
+      },
+      {
+        "ms": 5853,
+        "exists": true,
+        "hidden": false,
+        "pct": "40%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 39
+      },
+      {
+        "ms": 5979,
+        "exists": true,
+        "hidden": false,
+        "pct": "41%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 40
+      },
+      {
+        "ms": 6105,
+        "exists": true,
+        "hidden": false,
+        "pct": "42%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 41
+      },
+      {
+        "ms": 6229,
+        "exists": true,
+        "hidden": false,
+        "pct": "43%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 42
+      },
+      {
+        "ms": 6353,
+        "exists": true,
+        "hidden": false,
+        "pct": "45%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 44
+      },
+      {
+        "ms": 6478,
+        "exists": true,
+        "hidden": false,
+        "pct": "46%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 45
+      },
+      {
+        "ms": 6603,
+        "exists": true,
+        "hidden": false,
+        "pct": "47%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 46
+      },
+      {
+        "ms": 6725,
+        "exists": true,
+        "hidden": false,
+        "pct": "48%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 47
+      },
+      {
+        "ms": 6849,
+        "exists": true,
+        "hidden": false,
+        "pct": "49%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 48
+      },
+      {
+        "ms": 7100,
+        "exists": true,
+        "hidden": false,
+        "pct": "50%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 49
+      },
+      {
+        "ms": 7225,
+        "exists": true,
+        "hidden": false,
+        "pct": "51%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 50
+      },
+      {
+        "ms": 7350,
+        "exists": true,
+        "hidden": false,
+        "pct": "52%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 51
+      },
+      {
+        "ms": 7476,
+        "exists": true,
+        "hidden": false,
+        "pct": "53%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 52
+      },
+      {
+        "ms": 7601,
+        "exists": true,
+        "hidden": false,
+        "pct": "54%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 53
+      },
+      {
+        "ms": 7726,
+        "exists": true,
+        "hidden": false,
+        "pct": "55%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 54
+      },
+      {
+        "ms": 7850,
+        "exists": true,
+        "hidden": false,
+        "pct": "56%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 55
+      },
+      {
+        "ms": 7975,
+        "exists": true,
+        "hidden": false,
+        "pct": "57%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 56
+      },
+      {
+        "ms": 8099,
+        "exists": true,
+        "hidden": false,
+        "pct": "58%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 57
+      },
+      {
+        "ms": 8225,
+        "exists": true,
+        "hidden": false,
+        "pct": "59%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 58
+      },
+      {
+        "ms": 8348,
+        "exists": true,
+        "hidden": false,
+        "pct": "60%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 59
+      },
+      {
+        "ms": 8473,
+        "exists": true,
+        "hidden": false,
+        "pct": "64%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 62
+      },
+      {
+        "ms": 8597,
+        "exists": true,
+        "hidden": false,
+        "pct": "66%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 64
+      },
+      {
+        "ms": 8941,
+        "exists": true,
+        "hidden": false,
+        "pct": "68%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 68
+      },
+      {
+        "ms": 9063,
+        "exists": true,
+        "hidden": false,
+        "pct": "70%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 69
+      },
+      {
+        "ms": 9192,
+        "exists": true,
+        "hidden": false,
+        "pct": "72%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 71
+      },
+      {
+        "ms": 9318,
+        "exists": true,
+        "hidden": false,
+        "pct": "73%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 72
+      },
+      {
+        "ms": 9569,
+        "exists": true,
+        "hidden": false,
+        "pct": "74%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 74
+      },
+      {
+        "ms": 9693,
+        "exists": true,
+        "hidden": false,
+        "pct": "75%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 75
+      },
+      {
+        "ms": 9942,
+        "exists": true,
+        "hidden": false,
+        "pct": "77%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 76
+      },
+      {
+        "ms": 10067,
+        "exists": true,
+        "hidden": false,
+        "pct": "78%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 77
+      },
+      {
+        "ms": 10191,
+        "exists": true,
+        "hidden": false,
+        "pct": "79%",
+        "stage": "正在准备救援装备…",
+        "widthPct": 78
+      }
+    ],
+    "screenshots": 4,
+    "afterBoot": {
+      "exists": false,
+      "hidden": null,
+      "pct": null,
+      "stage": null,
+      "widthPct": null
+    },
+    "resources": {
+      "total": 78,
+      "webp": 15,
+      "png": 0,
+      "byExt": {
+        "woff2": 2,
+        "js": 4,
+        "css": 1,
+        "glb": 56,
+        "webp": 15
+      },
+      "transferMB": 11.73
+    },
+    "gameplay": {
+      "canvas": true,
+      "boot": false,
+      "textSample": [
+        "#1",
+        "0/1",
+        "336",
+        "护送受困人员",
+        "0/1",
+        "被困司机",
+        "28m",
+        "新来的，今天第一次出勤：沿大路一直开，看到挥手的人就停车。",
+        "0 km/h",
+        "P",
+        "◀",
+        "▶"
+      ]
+    }
+  },
+  "plain": {
+    "titleAtMs": 1812,
+    "nav": {
+      "domContentLoadedMs": 206,
+      "loadMs": 445
+    },
+    "debugHandle": "undefined"
+  },
+  "english": {
+    "hasEnglish": false,
+    "cjkSamples": [
+      "见习救援员",
+      "金币",
+      "雪地救援模拟器",
+      "立即出勤",
+      "第",
+      "关",
+      "首次出勤",
+      "任务地图",
+      "关卡选择",
+      "车辆车库",
+      "救援装备",
+      "升级改装"
+    ],
+    "textSample": [
+      "LV.1 · 见习救援员",
+      "220 金币",
+      "0/60",
+      "雪地救援模拟器",
+      "SNOW RESCUE SIMULATOR",
+      "立即出勤 · 第 1 关「首次出勤」",
+      "任务地图",
+      "关卡选择",
+      "车辆车库",
+      "救援装备",
+      "升级改装"
+    ]
+  },
+  "errors": [],
+  "failed": [],
+  "badRequests": []
+}

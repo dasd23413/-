@@ -4,6 +4,9 @@
  * 覆盖：14 套地形骨架 / 20 关布局 / 路程区间 / 目标点落在路线上 / L1 起步直道 / 事件区 / 地标道具 / 限时重算 / 指定车辆关
  */
 import { LEVELS, getLevelById } from '../src/game/levels';
+import { setLocale } from '../src/i18n';
+// This suite asserts the Chinese readiness-warning copy; default locale is EN since v15 P12.
+setLocale('zh');
 import { computeLoadoutStats, evaluateReadiness } from '../src/game/progression';
 import { VEHICLE_MAP, EQUIPMENT_LIST } from '../src/game/vehicles';
 import { SaveDataV2, VehicleId } from '../src/game/types';

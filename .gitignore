@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# v15 P11 — large evidence / generated binaries stay on disk, not in git history
+docs/screenshots/
+docs/videos/
+docs/v14/
+docs/v11-p0-baseline/
+.taptap/
+*.blend1

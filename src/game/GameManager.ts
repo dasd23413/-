@@ -706,7 +706,7 @@ export class GameManager {
         if (this.director) {
           this.director.update({ elapsedSec: snap.elapsedSec, distToTargetM: snap.distanceToTargetM, weather: this.currentWeather });
           const line = this.director.next();
-          if (line && this.subtitlesMode !== 'off' && !this.sim.statusBanner) this.sim.showBanner(`📻 ${line.text}`, 4.4);
+          if (line && this.subtitlesMode !== 'off' && !this.sim.statusBanner) this.sim.showBanner(line.text, 4.4);
         }
 
         // Sync vehicle rig position & rotation
@@ -898,8 +898,9 @@ export class GameManager {
           this.camera.lookAt(this.camLookCurrent);
         }
 
+        // v15 P11 — HUD snapshot throttle 65 ms (≈15 Hz) → 100 ms (10 Hz): 33% fewer React commits, still smooth bars
         this.hudEmitAccum += dt;
-        if (this.hudEmitAccum >= 0.065) {
+        if (this.hudEmitAccum >= 0.1) {
           this.hudEmitAccum = 0;
           this.onHudUpdate?.(snap);
         }

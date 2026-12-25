@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { registerBootTask, finishBootTask, setBootTaskProgress } from './BootProgress';
 
 export const ENV_ASSET_NAMES = [
   'env_tree_spruce_a', 'env_tree_spruce_b', 'env_tree_spruce_c', 'env_tree_dead', 'env_bush_snow',
@@ -23,22 +24,36 @@ export interface EnvPart {
 
 const parts = new Map<string, EnvPart[]>();
 let loaded = false;
+/** 单个环境 GLB 的近似体积（MB），用于启动进度条权重 */
+const ENV_WEIGHT_MB = 0.05;
 
 export async function preloadEnvAssets(): Promise<void> {
   if (loaded) return;
   const loader = new GLTFLoader();
-  const base = `${(import.meta as any).env?.BASE_URL || '/'}models/env/`;
+  // `?.` 兼容无 Vite 运行时（tsx 无头测试里 import.meta.env 为 undefined）
+  const base = `${import.meta.env?.BASE_URL || '/'}models/env/`;
+  // 先同步注册全部任务，保证进度条分母从第一帧起就完整
+  for (const name of ENV_ASSET_NAMES) registerBootTask(`env:${name}`, ENV_WEIGHT_MB);
   const results = await Promise.allSettled(ENV_ASSET_NAMES.map(async (name) => {
-    const gltf: any = await loader.loadAsync(`${base}${name}.glb`);
-    const list: EnvPart[] = [];
-    gltf.scene.traverse((o: any) => {
-      if (!o.isMesh || !o.geometry) return;
-      // 多 primitive 的 Mesh 在 GLTFLoader 中会拆成多个 Mesh（材质名各自保留）
-      const matName = (Array.isArray(o.material) ? o.material[0]?.name : o.material?.name) || '';
-      list.push({ geometry: o.geometry as THREE.BufferGeometry, materialName: matName, nodeName: o.name || '' });
-    });
-    if (list.length === 0) throw new Error(`no mesh in ${name}.glb`);
-    parts.set(name, list);
+    const taskId = `env:${name}`;
+    try {
+      const gltf = await loader.loadAsync(`${base}${name}.glb`, (ev: ProgressEvent<EventTarget>) => {
+        if (ev.lengthComputable && ev.total > 0) setBootTaskProgress(taskId, (ev.loaded / ev.total) * 0.9);
+      });
+      const list: EnvPart[] = [];
+      gltf.scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const mesh = o;
+        // 多 primitive 的 Mesh 在 GLTFLoader 中会拆成多个 Mesh（材质名各自保留）
+        const mat = mesh.material;
+        const matName = (Array.isArray(mat) ? mat[0]?.name : mat?.name) || '';
+        list.push({ geometry: mesh.geometry as THREE.BufferGeometry, materialName: matName, nodeName: mesh.name || '' });
+      });
+      if (list.length === 0) throw new Error(`no mesh in ${name}.glb`);
+      parts.set(name, list);
+    } finally {
+      finishBootTask(taskId);
+    }
   }));
   const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
   if (failed.length) console.error('[env] preload failures:', failed.map((f) => f.reason?.message).join('; '));

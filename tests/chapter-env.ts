@@ -228,7 +228,8 @@ console.log('\n[6] PlayingHUD — icon + progress bar contract');
   check('surface is icon-coded (no text label rendered in the vitals strip)', src.includes('SURFACE_ICON[(hud?.surface') && !src.includes('const surfaceText ='));
   check('timer is a bar + number (not a bare seconds pill)', src.includes('hud.timeRemainingSec / Math.max(1, level.timeLimitSec'));
   check('joystick uses icon hints instead of 油门/倒车 text', !src.includes('▲ 油门') && !src.includes('▼ 倒车') && src.includes('<ChevronUp') && src.includes('<ChevronDown'));
-  check('health is shown as a bar (no raw % text)', src.includes('title={`车损') && !src.includes('{hud?.healthPct ?? 100}%</span>'));
+  // v15 P10：HUD 文案接入 i18n 后，车损 tooltip 通过 t('hud.damageTitle') 生成（不再写死中文）
+  check('health is shown as a bar (no raw % text)', src.includes("t('hud.damageTitle'") && !src.includes('{hud?.healthPct ?? 100}%</span>'));
 }
 
 console.log(failures === 0 ? '\nALL CHAPTER-ENV CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);

@@ -14,7 +14,7 @@ interface MissionMapScreenProps {
 
 /** Skeleton B — full-bleed chapter image bands (no cards, no boxes). */
 export const MissionMapScreen: React.FC<MissionMapScreenProps> = ({ save, onSelectChapter, onBack }) => {
-  useLocale();
+  const loc = useLocale();
   const stats = (levelIds: number[]) => {
     let stars = 0;
     let cleared = 0;
@@ -54,10 +54,10 @@ export const MissionMapScreen: React.FC<MissionMapScreenProps> = ({ save, onSele
               {!st.unlocked && <div className="absolute inset-0" style={{ background: 'rgba(5,10,18,.62)' }} />}
               <div className="absolute left-4 right-4 bottom-3 flex items-end justify-between">
                 <div>
-                  <Kicker color={ch.themeColor}>{t('ui.chapter', { n: ch.id })} · {ch.enName}</Kicker>
-                  <div className="text-[24px] leading-tight font-black tracking-wide" style={{ color: UI.text }}>{ch.name}</div>
+                  <Kicker color={ch.themeColor}>{t('ui.chapter', { n: ch.id })} · {loc === 'en' ? ch.enName : ch.name}</Kicker>
+                  <div className="text-[24px] leading-tight font-black tracking-wide" style={{ color: UI.text }}>{loc === 'en' ? ch.enName : ch.name}</div>
                   <div className="text-[11px] mt-0.5" style={{ color: UI.dim }}>
-                    {t('ui.cleared', { a: st.cleared, b: st.total })} · {ch.description}
+                    {t('ui.cleared', { a: st.cleared, b: st.total })} · {loc === 'en' ? ch.enDescription : ch.description}
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0 pb-1">
@@ -79,7 +79,7 @@ export const MissionMapScreen: React.FC<MissionMapScreenProps> = ({ save, onSele
       <div className="px-4 py-3 flex items-center justify-between text-[11px] shrink-0 sr-safe-bot" style={{ borderTop: '1px solid rgba(255,255,255,.12)', color: UI.dim }}>
         <span>{t('map.hint')}</span>
         <span style={{ color: UI.dim }}>
-          {save.settings?.unlockAllLevels !== false ? t('ui.allUnlocked') : t('ui.unlockedTo', { n: getEffectiveUnlockedLevel(save) })}
+          {save.settings?.unlockAllLevels === true ? t('ui.allUnlocked') : t('ui.unlockedTo', { n: getEffectiveUnlockedLevel(save) })}
         </span>
       </div>
     </div>

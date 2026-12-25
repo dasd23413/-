@@ -50,7 +50,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-[13px] font-bold">{icon}{label}</span>
         <button onClick={onMute} className="min-h-[36px] px-1 text-[12px] font-bold sr-num active:opacity-60" style={{ color: muted ? UI.red : UI.dim }}>
-          {muted ? '已静音' : `${Math.round(vol * 100)}%`}
+          {muted ? t('settings.muted', undefined, loc) : `${Math.round(vol * 100)}%`}
         </button>
       </div>
       <input
@@ -82,7 +82,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
             <Seg
               value={settings.language}
               onPick={(v) => patch({ language: v as GameSettings['language'] })}
-              options={[{ v: 'zh', label: '中文' }, { v: 'en', label: 'English' }]}
+              options={[{ v: 'en', label: 'English' }, { v: 'zh', label: '中文' }]} /* i18n-exempt: language names shown in their own language */
             />
           </div>
           <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
@@ -102,7 +102,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
             <Seg
               value={settings.skipBriefing ? 'on' : 'off'}
               onPick={(v) => patch({ skipBriefing: v === 'on' })}
-              options={[{ v: 'off', label: '关闭' }, { v: 'on', label: '开启' }]}
+              options={[{ v: 'off', label: t('settings.off', undefined, loc) }, { v: 'on', label: t('settings.on', undefined, loc) }]}
             />
           </div>
 
@@ -110,7 +110,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
           <Kicker className="pt-5">AUDIO</Kicker>
           <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
             <SliderRow
-              label="游戏音效（引擎 / 铲雪 / 绞盘 / 碰撞）"
+              label={t('settings.sfxLong', undefined, loc)}
               icon={settings.sfxMuted ? <VolumeX className="w-4 h-4" style={{ color: UI.red }} /> : <Volume2 className="w-4 h-4" style={{ color: UI.dim }} />}
               vol={settings.sfxVolume}
               muted={settings.sfxMuted}
@@ -119,7 +119,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
             />
             <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
             <SliderRow
-              label="背景音乐（冬季旋律）"
+              label={t('settings.musicLong', undefined, loc)}
               icon={<Music className="w-4 h-4" style={{ color: UI.dim }} />}
               vol={settings.musicVolume}
               muted={settings.musicMuted}
@@ -128,7 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
             />
             <div style={{ height: 1, background: 'rgba(255,255,255,.12)' }} />
             <SliderRow
-              label="风雪环境声"
+              label={t('settings.ambientLong', undefined, loc)}
               icon={<Wind className="w-4 h-4" style={{ color: UI.dim }} />}
               vol={settings.ambientVolume}
               muted={settings.ambientMuted}
@@ -138,28 +138,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
           </div>
 
           {/* Graphics */}
-          <Kicker className="pt-5">DISPLAY · 画质与性能</Kicker>
+          <Kicker className="pt-5">DISPLAY · {t('settings.display', undefined, loc)}</Kicker>
           <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
             <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-              <span className="text-[13px] font-bold">画质（手机端推荐）</span>
+              <span className="text-[13px] font-bold">{t('settings.qualityLong', undefined, loc)}</span>
               <Seg
                 value={settings.graphicsQuality}
                 onPick={(v) => patch({ graphicsQuality: v as GraphicsQuality })}
-                options={[{ v: 'high', label: '高画质' }, { v: 'medium', label: '均衡' }, { v: 'battery', label: '省电流畅' }]}
+                options={[
+                  { v: 'high', label: t('settings.qHigh', undefined, loc) },
+                  { v: 'medium', label: t('settings.qMedium', undefined, loc) },
+                  { v: 'battery', label: t('settings.qBattery', undefined, loc) },
+                ]}
               />
             </div>
             <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-              <span className="text-[13px] font-bold">显示小地图雷达</span>
-              <Seg value={settings.showMinimap ? 'on' : 'off'} onPick={(v) => patch({ showMinimap: v === 'on' })} options={[{ v: 'on', label: '开启' }, { v: 'off', label: '关闭' }]} />
+              <span className="text-[13px] font-bold">{t('settings.minimap', undefined, loc)}</span>
+              <Seg value={settings.showMinimap ? 'on' : 'off'} onPick={(v) => patch({ showMinimap: v === 'on' })} options={[{ v: 'on', label: t('settings.on', undefined, loc) }, { v: 'off', label: t('settings.off', undefined, loc) }]} />
             </div>
             <div className="flex items-center justify-between min-h-[52px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-              <span className="text-[13px] font-bold">加大手机触控按钮</span>
-              <Seg value={settings.largeControls ? 'on' : 'off'} onPick={(v) => patch({ largeControls: v === 'on' })} options={[{ v: 'on', label: '开启' }, { v: 'off', label: '标准' }]} />
+              <span className="text-[13px] font-bold">{t('settings.largeControlsLong', undefined, loc)}</span>
+              <Seg value={settings.largeControls ? 'on' : 'off'} onPick={(v) => patch({ largeControls: v === 'on' })} options={[{ v: 'on', label: t('settings.on', undefined, loc) }, { v: 'off', label: t('settings.standard', undefined, loc) }]} />
             </div>
           </div>
 
-          {/* Test */}
-          <Kicker className="pt-5" color={UI.amber}>TEST</Kicker>
+          {/* Test (dev-only: stripped from production builds) */}
+          {/* i18n-exempt:start — dev-only TEST panel, stripped from production builds */}
+          {import.meta.env.DEV && (<><Kicker className="pt-5" color={UI.amber}>TEST</Kicker>
           <div style={{ borderTop: '1px solid rgba(255,255,255,.12)' }}>
             <div className="flex items-center justify-between min-h-[56px]" style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
               <div>
@@ -177,20 +182,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, coins, o
                 +10,000 金币
               </button>
             </div>
-          </div>
+          </div></>)}
+          {/* i18n-exempt:end */}
 
           {/* Reset */}
           <div className="pt-5">
             {!confirmReset ? (
               <button onClick={() => setConfirmReset(true)} className="w-full min-h-[48px] flex items-center justify-center gap-2 text-[13px] font-bold active:opacity-60" style={{ color: UI.red }}>
-                <Trash2 className="w-4 h-4" /> 重置全部存档进度
+                <Trash2 className="w-4 h-4" /> {t('settings.resetAll', undefined, loc)}
               </button>
             ) : (
               <div>
-                <div className="text-[13px] font-bold text-center" style={{ color: '#ffb1b3' }}>确定清空所有关卡星级、车辆升级与金币吗？</div>
+                <div className="text-[13px] font-bold text-center" style={{ color: '#ffb1b3' }}>{t('settings.resetConfirm', undefined, loc)}</div>
                 <div className="mt-3 grid grid-cols-2 gap-3">
-                  <button onClick={() => setConfirmReset(false)} className="min-h-[46px] text-[13px] font-bold" style={{ border: '1px solid rgba(255,255,255,.2)' }}>取消</button>
-                  <button onClick={() => { onResetSave(); setConfirmReset(false); }} className="min-h-[46px] text-[13px] font-extrabold text-white" style={{ background: UI.red }}>确认清空</button>
+                  <button onClick={() => setConfirmReset(false)} className="min-h-[46px] text-[13px] font-bold" style={{ border: '1px solid rgba(255,255,255,.2)' }}>{t('settings.cancel', undefined, loc)}</button>
+                  <button onClick={() => { onResetSave(); setConfirmReset(false); }} className="min-h-[46px] text-[13px] font-extrabold text-white" style={{ background: UI.red }}>{t('settings.confirmClear', undefined, loc)}</button>
                 </div>
               </div>
             )}

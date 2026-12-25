@@ -1,6 +1,5 @@
 {
-  "name": "Alpine Plow: Cozy Snow Drift",
-  "description": "A 3D isometric snow-plowing game in a cozy mountain town with keyboard driving, drift combos, shop upgrades, and playful sound effects.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Snow Rescue Simulator",
+  "description": "3D isometric snow rescue game: mobile-portrait-first browser game with snow clearing, winch recovery, 20 stages across 5 chapters, multiple rigs and upgrade systems. Default language: English (中文可切换).",
+  "requestFramePermissions": []
 }

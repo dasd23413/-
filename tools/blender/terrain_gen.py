@@ -4,7 +4,8 @@
 
 产出：
   public/models/terrain/<skeleton>.glb          14 套骨架 · 近景可行驶高度场（96×96 网格，18,432 tris）
-  public/models/terrain/<skeleton>_height.png   512×512 16-bit 灰度高度图（0..H_MAX 线性映射）
+  tools/blender/heightmaps/<skeleton>_height.png  512×512 16-bit 灰度高度图（0..H_MAX 线性映射，离线参考用，不进 H5 包）
+  （v15 P10：高度图原先输出在 public/models/terrain/ 下随包下发 4.5MB，现移出 public 到 tools/blender/heightmaps/）
   public/models/terrain/ridge_mid.glb           中景山脊环（半径 106–174，144×12 网格，脊线/沟槽/雪线）
   public/models/terrain/ridge_far.glb           远景山脊剪影环（半径 176–305，96×8 网格）
   docs/v14/terrain-blender-meta.json            每个 GLB 的 minY/maxY/tris（供 TS 侧生成契约）
@@ -26,8 +27,10 @@ import lib_modeling as L  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_DIR = os.path.join(ROOT, 'public', 'models', 'terrain')
+HEIGHTMAP_DIR = os.path.join(HERE, 'heightmaps')  # v15 P10：高度图仅离线参考，不随 H5 包下发
 META_PATH = os.path.join(ROOT, 'docs', 'v14', 'terrain-blender-meta.json')
 os.makedirs(OUT_DIR, exist_ok=True)
+os.makedirs(HEIGHTMAP_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(META_PATH), exist_ok=True)
 
 WORLD_SIZE = 180.0
@@ -170,7 +173,7 @@ def write_heightmap(skel):
             v = int(max(0.0, min(1.0, (h - H_MIN) / (H_MAX - H_MIN))) * 65535.0 + 0.5)
             row.append(v)
         rows.append(row)
-    write_png16_gray(os.path.join(OUT_DIR, sid + '_height.png'), res, res, rows)
+    write_png16_gray(os.path.join(HEIGHTMAP_DIR, sid + '_height.png'), res, res, rows)
 
 
 # --------------------------------------------------------------------------- ridge ring builder

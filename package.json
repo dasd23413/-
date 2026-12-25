@@ -1,14 +1,15 @@
 {
-  "name": "react-example",
+  "name": "snow-rescue-simulator",
   "private": true,
-  "version": "0.0.0",
+  "version": "15.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "clean": "node -e \"const fs=require('fs');for(const p of ['dist','server.js'])fs.rmSync(p,{recursive:true,force:true})\"",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "verify": "node tools/verify.mjs",
     "test": "tsx tests/smoke.ts",
     "test:anim": "tsx tests/anim-state.ts",
     "test:map": "tsx tests/map-check.ts",
@@ -19,17 +20,21 @@
     "test:drive": "tsx tests/drive-metrics.ts --assert --out=docs/drive-physics-after.json",
     "test:v11-p1": "tsx tests/v11-p1-flows.ts",
     "test:v11-p2": "tsx tests/v11-p2-narrative.ts",
-    "test:v11-p3": "tsx tests/v11-p3-layout.ts"
+    "test:v11-p3": "tsx tests/v11-p3-layout.ts",
+    "test:v11-p5": "tsx tests/v11-p5-feel.ts",
+    "test:l14": "tsx tests/l14-physics.ts",
+    "test:v14-routes": "tsx tests/v14-routes.ts",
+    "test:v14-assets": "tsx tests/v14-assets.ts",
+    "test:v14-terrain": "tsx tests/v14-terrain.ts",
+    "test:v14-i18n": "tsx tests/v14-i18n.ts",
+    "test:p11-eng": "tsx tests/v15-p11-engineering.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/canvas-confetti": "^1.9.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
     "canvas-confetti": "^1.9.4",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
@@ -37,14 +42,20 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/eslint-parser": "^8.1.8",
+    "@babel/preset-react": "^8.1.5",
+    "@babel/preset-typescript": "^8.1.8",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

@@ -33,6 +33,24 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // v15 P10 — 把 three 与 react 生态拆成独立 chunk：业务代码改动不会让用户重新下载 1MB 的 three
+          manualChunks(id: string) {
+            if (id.includes('node_modules/three')) return 'three';
+            if (
+              id.includes('node_modules/react') ||
+              id.includes('node_modules/scheduler') ||
+              id.includes('node_modules/lucide-react')
+            ) {
+              return 'react-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {

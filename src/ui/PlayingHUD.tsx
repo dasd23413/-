@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import {
   Pause, RotateCcw, HeartPulse, CheckCircle2, Circle, Anchor, Scissors, Users, Package, Snowflake,
   XCircle, Compass, DoorOpen, Footprints, Wrench, Stethoscope, Link2, Lightbulb, Timer, Mountain,
@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { EquipmentId, HudSnapshot, LevelDefinition, ObjectiveKind, SurfaceType } from '../game/types';
 import { TouchInputState } from '../game/GameManager';
+import { t } from '../i18n';
+import type { I18nKey } from '../i18n';
 
 const EQUIP_ICONS: Record<EquipmentId, React.ReactNode> = {
   heavy_winch: <AnchorIcon className="w-3 h-3" />,
@@ -28,12 +30,12 @@ const OBJECTIVE_ICONS: Record<ObjectiveKind, React.ReactNode> = {
 };
 
 /** v9 P5: surface is shown as an icon chip (color-coded) instead of a text label */
-const SURFACE_ICON: Record<SurfaceType, { icon: React.ReactNode; cls: string; name: string }> = {
-  snow: { icon: <Snowflake className="w-3.5 h-3.5" />, cls: 'text-sky-200', name: '雪地' },
-  deep_snow: { icon: <Mountain className="w-3.5 h-3.5" />, cls: 'text-indigo-200', name: '深雪' },
-  ice: { icon: <Snowflake className="w-3.5 h-3.5" />, cls: 'text-cyan-200', name: '冰面' },
-  asphalt: { icon: <Route className="w-3.5 h-3.5" />, cls: 'text-amber-200', name: '清理路面' },
-  offroad: { icon: <Mountain className="w-3.5 h-3.5" />, cls: 'text-slate-200', name: '越野' },
+const SURFACE_ICON: Record<SurfaceType, { icon: React.ReactNode; cls: string; nameKey: I18nKey }> = {
+  snow: { icon: <Snowflake className="w-3.5 h-3.5" />, cls: 'text-sky-200', nameKey: 'surface.snow' },
+  deep_snow: { icon: <Mountain className="w-3.5 h-3.5" />, cls: 'text-indigo-200', nameKey: 'surface.deep_snow' },
+  ice: { icon: <Snowflake className="w-3.5 h-3.5" />, cls: 'text-cyan-200', nameKey: 'surface.ice' },
+  asphalt: { icon: <Route className="w-3.5 h-3.5" />, cls: 'text-amber-200', nameKey: 'surface.asphalt' },
+  offroad: { icon: <Mountain className="w-3.5 h-3.5" />, cls: 'text-slate-200', nameKey: 'surface.offroad' },
 };
 
 /** Short haptic tick on mobile; silently ignored on desktop */
@@ -51,14 +53,16 @@ const ORANGE = '#FF7A1A';
 const RED = '#E5484D';
 const GREEN = '#3DD68C';
 const AMBER = '#F5B544';
-const TEXT = '#EAF2FA';
-const DIM = 'rgba(234,242,250,.62)';
-const HAIR = '1px solid rgba(255,255,255,.16)';
-const SHADOW = '0 1px 8px rgba(3,8,15,.85)';
+const TEXT = '#F4F8FD';
+const DIM = 'rgba(244,248,253,.86)';
+const HAIR = '1px solid rgba(255,255,255,.28)';
+const SHADOW = '0 1px 2px rgba(3,8,15,.95), 0 1px 8px rgba(3,8,15,.8)';
 // v13 UI-consistency tokens: one scrim + one stroke weight for every floating HUD surface,
 // one type scale (Outfit for numerals, Jakarta for labels, 2.2px lucide strokes everywhere).
-const PANEL = 'rgba(8,14,24,.58)';
-const STROKE = '1px solid rgba(255,255,255,.26)';
+// v15 P9: panels are near-opaque dark navy so labels stay readable over bright snow / white fog.
+const PANEL = 'rgba(7,12,21,.9)';
+const PANEL_SOFT = 'rgba(7,12,21,.82)';
+const STROKE = '1px solid rgba(255,255,255,.38)';
 const NUM_FONT = "'Outfit', system-ui, sans-serif";
 const LABEL_FONT = "'Plus Jakarta Sans', system-ui, sans-serif";
 
@@ -77,10 +81,11 @@ interface PlayingHUDProps {
 }
 
 /** Skeleton E — corner HUD overlays: no cards, no capsules; bars & text float over the frame. */
-export const PlayingHUD: React.FC<PlayingHUDProps> = ({
+/** v15 P11 — React.memo: the HUD only re-renders when its own props (hud snapshot at 10 Hz, coins, settings) change. */
+export const PlayingHUD: React.FC<PlayingHUDProps> = memo(function PlayingHUDInner({
   level, hud, showMinimap, largeControls, floatingCoins, onTouchChange,
   onActionTap, onExitVehicle, onDetachWinch, onResetVehicle, onPause,
-}) => {
+}: PlayingHUDProps) {
   const joyBaseRef = useRef<HTMLDivElement>(null);
   const joyPointerId = useRef<number | null>(null);
   const joyAnchor = useRef({ x: 0, y: 0 });
@@ -194,11 +199,14 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
       {/* === TOP: objectives (left) + utility/radar (right) — text floats on frame === */}
       <div className="flex items-start justify-between gap-2 w-full">
         <div className="w-[188px] sm:w-[228px]">
-          <div className="flex items-center gap-2 mb-1.5">
+          <div
+            className="flex items-center gap-2 mb-1.5 px-1.5 py-1"
+            style={{ background: PANEL, border: STROKE, boxShadow: '0 2px 10px rgba(3,8,15,.45)' }}
+          >
             <span className="text-[11px] font-black sr-num shrink-0 tracking-wide" style={{ color: ORANGE, fontFamily: NUM_FONT }}>#{level.id}</span>
             {(hud?.stepsTotal ?? 0) > 0 && (
               <span
-                title={`救援进度 ${hud!.stepsDone}/${hud!.stepsTotal}`}
+                title={t('hud.stepsTitle', { a: hud!.stepsDone, b: hud!.stepsTotal })}
                 className="text-[10px] font-black sr-num px-1 shrink-0"
                 style={{ color: hud!.stepsDone >= hud!.stepsTotal ? GREEN : TEXT, border: HAIR, fontFamily: NUM_FONT }}
               >
@@ -207,7 +215,7 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
             )}
             {(hud?.flowChain ?? 0) >= 2 && (
               <span
-                title={`连续救援 ×${hud!.flowChain}（节奏窗口剩余 ${Math.round(hud!.flowChainPct * 45)}s）`}
+                title={t('hud.chainTitle', { n: hud!.flowChain, s: Math.round(hud!.flowChainPct * 45) })}
                 className="relative overflow-hidden flex items-center gap-0.5 px-1 text-[10px] font-black shrink-0"
                 style={{ background: AMBER, color: '#0B1420', textShadow: 'none', fontFamily: NUM_FONT }}
               >
@@ -222,7 +230,7 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                 style={{ color: hud.timeRemainingSec < 30 ? '#ff9a9d' : DIM, fontFamily: NUM_FONT }}
               >
                 <Timer className="w-3.5 h-3.5 shrink-0" />
-                <span className="relative flex-1 h-[3px] overflow-hidden" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <span className="relative flex-1 h-[3px] overflow-hidden" style={{ background: 'rgba(255,255,255,.36)' }}>
                   <span
                     className="absolute inset-y-0 left-0"
                     style={{
@@ -244,12 +252,12 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                   <span className="shrink-0" style={{ color: obj.done ? GREEN : AMBER, textShadow: SHADOW }} aria-label={obj.label}>
                     {obj.done ? <CheckCircle2 className="w-4 h-4" /> : OBJECTIVE_ICONS[obj.kind] ?? <Circle className="w-4 h-4" />}
                   </span>
-                  <div className="relative flex-1 h-[18px] overflow-hidden" style={{ background: 'rgba(8,14,24,.5)', borderBottom: HAIR }}>
+                  <div className="relative flex-1 h-[20px] overflow-hidden" style={{ background: PANEL_SOFT, border: STROKE }}>
                     <div
-                      className={`absolute inset-y-0 left-0 transition-[width] duration-200 ${obj.done ? 'bg-emerald-400/55' : 'bg-white/30'}`}
+                      className={`absolute inset-y-0 left-0 transition-[width] duration-200 ${obj.done ? 'bg-emerald-400/60' : 'bg-white/34'}`}
                       style={{ width: `${pct}%` }}
                     />
-                    <span className="absolute inset-0 flex items-center justify-between px-1 text-[10px] font-bold leading-none tracking-[0.02em]">
+                    <span className="absolute inset-0 flex items-center justify-between px-1.5 text-[11px] font-extrabold leading-none tracking-[0.02em]" style={{ textShadow: SHADOW }}>
                       <span className="truncate pr-1">{obj.label}</span>
                       <span className="sr-num font-black shrink-0" style={{ fontFamily: NUM_FONT }}>{obj.current}/{obj.target}</span>
                     </span>
@@ -260,10 +268,10 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
           </div>
 
           {hud?.distanceToTargetM !== null && hud?.distanceToTargetM !== undefined && (
-            <div className="mt-1.5 flex items-center justify-between text-[10px] font-bold tracking-[0.02em]" style={{ color: AMBER }}>
-              <span className="flex items-center gap-1 truncate" title={hud.activeTargetLabel || ''}>
+            <div className="mt-1.5 flex items-center justify-between gap-1 px-1.5 py-1 text-[11px] font-bold tracking-[0.02em]" style={{ color: AMBER, background: PANEL, border: STROKE }}>
+              <span className="flex items-center gap-1 truncate min-w-0" title={hud.activeTargetLabel || ''}>
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate opacity-90">{hud.activeTargetLabel}</span>
+                <span className="truncate">{hud.activeTargetLabel}</span>
               </span>
               <span className="sr-num shrink-0 font-black" style={{ fontFamily: NUM_FONT }}>{hud.distanceToTargetM}m</span>
             </div>
@@ -272,10 +280,10 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
 
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <div className="flex items-center gap-1">
-            <button onClick={onResetVehicle} className="w-10 h-10 flex items-center justify-center active:opacity-60" title="复位车辆 (R)">
+            <button onClick={onResetVehicle} className="w-10 h-10 flex items-center justify-center active:opacity-60" style={{ background: PANEL, border: STROKE }} title={t('hud.resetTitle')}>
               <RotateCcw className="w-4 h-4" />
             </button>
-            <button onClick={onPause} className="w-10 h-10 flex items-center justify-center active:opacity-60" title="暂停 (Esc)">
+            <button onClick={onPause} className="w-10 h-10 flex items-center justify-center active:opacity-60" style={{ background: PANEL, border: STROKE }} title={t('hud.pauseTitle')}>
               <Pause className="w-5 h-5" />
             </button>
           </div>
@@ -314,19 +322,19 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="px-3 py-1 text-[13px] font-black text-center tracking-[0.02em]"
-            style={{ color: AMBER, background: PANEL, borderLeft: `3px solid ${ORANGE}`, fontFamily: LABEL_FONT }}
+            className="px-3 py-1.5 text-[14px] font-black text-center tracking-[0.02em]"
+            style={{ color: AMBER, background: PANEL, border: STROKE, borderLeft: `4px solid ${ORANGE}`, fontFamily: LABEL_FONT, boxShadow: '0 2px 12px rgba(3,8,15,.5)' }}
           >
             {hud.statusBanner}
           </div>
         )}
         {floatingCoins !== null && (
-          <div className="px-2 text-[13px] font-black sr-num" style={{ color: AMBER, fontFamily: NUM_FONT }}>+{floatingCoins} 金币</div>
+          <div className="px-2 text-[13px] font-black sr-num" style={{ color: AMBER, fontFamily: NUM_FONT }}>{t('hud.coinsFloat', { n: floatingCoins })}</div>
         )}
         {hud?.winchConnected && (
-          <div className="flex items-center gap-2 text-[11px] font-bold" title={`缆长 ${hud.winchLength}m`}>
+          <div className="flex items-center gap-2 text-[11px] font-bold" title={t('hud.winchTitle', { n: hud.winchLength })}>
             <Anchor className="w-4 h-4" style={{ color: TEXT }} />
-            <div className="w-24 h-[4px] relative overflow-hidden" style={{ background: 'rgba(255,255,255,.22)' }}>
+            <div className="w-24 h-[4px] relative overflow-hidden" style={{ background: 'rgba(255,255,255,.36)' }}>
               <div
                 className="h-full"
                 style={{
@@ -343,10 +351,10 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
       {/* === BOTTOM: vitals strip + controls === */}
       <div className="w-full flex flex-col gap-2">
         {/* Vitals — bare inline data over the frame */}
-        <div className="mx-auto flex items-center gap-2.5 px-1 py-1 text-[11px] font-bold max-w-[96vw]">
+        <div className="self-center flex items-center gap-2.5 px-3 py-1.5 text-[12px] font-bold max-w-[96vw]" style={{ background: PANEL, border: STROKE, boxShadow: '0 2px 10px rgba(3,8,15,.45)' }}>
           {onFoot && (
             <span className="flex items-center gap-1 px-1 text-[10px] font-black shrink-0" style={{ background: AMBER, color: '#0B1420', textShadow: 'none' }}>
-              <Footprints className="w-3 h-3" /> 步行
+              <Footprints className="w-3 h-3" /> {t('hud.onFoot')}
             </span>
           )}
           <span className="sr-num shrink-0" style={{ fontSize: 15, fontFamily: NUM_FONT, fontWeight: 800, letterSpacing: '0.01em' }}>
@@ -355,8 +363,9 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
           <span className="sr-num text-[11px] font-black shrink-0 px-1" style={{ border: STROKE, color: AMBER, fontFamily: NUM_FONT }}>{hud?.gear ?? 'P'}</span>
           {(() => {
             const si = SURFACE_ICON[(hud?.surface ?? 'snow') as SurfaceType] ?? SURFACE_ICON.snow;
+            const siName = t(si.nameKey);
             return (
-              <span title={si.name} aria-label={si.name} className={`flex items-center justify-center shrink-0 ${si.cls}`}>
+              <span title={siName} aria-label={siName} className={`flex items-center justify-center shrink-0 ${si.cls}`}>
                 {si.icon}
               </span>
             );
@@ -364,10 +373,10 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
           <span
             className="flex items-center gap-1 sr-num shrink-0"
             style={{ color: (hud?.healthPct ?? 100) < 35 ? '#ff9a9d' : GREEN }}
-            title={`车损 ${hud?.healthPct ?? 100}%`}
+            title={t('hud.damageTitle', { n: hud?.healthPct ?? 100 })}
           >
             <HeartPulse className="w-3.5 h-3.5 shrink-0" />
-            <span className="w-9 h-[3px] overflow-hidden" style={{ background: 'rgba(255,255,255,.22)' }}>
+            <span className="w-9 h-[3px] overflow-hidden" style={{ background: 'rgba(255,255,255,.36)' }}>
               <span
                 className="block h-full"
                 style={{
@@ -378,7 +387,7 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
             </span>
           </span>
           {(hud?.repairsLeft ?? 0) > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] font-black sr-num shrink-0" style={{ color: DIM, fontFamily: NUM_FONT }} title="剩余维修次数">
+            <span className="flex items-center gap-0.5 text-[10px] font-black sr-num shrink-0" style={{ color: DIM, fontFamily: NUM_FONT }} title={t('hud.repairsTitle')}>
               <Wrench className="w-3 h-3" />×{hud?.repairsLeft}
             </span>
           )}
@@ -401,20 +410,20 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
               onPointerUp={handleJoyEnd}
               onPointerCancel={handleJoyEnd}
               className={`pointer-events-auto touch-none relative ${joySize} flex items-center justify-center`}
-              style={{ borderRadius: '50%', background: 'rgba(11,20,32,.36)', border: '1px solid rgba(255,255,255,.34)' }}
+              style={{ borderRadius: '50%', background: 'rgba(9,16,27,.62)', border: '1px solid rgba(255,255,255,.5)', boxShadow: '0 2px 12px rgba(3,8,15,.45)' }}
             >
               <span className="absolute left-2.5 text-sm font-black" style={{ color: 'rgba(255,255,255,.45)' }}>◀</span>
               <span className="absolute right-2.5 text-sm font-black" style={{ color: 'rgba(255,255,255,.45)' }}>▶</span>
-              <span className="absolute top-3" style={{ color: GREEN }} aria-label={onFoot ? '前进' : '油门'}>
+              <span className="absolute top-3" style={{ color: GREEN }} aria-label={onFoot ? t('hud.forward') : t('hud.throttle')}>
                 <ChevronUp className="w-5 h-5" strokeWidth={3.2} />
               </span>
-              <span className="absolute bottom-3" style={{ color: '#ff9a9d' }} aria-label={onFoot ? '后退' : '倒车'}>
+              <span className="absolute bottom-3" style={{ color: '#ff9a9d' }} aria-label={onFoot ? t('hud.backward') : t('hud.reverse')}>
                 <ChevronDown className="w-5 h-5" strokeWidth={3.2} />
               </span>
               <div
                 style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)`, borderRadius: '50%', background: 'rgba(234,242,250,.92)', color: '#0B1420', textShadow: 'none' }}
                 className={`${joyKnobSize} flex items-center justify-center`}
-                aria-label={onFoot ? '行走' : '驾驶'}
+                aria-label={onFoot ? t('hud.walk') : t('hud.drive')}
               >
                 {onFoot ? <Footprints className="w-6 h-6" strokeWidth={2.6} /> : <Car className="w-6 h-6" strokeWidth={2.6} />}
               </div>
@@ -440,11 +449,11 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                     color: hbPressed ? '#0B1420' : TEXT,
                     textShadow: hbPressed ? 'none' : SHADOW,
                   }}
-                  aria-label="手刹"
-                  title="手刹"
+                  aria-label={t('hud.handbrake')}
+                  title={t('hud.handbrake')}
                 >
                   <Hand className="w-5 h-5" />
-                  <span className="text-[9px] font-black tracking-[0.04em]">手刹</span>
+                  <span className="text-[9px] font-black tracking-[0.04em]">{t('hud.handbrake')}</span>
                 </button>
               )}
               <button
@@ -456,10 +465,10 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                     ? { background: AMBER, border: `1px solid ${AMBER}`, color: '#0B1420', textShadow: 'none' }
                     : { background: PANEL, border: STROKE, color: TEXT, textShadow: SHADOW }
                 }
-                aria-label={onFoot ? '上车' : '下车'}
+                aria-label={onFoot ? t('hud.enter') : t('hud.exit')}
               >
                 <DoorOpen className="w-4 h-4" />
-                <span>{onFoot ? '上车' : '下车'}</span>
+                <span>{onFoot ? t('hud.enter') : t('hud.exit')}</span>
               </button>
             </div>
 
@@ -471,7 +480,7 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                 style={{ background: RED, textShadow: 'none' }}
               >
                 <XCircle className="w-4 h-4" />
-                <span>断开绞盘</span>
+                <span>{t('hud.detachWinch')}</span>
               </button>
             )}
 
@@ -491,14 +500,14 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
                     ? { background: ORANGE, color: '#0B1420', textShadow: 'none' }
                     : showAction
                     ? { background: PANEL, border: STROKE, color: TEXT, textShadow: SHADOW }
-                    : { background: 'rgba(8,14,24,.34)', border: '1px solid rgba(255,255,255,.16)', color: DIM, textShadow: SHADOW }
+                    : { background: 'rgba(9,16,27,.55)', border: '1px solid rgba(255,255,255,.36)', color: DIM, textShadow: SHADOW }
                 }
               >
                 <span className="shrink-0 flex items-center justify-center">{actionIcon()}</span>
                 <div className="text-left leading-tight min-w-0 flex-1">
-                  <div className="text-[13px] font-black truncate tracking-[0.02em]">{showAction ? hud!.contextAction.label : '工具'}</div>
+                  <div className="text-[13px] font-black truncate tracking-[0.02em]">{showAction ? hud!.contextAction.label : t('hud.tools')}</div>
                   <div className="text-[10px] font-bold opacity-80 truncate tracking-[0.03em]">
-                    {showAction ? hud!.contextAction.subLabel || '按住操作' : '靠近目标后可用'}
+                    {showAction ? hud!.contextAction.subLabel || t('hud.holdAction') : t('hud.nearTarget')}
                   </div>
                 </div>
                 {actionProgress !== null && actionProgress > 0.01 && (
@@ -513,4 +522,4 @@ export const PlayingHUD: React.FC<PlayingHUDProps> = ({
       </div>
     </div>
   );
-};
+});

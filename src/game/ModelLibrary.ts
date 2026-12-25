@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { registerBootTask, finishBootTask, setBootTaskProgress } from './BootProgress';
 
 /**
  * GLB asset registry (v9 modeling pipeline).
@@ -35,9 +36,12 @@ export interface CachedModel {
 
 const cache = new Map<string, CachedModel>();
 const loader = new GLTFLoader();
+/** 单个模型 GLB 的近似体积（MB），用于启动进度条权重 */
+const MODEL_WEIGHT_MB = 0.19;
 
 function toUrl(rel: string): string {
-  const base = (import.meta as any).env?.BASE_URL || '/';
+  // `?.` 兼容无 Vite 运行时（tsx 无头测试里 import.meta.env 为 undefined）
+  const base = import.meta.env?.BASE_URL || '/';
   const clean = base.endsWith('/') ? base : base + '/';
   return clean + rel;
 }
@@ -53,15 +57,53 @@ export function registerModelFromBuffer(key: string, buffer: ArrayBuffer): Promi
 
 export async function preloadModels(keys?: string[]): Promise<void> {
   const list = keys || Object.keys(MODEL_FILES);
+  // 先同步注册全部任务，保证进度条分母从第一帧起就完整
+  for (const key of list) {
+    if (!cache.has(key) && MODEL_FILES[key]) registerBootTask(`model:${key}`, MODEL_WEIGHT_MB);
+  }
   await Promise.all(list.map(async (key) => {
     if (cache.has(key)) return;
     const rel = MODEL_FILES[key];
     if (!rel) throw new Error(`Unknown model key: ${key}`);
-    const res = await fetch(toUrl(rel));
-    if (!res.ok) throw new Error(`Failed to load model ${key}: HTTP ${res.status}`);
-    const buf = await res.arrayBuffer();
-    await registerModelFromBuffer(key, buf);
+    const taskId = `model:${key}`;
+    try {
+      const res = await fetch(toUrl(rel));
+      if (!res.ok) throw new Error(`Failed to load model ${key}: HTTP ${res.status}`);
+      const buf = await readBodyWithProgress(res, (ratio) => setBootTaskProgress(taskId, ratio * 0.9));
+      await registerModelFromBuffer(key, buf);
+    } finally {
+      finishBootTask(taskId);
+    }
   }));
+}
+
+/** 按 Content-Length 流式读取响应体并回调 0..1 进度（无长度信息时只在结束时回调 1）。 */
+async function readBodyWithProgress(res: Response, onProgress: (ratio: number) => void): Promise<ArrayBuffer> {
+  const totalBytes = Number(res.headers.get('content-length') || 0);
+  if (!res.body || !totalBytes) {
+    const buf = await res.arrayBuffer();
+    onProgress(1);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      received += value.byteLength;
+      onProgress(Math.min(1, received / totalBytes));
+    }
+  }
+  const out = new Uint8Array(received);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out.buffer;
 }
 
 export function hasModel(key: string): boolean {
