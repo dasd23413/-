@@ -1,0 +1,22 @@
+name: verify
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    name: verify (tsc + eslint + headless tests + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # NOTE: eslint deps were installed with --legacy-peer-deps (typescript-eslint v8 does not accept TS 7;
+      # the project uses @babel/eslint-parser instead), so `npm ci` mirrors that flag.
+      - run: npm ci --legacy-peer-deps
+      - run: npm run verify
+      - run: npm run build
